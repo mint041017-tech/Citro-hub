@@ -318,7 +318,17 @@ fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&str>) {
         HeaderValue::from_static("86400"),
     );
     headers.insert(header::VARY, HeaderValue::from_static("Origin"));
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    // Node's `cors()` helper sets `no-store` on JSON, but the SSE proxy writes
+    // its own `no-cache, no-transform` afterwards (trash.js `glmStream`), and that
+    // value must survive: `no-transform` is what stops proxies/CDNs from
+    // buffering or recompressing the event stream.
+    let streaming = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/event-stream"));
+    if !streaming {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
     if let Some(origin) = origin {
         if let Ok(value) = HeaderValue::from_str(origin) {
             headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, value);
@@ -386,5 +396,34 @@ mod tests {
         assert!(allowed_origin("http://127.0.0.1:8019").is_some());
         assert!(allowed_origin("capacitor://localhost").is_some());
         assert!(allowed_origin("https://evil.example").is_none());
+    }
+
+    #[test]
+    fn event_stream_keeps_its_own_cache_control() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/event-stream; charset=utf-8"),
+        );
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-cache, no-transform"),
+        );
+        apply_cors_headers(&mut headers, Some("https://chimu-claw.xyz"));
+        assert_eq!(
+            headers.get(header::CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-cache, no-transform"))
+        );
+
+        let mut plain = HeaderMap::new();
+        plain.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json; charset=utf-8"),
+        );
+        apply_cors_headers(&mut plain, None);
+        assert_eq!(
+            plain.get(header::CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-store"))
+        );
     }
 }
