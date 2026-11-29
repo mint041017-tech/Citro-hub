@@ -3,12 +3,15 @@
 > 游戏 Mod 与实用工具、15 款小游戏、食谱日记和同频社区。不卷段位，随缘开黑。
 
 新版 Web、Android / iOS 与 Windows 桌面端共用 `flutter/lib/` 中的 Flutter 页面、游戏和业务逻辑，
-后端继续使用 Node 零依赖 API。Windows 桌面端采用 iPad 同款界面与动效，并增加无边框窗口与右上角悬浮窗控、
+后端为 Rust 实现（`server-rust/`，axum 单二进制）。Windows 桌面端采用 iPad 同款界面与动效，并增加无边框窗口与右上角悬浮窗控、
 全量资源库与应用内更新；Web 宽屏与其他端共用同一套响应式布局与侧栏导航。
 
 - 线上站点：<https://chimu-claw.xyz>
 - 新版前端：Flutter Web，`bash tool/build_web.sh` 构建（本地 CanvasKit、裁剪未用渲染器并预压缩）
-- 后端零依赖：只用 Node 内置模块，数据落在 JSON 文件里
+- 后端 Rust 单二进制：JSON 文件存储，与 Node 版数据格式完全一致，可随时回滚
+
+> 本仓库是 **Rust 后端**版本（Citro-NEXT）。Node 后端版本在同级 `..\Citro\` 仓库，
+> 其 `trash/trash.js` 是行为基准，本仓库只读参考、用于接口对拍。
 
 ---
 
@@ -40,18 +43,19 @@
 
 - **Web**：Flutter 3.47 原生 Widget，与移动端共享页面和状态；浏览器定位、录音等能力通过条件导入适配
 - **Windows**：Flutter 3.47 Windows 原生构建（Impeller），`window_manager` 无边框窗口，Inno Setup 用户级安装与静默更新；WebView2 运行「极限刹车」
-- **后端**：Node.js 内置模块（`http` / `fs` / `crypto`），零第三方依赖；JSON 文件存储 + scrypt 密码哈希 + httpOnly Cookie 会话
+- **后端**：Rust + axum + tokio，单 crate 单二进制（`server-rust/`）；JSON 文件存储 + scrypt 密码哈希 + httpOnly Cookie 会话，字段/文案/限流与 Node 版逐项对齐
 - **Android / iOS**：与 Web 共用 Flutter 原生 Widget 实现，全部页面 / 游戏 / 社区 / 食谱 / 星象均为原生 UI
 
 ## 目录结构
 
 ```
-Citro/
-├─ trash/                     # 后端
-│  ├─ trash.js                #   Node 零依赖 API 服务（端口 10003）
-│  ├─ config.local.example.json  # 本地密钥配置模板
-│  └─ data/                   #   运行时用户数据（.gitignore 排除，仅保留 README）
-├─ flutter/                   # Flutter Web / Android / iOS
+Citro-NEXT/
+├─ server-rust/               # 后端（Rust）
+│  ├─ src/                    #   入口、路由装配、业务模块（src/api/*.rs）
+│  ├─ Cargo.toml              #   单 crate：citro-api
+│  ├─ CONTRACT.md             #   并行开发接口契约
+│  └─ MIGRATION.md            #   路由迁移清单与已知差异
+├─ flutter/                   # Flutter Web / Android / iOS / Windows
 │  ├─ build.js                #   Android 一键打包脚本
 │  ├─ lib/                    #   共享页面 / 游戏 / 组件 / 状态 / API 与平台适配
 │  ├─ web/                    #   Web 入口、PWA manifest 与品牌图标
@@ -60,8 +64,9 @@ Citro/
 │  └─ android/                #   包名 com.chimu.crew、签名与启动资源
 ├─ WIN/                       # Windows 便携版构建产物（不入库）
 ├─ exe/                       # Windows 安装包与 update.json（不入库，上传 OBS）
-├─ devtools/                  # 字体子集、图标、图片压缩、本地静态服务等脚本
-├─ docs/                      # 设计规范、素材清单、部署清单、发版记录
+├─ devtools/                  # 字体子集、图标、图片压缩、记忆 CLI、接口对拍等脚本
+├─ memory/                    # 多 agent 长期记忆（append-only JSONL + 人读摘要）
+├─ docs/                      # 设计规范、素材清单、部署清单、发版记录、ADR
 └─ APK/                       # 站内提供下载的安装包
 ```
 
@@ -106,32 +111,35 @@ Windows 版使用 iPad 界面，与其他端共用同一套响应式版式。
 
 ### 3. 起后端（社区 / 登录 / 食谱 / 星象）
 
-```bash
-node trash/trash.js
+```powershell
+$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"   # cargo 不在默认 PATH
+cd server-rust
+cargo run --release
 # 默认监听 127.0.0.1:10003，对外暴露 /api/*
 ```
 
 前端通过 `/trashapi` 前缀访问后端（线上由 Nginx 反代）。纯本地静态预览时社区/登录功能不可用，
 控制台出现 `/trashapi` 404 属正常现象。
 
-`trash/data/` 会在首次启动时自动创建，无需手工准备数据。
+`server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。
+需要与 Node 参考实现逐字段对拍时：`devtools/parity/run-parity.ps1 -Prepare -Flows`。
 
 ## 配置
 
-敏感配置**不写进代码**，`trash/trash.js` 优先读环境变量，其次读 `trash/config.local.json`
+敏感配置**不写进代码**，`server-rust` 优先读环境变量，其次读 `server-rust/config.local.json`
 （该文件已被 `.gitignore` 排除）：
 
-| 变量 / 字段 | 用途 | 不配置时 |
+| 变量 | 用途 | 不配置时 |
 | --- | --- | --- |
 | `SHOWAPI_KEY` | 万维易源 appKey（星座运势接口） | 运势接口不可用，其它功能正常 |
-| `GLM_API_KEY` | 智谱 GLM Key，仅供 Web `/trashapi/api/ai` 服务端代理使用 | Web AI 返回“暂未配置”，其它功能正常 |
+| `GLM_API_KEY` | 智谱 GLM Key，供 `/trashapi/api/ai`、`/api/asr` 服务端代理使用 | Web AI 返回“暂未配置”，其它功能正常 |
+| `PORT` / `HOST` | 监听端口（默认 10003）与地址（默认 127.0.0.1） | 本地开发默认值 |
+| `DATA_DIR` | JSON 数据与上传文件目录 | `./data` |
+| `CITRO_CONFIG` | 指定 `config.local.json` 路径 | 依次查找 `./`、`../trash/`、`../../Citro/trash/`、可执行文件目录 |
 
-```bash
+```powershell
 # 环境变量方式
-SHOWAPI_KEY=xxx node trash/trash.js
-
-# 或复制模板后填写
-cp trash/config.local.example.json trash/config.local.json
+$env:GLM_API_KEY = 'xxx'; cd server-rust; cargo run
 ```
 
 完整部署步骤见 [`docs/citro-部署上传清单.md`](docs/citro-部署上传清单.md)。
@@ -194,7 +202,7 @@ node build.js release     # 产出 ../APK/Citro-v1.8.0-release.apk
 本仓库**不包含**以下内容，克隆后请自行准备：
 
 - 任何密钥、签名文件（`密钥/`、`*.jks`、`keystore.properties`、`.env`、`config.local.json`）
-- 线上用户数据（`trash/data/` 下账号、会话、帖子、头像、语音等）
+- 线上用户数据（`server-rust/data/` 下账号、会话、帖子、头像、语音等）
 - 构建产物与缓存（`.gradle*`、`assets/www`、`*.apk` 除 `APK/` 内提供下载的版本）
 - 第三方大文件下载资源（`小工具/`、`外设驱动/`，体积大且有版权风险，只在服务器上提供）
 - 服务端 AI/星象组件（`zodiac-ai/` Python 星盘引擎、`/api/mimo.php` AI 代理）不在本仓库内，

@@ -1,11 +1,17 @@
 # Citro 项目记忆 · 当前快照
 
 > 人读摘要。增量记录见 `memory/agents/*.jsonl`；架构决定见 `docs/adr/`。
-> 最后更新：2026-11-30（Rust 迁移完成，三套 parity 脚本全绿）
+> 最后更新：2026-11-30（仓库重构为完整项目，后端位于 `server-rust/`）
 
 ## 目标
 
 把 `..\Citro\trash\trash.js`（Node，单文件 ~5.8k 行）的 HTTP 后端 1:1 迁移为 Rust，前端、数据结构、部署方式保持不动；同时建立多 agent 协作的长期记忆与代码规范。
+
+## 仓库结构（2026-11-30 定）
+
+- **本仓库 Citro-NEXT = 完整项目**：`flutter/`、`miniprogram/`、`web/`、`APP dist/`、`download-site/`、`docs/`、`material/`、`design-mockups/`、`devtools/`、`memory/`，后端在 `server-rust/`。
+- **同级 `..\Citro\` = 完整项目 + Node 后端**（`trash/trash.js`），仅作只读行为基准，本仓库不含 `trash/`。
+- 两个仓库除后端实现外内容一致；改前端/文档时两边需同步（当前只维护本仓库）。
 
 ## 架构（已定）
 
@@ -55,8 +61,10 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-## 待确认
+## 已知差异与后续
 
-- `/api/history/today` 的历史文件结构（数组 or 对象）以 Node 实现为准，迁移时确认。
-- CiCi 机器人两条触发路径（启动后、发帖后）的完整文案与节流规则。
-- APNs 推送是否纳入本期（当前仅保留配置结构）。
+- CiCi 机器人的两条触发路径（启动后、发帖后）**未移植**；只保留了数据与通知读取。
+- APNs 推送投递**未移植**；`Config.apns` 结构保留，避免日后改配置形状。
+- 方法不匹配统一回 404（Node 没有 405）；畸形 `{id}` 返回 JSON 404（Node 是纯文本 404）。
+- `/api/history/today` 的文件结构以 Node 实现为准：`history-today.json` 直接是数组时按“今日历史条目列表”处理。
+- 三个 parity 脚本（`compare` / `flows` / `flows2`）覆盖匿名读、账号全流程、登录后功能流程；新增路由时同步补 spec。
