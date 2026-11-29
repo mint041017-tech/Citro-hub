@@ -1,8 +1,11 @@
 name: iOS and iPadOS TestFlight
 
 on:
+  # Releases are cut from a version tag: TestFlight rejects a second upload that
+  # reuses an already approved CFBundleShortVersionString (altool 90062), so
+  # uploading on every main push only produced red runs. Bump the version in
+  # flutter/pubspec.yaml, then push a `v*` tag (or run this manually).
   push:
-    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
