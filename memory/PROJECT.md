@@ -38,8 +38,10 @@
 | 星盘 | `server-rust/src/api/astro.rs` | ✅ |
 | 卡牌 + 杂项（home/todo/calendar/ledger/mbti/kei/moyu/history） | `server-rust/src/api/cards.rs`、`misc.rs` | ✅ |
 | 推送与通知 | `server-rust/src/api/push.rs` | ✅ |
+| CiCi 社区机器人 | `server-rust/src/bot.rs`（头像 `server-rust/assets/cici.jpg`） | ✅ 已移植（无 `GLM_API_KEY` 时关闭） |
+| APNs 投递 | `server-rust/src/push_delivery.rs` | ✅ 已移植（无 `APNS_*` 时静默） |
 | AI/ASR/天气/play 代理 | `server-rust/src/api/ai.rs` | ✅ |
-| 后台任务（会话清理、菜图清理、CiCi bot） | `server-rust/src/jobs.rs` | 部分（两个清理已实现，CiCi 未移植） |
+| 后台任务（会话清理、菜图清理） | `server-rust/src/jobs.rs` | ✅ 两个清理；CiCi 由 `bot::spawn` 在启动时触发 |
 
 ## 关键兼容点（改代码前必看）
 
@@ -63,8 +65,9 @@ cargo test
 
 ## 已知差异与后续
 
-- CiCi 机器人的两条触发路径（启动后、发帖后）**未移植**；只保留了数据与通知读取。
-- APNs 推送投递**未移植**；`Config.apns` 结构保留，避免日后改配置形状。
-- 方法不匹配统一回 404（Node 没有 405）；畸形 `{id}` 返回 JSON 404（Node 是纯文本 404）。
+- CiCi（`server-rust/src/bot.rs`）与 APNs（`server-rust/src/push_delivery.rs`）已按 Node 行为移植：候选 30 条 / 每轮 4 条 / 每天 24 条、`ciciChecked` 打标、单帖 6 条回复、ES256 token 缓存 1800 秒、仅 410 三重匹配摘设备。
+- 方法不匹配统一回 404（Node 没有 405）；畸形 `{id}` 也已改为纯文本 404（CORS 中间件前置拦截），与 Node 一致。
+- 超 32 MB 的请求体统一回 `413 {"err":"内容太大了"}`；各路由仍有更严格的限额。
 - `/api/history/today` 的文件结构以 Node 实现为准：`history-today.json` 直接是数组时按“今日历史条目列表”处理。
 - 三个 parity 脚本（`compare` / `flows` / `flows2`）覆盖匿名读、账号全流程、登录后功能流程；新增路由时同步补 spec。
+- 尚未实测的上游成功路径：GLM `/api/ai`、`/api/asr`、SHOWAPI 天气/运势、`astro.py` 引擎（测试环境无密钥/无引擎）。

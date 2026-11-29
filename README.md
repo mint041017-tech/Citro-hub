@@ -25,8 +25,9 @@
 | 小游戏 | 2048、记忆卡牌、数独、Nonogram、滑动拼图、贪吃蛇、羊了个羊、跳一跳、碰碰、刹车挑战、咕噜果冻、铃渡等 15 款 |
 | 文字游戏 | 成语接龙、飞花令、中秋猜灯谜 |
 | 食谱日记 | 「吃什么」随机推荐、菜谱、步骤图上传 |
-| 社区 | 注册 / 登录、发帖（实名或匿名）、点赞、评论回复 |
+| 社区 | 注册 / 登录、发帖（实名或匿名）、点赞、评论回复；内置 CiCi 机器人会主动评论、也会回复 @ 它的用户 |
 | 星象 | 今日运势、星盘、行运（依赖后端与第三方接口） |
+| 推送 | iOS 设备注册、通知列表与已读；动态被赞 / 评论 / 回复时经 APNs 下发 |
 | 小工具 | 天气、历史上的今天、便签、摸鱼配置等 |
 
 ## 界面截图（3.1.67 · Windows 桌面端）
@@ -52,6 +53,9 @@
 Citro-NEXT/
 ├─ server-rust/               # 后端（Rust）
 │  ├─ src/                    #   入口、路由装配、业务模块（src/api/*.rs）
+│  ├─ src/bot.rs              #   CiCi 社区机器人
+│  ├─ src/push_delivery.rs    #   APNs 推送投递
+│  ├─ assets/cici.jpg         #   CiCi 头像（首次启动写入数据目录）
 │  ├─ Cargo.toml              #   单 crate：citro-api
 │  ├─ CONTRACT.md             #   并行开发接口契约
 │  └─ MIGRATION.md            #   路由迁移清单与已知差异
@@ -136,6 +140,7 @@ cargo run --release
 | `PORT` / `HOST` | 监听端口（默认 10003）与地址（默认 127.0.0.1） | 本地开发默认值 |
 | `DATA_DIR` | JSON 数据与上传文件目录 | `./data` |
 | `CITRO_CONFIG` | 指定 `config.local.json` 路径 | 依次查找 `./`、`../trash/`、`../../Citro/trash/`、可执行文件目录 |
+| `APNS_TEAM_ID` / `APNS_KEY_ID` / `APNS_BUNDLE_ID` | Apple 推送凭据（`.p8` 密钥用 `APNS_PRIVATE_KEY_FILE` 或 `APNS_PRIVATE_KEY_B64` 提供） | 推送投递静默关闭，收件箱接口仍可用 |
 
 ```powershell
 # 环境变量方式

@@ -119,7 +119,7 @@ async fn remove_device(
 
 /// Rebuild `{devices}` from whatever is on disk, dropping corrupt entries and
 /// keeping the newest `updated` per token (Node's `normalizePushState`).
-fn normalize_push_state(doc: &Value) -> Value {
+pub(crate) fn normalize_push_state(doc: &Value) -> Value {
     let mut devices: Map<String, Value> = Map::new();
     if let Some(raw_devices) = doc.get("devices").and_then(Value::as_object) {
         for raw in raw_devices.values() {

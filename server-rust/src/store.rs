@@ -106,6 +106,13 @@ impl DataStore {
         let path = self.path_of(name);
         let body = serde_json::to_vec_pretty(value)?;
         write_atomic(&path, &body)?;
+        // Node writes the device registry with `mode: 0o600`; keep the token file
+        // private on POSIX hosts (Windows has no equivalent bit).
+        #[cfg(unix)]
+        if name == "push-devices" {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+        }
         Ok(())
     }
 

@@ -146,15 +146,35 @@
 `flows2.mjs` 里抽签、卡面这类**真随机**步骤只比较「状态类别 + 响应字段集合」，不比具体值；
 其余步骤逐字段深比较（仅忽略 id/token/时间戳等两侧必然不同的字段）。
 
-## 已知差异（有意保留）
+## 已补齐的 Node 行为
 
-1. **CiCi 机器人 / APNs 推送投递**：Node 侧是 fire-and-forget 异步副作用，不改变 HTTP 响应，
-   本迁移只保留 `push-devices` 数据与 `/api/notifications*` 读写，未移植投递逻辑。
-   `Config.apns` 字段保留，后续接入不需要改配置结构。
-2. **405 → 404**：Node 没有 405，任何方法+路径不匹配都落到 `Not Found` 文本；Rust 侧统一
-   在 CORS 中间件把 axum 的 405 改写成同样的 404，因此对外仍只有 200/4xx 业务语义。
-3. **畸形路径参数**：`/api/posts/<非 [A-Za-z0-9] 的 id>` 在 Node 里正则不匹配 → 文本 404；
-   Rust 路径参数仍会命中，返回该业务自己的 JSON 404（如 `{"err":"这条吐槽已被清空"}`）。
-   正常 id 完全一致。
-4. **`astro.py` / Python 解释器路径**：`/api/astro/*` 与 `/api/history/today` 的 503 报错文本里
+原「已知差异」里的三项已被补齐，不再是差异：
+
+1. **CiCi 社区机器人**（`src/bot.rs`）：启动时 `ensure_cici_user`（写 `avatars/cici.jpg`、修复
+   `bot`/`av` 标记），发帖后异步扫当天动态（最多 30 条候选、最多挑 4 条、全站每天 24 条上限、
+   `ciciChecked` 打标、失败文案 `CiCi 刚刚走神了`），有人回复 CiCi 或 `@CiCi` 时进入串行回复队列
+   （单帖最多 6 条回复）。无 `GLM_API_KEY` 时与 Node 一样整体关闭。
+2. **APNs 推送投递**（`src/push_delivery.rs`）：ES256 provider token（缓存 1800 秒）、HTTP/2
+   `POST /3/device/<token>`、`apns-topic`/`apns-priority` 头、5 秒超时、仅 410 时按
+   `uid+environment+updated` 三重匹配删除设备；`like` / `reply` / `comment` 三类 payload 与
+   `truncate` 省略号规则一致。未配置 `APNS_*` 时是静默空操作。
+3. **畸形路径参数**：`/api/posts/<非 [A-Za-z0-9] 的 id>`、`/api/notes/<同上>` 现在由 CORS 中间件
+   提前返回纯文本 `Not Found`，与 Node 正则不匹配时的行为一致。
+4. **超限请求体**：全局 32 MB 传输保护触发时，响应改写为 `413 {"err":"内容太大了"}`（各路由仍有
+   自己更严格的限额与文案）；JSON 落盘改为 `preserve_order` + 两空格缩进 + 结尾换行，
+   `push-devices.json` 在 POSIX 上以 `0600` 写入 —— 均与 Node 的 `saveJson` 一致。
+
+## 仍存在的差异（有意保留）
+
+1. **405 → 404**：Node 没有 405，任何方法+路径不匹配都落到 `Not Found` 文本；Rust 侧在 CORS
+   中间件把 axum 的 405 改写成同样的 404，因此对外仍只有 200/4xx 业务语义。
+2. **静态资源 404**：Node 的 `serveImg`/`serveVoice` 未命中时是裸 `nope`（无头）；axum 会自动补
+   `content-length: 4`，状态码与正文一致。
+3. **`astro.py` / Python 解释器路径**：`/api/astro/*` 与 `/api/history/today` 的 503 报错文本里
    会带各自仓库根的绝对路径，属于部署环境差异，不是行为差异；`compare.mjs` 已归一化。
+4. **运行时形态**：日志用 `tracing`（结构化、可 `RUST_LOG` 过滤）替代 `console.log`；tokio 多线程
+   运行时替代单线程事件循环；单个静态二进制替代 `node trash.js`。HTTP 语义不变。
+5. **游戏在线状态的清理时机**：Node 用 60 秒定时器 `livePrune`，Rust 改成读取时惰性清理，
+   `LIVE_TTL=20s` 的判定结果一致。
+6. **未实测的上游成功路径**：`/api/ai`、`/api/asr`、`/api/weather*`、`/api/zodiac/fortune` 与
+   `astro.py` 引擎在无密钥/无引擎环境下只验证了错误分支；协议与超时、上限均已按 Node 实现。

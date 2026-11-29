@@ -22,7 +22,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use bytes::Bytes;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::error::{ApiError, ApiResult};
 
@@ -263,6 +263,20 @@ pub async fn cors_middleware(request: Request, next: Next) -> Response {
         return response;
     }
 
+    // Node's id routes only match `[A-Za-z0-9]+`; anything else falls through to
+    // the plain-text 404. axum's `{id}` would instead reach the handler and answer
+    // JSON, so reject those paths up front.
+    if !asset_request && invalid_id_path(request.uri().path()) {
+        let mut response = (
+            StatusCode::NOT_FOUND,
+            [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+            "Not Found",
+        )
+            .into_response();
+        apply_cors_headers(response.headers_mut(), reflected.as_deref());
+        return response;
+    }
+
     let mut response = next.run(request).await;
     // Node never answers 405: a method/path pair that misses the dispatch table
     // falls through to `notFound()`, a plain `Not Found`. axum's `MethodRouter`
@@ -274,6 +288,11 @@ pub async fn cors_middleware(request: Request, next: Next) -> Response {
             "Not Found",
         )
             .into_response();
+    }
+    // The 32 MB transport guard is a safety net; every route has a tighter,
+    // Chinese-message limit of its own. Keep the same JSON shape when it trips.
+    if response.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        response = json(StatusCode::PAYLOAD_TOO_LARGE, &json!({"err": "内容太大了"}));
     }
     if !asset_request
         && !response
@@ -311,11 +330,44 @@ fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&str>) {
     }
 }
 
+/// `/api/posts/{id}[…]` and `/api/notes/{id}` only accept `[A-Za-z0-9]+` ids in
+/// Node (its dispatch table is regex-based), so other spellings must 404 as text.
+fn invalid_id_path(path: &str) -> bool {
+    let mut segments = path.trim_matches('/').split('/');
+    let (Some("api"), Some(family)) = (segments.next(), segments.next()) else {
+        return false;
+    };
+    let rest: Vec<&str> = segments.collect();
+    match family {
+        "posts" if !rest.is_empty() => !is_id(rest[0]) || (rest.len() > 2 && !is_id(rest[2])),
+        "notes" if !rest.is_empty() => !is_id(rest[0]),
+        _ => false,
+    }
+}
+
+fn is_id(segment: &str) -> bool {
+    !segment.is_empty() && segment.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
+
+    #[test]
+    fn id_paths_must_be_alphanumeric() {
+        assert!(!invalid_id_path("/api/posts"));
+        assert!(!invalid_id_path("/api/posts/abc123"));
+        assert!(!invalid_id_path("/api/posts/abc123/like"));
+        assert!(!invalid_id_path("/api/posts/abc123/comments/xyz789"));
+        assert!(!invalid_id_path("/api/notes/abc123"));
+        assert!(!invalid_id_path("/api/checkin/stats"));
+        assert!(invalid_id_path("/api/posts/abc-def"));
+        assert!(invalid_id_path("/api/posts/%2F"));
+        assert!(invalid_id_path("/api/posts/abc/comments/xyz!"));
+        assert!(invalid_id_path("/api/notes/abc.def"));
+    }
 
     #[test]
     fn query_is_first_wins_and_decoded() {

@@ -1,15 +1,17 @@
 //! Binary entry point: load config, open the data store, serve the API.
 //!
-//! The Node server mounted every route twice 鈥?once at `/` and once under the
+//! The Node server mounted every route twice — once at `/` and once under the
 //! reverse-proxy prefix `/trashapi` (it stripped that prefix from `req.url`).
 //! We reproduce that by mounting the same router at both places.
 
 mod api;
 mod auth;
+mod bot;
 mod config;
 mod error;
 mod http;
 mod jobs;
+mod push_delivery;
 mod state;
 mod store;
 mod time;
@@ -26,7 +28,7 @@ use axum::{
 };
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
-/// Generous ceiling: per-route limits (16 KB 鈥?8 MB) are enforced in handlers
+/// Generous ceiling: per-route limits (16 KB — 8 MB) are enforced in handlers
 /// with the same Chinese error messages as the Node server. This only stops a
 /// truly unbounded upload before it is buffered.
 const BODY_LIMIT: usize = 32 * 1024 * 1024;
@@ -75,6 +77,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     jobs::spawn(state.clone());
+    bot::spawn(state.clone());
 
     let api = api::router();
     let app = api

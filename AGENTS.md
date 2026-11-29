@@ -25,6 +25,9 @@ cargo run            # 默认 127.0.0.1:10003；DATA_DIR 默认 ./data
 ## 目录
 
 - `server-rust/` —— Rust 后端（唯一后端，唯一活跃开发目标），业务模块在 `server-rust/src/api/<feature>.rs`
+  - `server-rust/src/bot.rs` —— CiCi 社区机器人：发帖后主动评论、回复 @CiCi 或回复它的人（无 `GLM_API_KEY` 时关闭）
+  - `server-rust/src/push_delivery.rs` —— APNs 投递：ES256 token + HTTP/2，仅 410 时摘除设备（无 `APNS_*` 时静默）
+  - `server-rust/assets/cici.jpg` —— CiCi 头像，首次启动写入 `avatars/cici.jpg`
 - `flutter/`、`web/`、`miniprogram/`、`APK/`、`IPA/` —— 客户端与产物
 - `docs/`、`material/`、`design-mockups/` —— 文档、素材、设计稿
 - `memory/` —— 多 agent 长期记忆（append-only JSONL + 人读摘要）

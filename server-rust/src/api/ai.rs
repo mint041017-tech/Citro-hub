@@ -36,7 +36,7 @@ use crate::{
     time,
 };
 
-const GLM_CHAT_URL: &str = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
+pub(crate) const GLM_CHAT_URL: &str = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
 const GLM_ASR_URL: &str = "https://open.bigmodel.cn/api/paas/v4/audio/transcriptions";
 const WEATHER_URL: &str = "https://api.open-meteo.com/v1/forecast";
 const GEOCODE_URL: &str = "https://geocoding-api.open-meteo.com/v1/search";
@@ -148,8 +148,16 @@ async fn ai(
     }
 }
 
-async fn glm_completion(state: &AppState, payload: &Value) -> Result<Value, String> {
-    let request = match glm_request(state, GLM_CHAT_URL, payload, AI_TIMEOUT) {
+/// Chat completion against the configured GLM endpoint (65 s, 4 MB response cap).
+///
+/// `url` is a parameter so background assistants (CiCi) can be exercised against a
+/// local stub in tests; production always passes [`GLM_CHAT_URL`].
+pub(crate) async fn glm_completion_at(
+    state: &AppState,
+    url: &str,
+    payload: &Value,
+) -> Result<Value, String> {
+    let request = match glm_request(state, url, payload, AI_TIMEOUT) {
         Ok(request) => request,
         Err(_) => return Err("AI 服务暂不可用".to_owned()),
     };
@@ -178,6 +186,11 @@ async fn glm_completion(state: &AppState, payload: &Value) -> Result<Value, Stri
         return Err(message.unwrap_or_else(|| format!("AI 服务返回 {}", status.as_u16())));
     }
     parsed.ok_or_else(|| "AI 返回格式异常".to_owned())
+}
+
+/// Same call against the production GLM endpoint.
+pub(crate) async fn glm_completion(state: &AppState, payload: &Value) -> Result<Value, String> {
+    glm_completion_at(state, GLM_CHAT_URL, payload).await
 }
 
 async fn glm_stream(state: &AppState, headers: &HeaderMap, payload: &Value) -> ApiResult<Response> {

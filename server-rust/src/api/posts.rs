@@ -175,6 +175,7 @@ async fn create_post(
     })?;
 
     let avatars = AvatarBook::load(&state.data);
+    crate::bot::on_new_post(&state, &name);
     Ok(http::ok(&json!({
         "post": pub_post(&post, Some(&name), &avatars),
     })))
@@ -198,10 +199,13 @@ async fn like_post(
 
     let now = time::now_ms();
     let mut outcome: Option<Value> = None;
+    let mut notify: Option<(String, String, bool)> = None;
     state.data.update("posts", |doc| {
         let Some(post) = post_mut(doc, &id) else {
             return;
         };
+        let owner = str_field(post, "uid");
+        let post_text = str_field(post, "text");
         let mut likers = names(post.get("likers"));
         let liked = !likers.iter().any(|liker| liker == &name);
         let mut likes = int_field(post, "likes");
@@ -227,10 +231,27 @@ async fn like_post(
         set_field(post, "likers", json!(likers));
         set_field(post, "likes", json!(likes));
         outcome = Some(json!({ "id": id, "likes": likes, "liked": liked }));
+        notify = Some((owner, post_text, liked));
     })?;
 
     match outcome {
-        Some(payload) => Ok(http::ok(&payload)),
+        Some(payload) => {
+            if let Some((owner, post_text, true)) = notify {
+                crate::push_delivery::queue(
+                    &state,
+                    crate::push_delivery::CommunityPush {
+                        kind: crate::push_delivery::PushKind::Like,
+                        actor: name.clone(),
+                        owner,
+                        reply_to: None,
+                        nick: name,
+                        text: String::new(),
+                        post_text,
+                    },
+                );
+            }
+            Ok(http::ok(&payload))
+        }
         None => Err(ApiError::not_found("这条吐槽已被清空")),
     }
 }
@@ -322,6 +343,7 @@ async fn comment_post(
         return Err(ApiError::not_found("这条吐槽已被清空"));
     };
     let reply_id = js_string_or_empty(field(&body, "replyId"));
+    let mut reply_uid: Option<String> = None;
     let reply = if reply_id.is_empty() {
         Value::Null
     } else {
@@ -330,6 +352,7 @@ async fn comment_post(
             .find(|comment| str_field(comment, "id") == reply_id)
             .map(|target| {
                 let target_anon = js_truthy(target.get("anon"));
+                reply_uid = Some(str_field(target, "uid"));
                 json!({
                     "id": str_field(target, "id"),
                     "nick": if target_anon { str_field(target, "nick") } else { str_field(target, "uid") },
@@ -338,6 +361,9 @@ async fn comment_post(
             .unwrap_or(Value::Null)
     };
 
+    let owner = str_field(current, "uid");
+    let post_text = str_field(current, "text");
+    let text_for_push = text.clone();
     let anon = js_truthy(field(&body, "anon"));
     let comment = json!({
         "id": auth::new_id(),
@@ -353,6 +379,8 @@ async fn comment_post(
     });
 
     let avatars = AvatarBook::load(&state.data);
+    let comment_id = str_field(&comment, "id");
+    let comment_nick = str_field(&comment, "nick");
     let mut outcome: Option<Value> = None;
     state.data.update("posts", |doc| {
         let Some(post) = post_mut(doc, &id) else {
@@ -367,7 +395,29 @@ async fn comment_post(
     })?;
 
     match outcome {
-        Some(payload) => Ok(http::ok(&payload)),
+        Some(payload) => {
+            crate::push_delivery::queue(
+                &state,
+                crate::push_delivery::CommunityPush {
+                    kind: crate::push_delivery::PushKind::Comment,
+                    actor: name.clone(),
+                    owner,
+                    reply_to: reply_uid.clone(),
+                    nick: comment_nick,
+                    text: text_for_push.clone(),
+                    post_text,
+                },
+            );
+            crate::bot::on_new_comment(
+                &state,
+                &id,
+                &comment_id,
+                reply_uid.as_deref(),
+                &text_for_push,
+                &name,
+            );
+            Ok(http::ok(&payload))
+        }
         None => Err(ApiError::not_found("这条吐槽已被清空")),
     }
 }
