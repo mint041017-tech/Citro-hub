@@ -73,6 +73,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         %bind,
         data_dir = %state.cfg.data_dir.display(),
         ai_enabled = state.cfg.ai_enabled(),
+        apns_enabled = state.cfg.apns.enabled(),
         "citro-api starting"
     );
 
