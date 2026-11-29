@@ -37,6 +37,23 @@ if ($Prepare) {
 if (-not (Test-Path $rustData)) { throw "缺少数据副本 $rustData，先加 -Prepare 跑一次" }
 New-Item -ItemType Directory -Force -Path $parity | Out-Null
 
+# 上一次跑崩掉时可能留下仍占着端口的 node / citro-api。脚本会「探测到端口可用就复用」，
+# 复用旧进程会读到上一份数据，表现为 posts 数量这类假差异，所以 -Prepare 时先清场。
+if ($Prepare) {
+    foreach ($port in @($NodePort, $RustPort)) {
+        $owners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty OwningProcess -Unique
+        foreach ($owner in $owners) {
+            $proc = Get-Process -Id $owner -ErrorAction SilentlyContinue
+            if ($proc -and ($proc.ProcessName -eq 'node' -or $proc.ProcessName -eq 'citro-api')) {
+                Write-Host "移除占用端口 $port 的旧进程（$($proc.ProcessName) #$owner）"
+                Stop-Process -Id $owner -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    Start-Sleep -Milliseconds 500
+}
+
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 
 # ---------- Node ----------
