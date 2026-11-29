@@ -128,6 +128,9 @@ cargo run --release
 `server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。
 需要与 Node 参考实现逐字段对拍时：`devtools/parity/run-parity.ps1 -Prepare -Flows`。
 
+生产部署（Linux + systemd + 现有 Nginx 反代、数据目录复用、回滚步骤）见
+[`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)，配套文件在 [`deploy/`](deploy/)。
+
 ## 配置
 
 敏感配置**不写进代码**，`server-rust` 优先读环境变量，其次读 `server-rust/config.local.json`

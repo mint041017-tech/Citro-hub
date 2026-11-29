@@ -1,0 +1,36 @@
+[Unit]
+Description=Citro API (Rust backend)
+Documentation=https://github.com/mint041017-tech/Citro-hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www
+Group=www
+# Node 版的工作目录：里面就是 data/ 与 config.local.json
+WorkingDirectory=/www/wwwroot/trash
+EnvironmentFile=/etc/citro-api.env
+ExecStart=/www/wwwroot/citro-api/citro-api
+Restart=always
+RestartSec=2
+TimeoutStopSec=15
+KillSignal=SIGTERM
+
+# --- 最小权限 ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+# 只允许写数据目录；astro.py 若需要在自身目录写缓存，把 /www/zodiac-ai 也加进来
+ReadWritePaths=/www/wwwroot/trash/data
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=citro-api
+
+[Install]
+WantedBy=multi-user.target
