@@ -7,12 +7,12 @@
 #   bash bt-deploy.sh --source ... --no-cutover                    # install + smoke test only
 #
 # What it does, in order:
-#   1. preflight (root, www user, data dir, port 10003 owner, pm2 detection)
+#   1. preflight (root, www user, data dir, port 10003 owner, Node service detection)
 #   2. backup the live data dir to /www/backup
 #   3. install (or build) the citro-api binary
 #   4. install /etc/citro-api.env (only if missing) + systemd unit
 #   5. smoke test on port 10004 against a COPY of the data dir
-#   6. cut over: pm2 stop trash -> systemctl start citro-api -> health check
+#   6. cut over: stop the Node service -> systemctl start citro-api -> health check
 #      (automatic rollback to Node if the health check fails)
 #
 # It never writes to the live data dir, and it never deletes the Node install.
@@ -68,13 +68,44 @@ if [ -z "$PM2" ]; then
     [ -x "$candidate" ] && PM2="$candidate" && break
   done
 fi
+
+# Node 的守护方式：本仓生产机是 systemd（chimu-trash.service，root 运行），
+# 老文档里是 pm2（进程名 trash）。两种都识别，切换时按实际存在的那个来。
+NODE_UNIT=""
+for candidate in chimu-trash.service trash.service citro-node.service; do
+  if systemctl list-unit-files "$candidate" --no-legend 2>/dev/null | grep -q "$candidate"; then
+    NODE_UNIT="$candidate"
+    break
+  fi
+done
+
 NODE_RUNNING=0
-if [ -n "$PM2" ] && "$PM2" describe trash >/dev/null 2>&1; then
+NODE_MANAGER=""
+if [ -n "$NODE_UNIT" ] && systemctl is-active --quiet "$NODE_UNIT"; then
   NODE_RUNNING=1
+  NODE_MANAGER="systemd:$NODE_UNIT"
+  log "found Node backend under systemd ($NODE_UNIT)"
+elif [ -n "$PM2" ] && "$PM2" describe trash >/dev/null 2>&1; then
+  NODE_RUNNING=1
+  NODE_MANAGER="pm2:trash"
   log "found Node backend under pm2 (process 'trash')"
 else
-  warn "pm2 process 'trash' not found — assuming Node is not managed by pm2 here"
+  warn "no managed Node backend found (systemd/pm2) — assuming it is already stopped"
 fi
+
+stop_node() {
+  case "$NODE_MANAGER" in
+    systemd:*) systemctl stop "${NODE_MANAGER#systemd:}" ;;
+    pm2:*)     "$PM2" stop trash >/dev/null ;;
+  esac
+}
+
+start_node() {
+  case "$NODE_MANAGER" in
+    systemd:*) systemctl start "${NODE_MANAGER#systemd:}" ;;
+    pm2:*)     "$PM2" start trash >/dev/null ;;
+  esac
+}
 
 port_owner() {
   if command -v ss >/dev/null; then ss -ltnp "sport = :$1" 2>/dev/null | tail -n +2
@@ -156,6 +187,40 @@ GLM_API_KEY=
 EOF
   chown root:www "$ENV_FILE"
   chmod 640 "$ENV_FILE"
+
+  # 从 Node 的 config.local.json 继承第三方 key：切后端后 AI/天气/推送不该静默失效
+  NODE_CFG="$NODE_DIR/config.local.json"
+  if [ -f "$NODE_CFG" ] && command -v python3 >/dev/null 2>&1; then
+    log "importing third-party keys from $NODE_CFG"
+    python3 - "$NODE_CFG" "$ENV_FILE" <<'PY' || warn "could not import keys from config.local.json"
+import json, shlex, sys
+
+src, dst = sys.argv[1], sys.argv[2]
+keys = [
+    "SHOWAPI_KEY", "GLM_API_KEY",
+    "APNS_TEAM_ID", "APNS_KEY_ID", "APNS_BUNDLE_ID",
+    "APNS_PRIVATE_KEY_FILE", "APNS_PRIVATE_KEY_B64",
+]
+try:
+    cfg = json.load(open(src, encoding="utf-8"))
+except Exception:
+    sys.exit(0)
+lines = [f"{key}={shlex.quote(cfg[key])}" for key in keys
+         if isinstance(cfg.get(key), str) and cfg[key]]
+if lines:
+    with open(dst, "a", encoding="utf-8") as fh:
+        fh.write("\n" + "\n".join(lines) + "\n")
+PY
+  fi
+
+  # APNs 私钥常被 Node 放在 /root（600），服务以 www 运行时读不到：复制一份并改路径
+  KEY_SRC="$(grep '^APNS_PRIVATE_KEY_FILE=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d "'\"" || true)"
+  if [ -n "$KEY_SRC" ] && [ -f "$KEY_SRC" ] && ! sudo -u www test -r "$KEY_SRC" 2>/dev/null; then
+    mkdir -p /etc/citro-api
+    install -o root -g www -m 640 "$KEY_SRC" /etc/citro-api/apns.p8
+    sed -i "s#^APNS_PRIVATE_KEY_FILE=.*#APNS_PRIVATE_KEY_FILE=/etc/citro-api/apns.p8#" "$ENV_FILE"
+    log "copied APNs key to /etc/citro-api/apns.p8 (readable by www)"
+  fi
 else
   warn "$ENV_FILE already exists — leaving it untouched"
 fi
@@ -231,15 +296,20 @@ rm -rf "$SMOKE_DIR"
 
 if [ "$CUTOVER" -eq 0 ]; then
   log "installed. cutover skipped (--no-cutover)."
-  log "when ready:  pm2 stop trash ; systemctl enable --now $SERVICE"
+  log "when ready:  systemctl stop ${NODE_UNIT:-<node-unit>} ; systemctl enable --now $SERVICE"
   exit 0
 fi
 
 # ---------------------------------------------------------------- cutover
 log "stopping Node backend"
 if [ "$NODE_RUNNING" -eq 1 ]; then
-  "$PM2" stop trash >/dev/null || warn "pm2 stop trash failed"
-  "$PM2" save >/dev/null 2>&1 || true
+  stop_node || warn "stopping the Node backend failed"
+  if [ "$NODE_MANAGER" = "pm2:trash" ]; then "$PM2" save >/dev/null 2>&1 || true; fi
+  # 端口必须真的空出来，否则 Rust 会以 EADDRINUSE 退出
+  for _ in $(seq 1 20); do
+    [ -z "$(port_owner "$APP_PORT")" ] && break
+    sleep 0.25
+  done
 fi
 
 log "starting $SERVICE"
@@ -256,7 +326,7 @@ if [ "$HEALTH_OK" -ne 1 ]; then
   journalctl -u "$SERVICE" -n 30 --no-pager || true
   systemctl disable --now "$SERVICE" >/dev/null 2>&1 || true
   if [ "$NODE_RUNNING" -eq 1 ]; then
-    "$PM2" start trash >/dev/null 2>&1 || warn "pm2 start trash failed — start Node manually!"
+    start_node >/dev/null 2>&1 || warn "restarting the Node backend failed — start it manually!"
   fi
   die "rollback done; live traffic is back on Node (verify with: curl -s http://127.0.0.1:$APP_PORT/)"
 fi
@@ -271,7 +341,9 @@ Next steps:
   curl -s https://<your-domain>/trashapi/
 
 Rollback (any time):
-  systemctl stop citro-api && pm2 start trash && pm2 save
+  systemctl stop citro-api   # then start the Node backend the same way this box did before
+  # systemd:  systemctl start chimu-trash.service
+  # pm2:      pm2 start trash && pm2 save
 
 Data backup taken this run:
   /www/backup/citro-data-*.tgz

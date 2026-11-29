@@ -32,10 +32,11 @@ bash deploy/bt-deploy.sh --source /root/Citro-NEXT/server-rust   # 服务器上�
 bash deploy/bt-deploy.sh --binary /root/citro-api                # 用现成的 Linux 二进制
 ```
 
-它会依次：检查环境（root / www 用户 / data 目录 / 10003 端口 / pm2 里的 `trash`）→ 备份 data →
-编译或安装二进制（旧版留作 `citro-api.prev`）→ 写 `/etc/citro-api.env` 与 systemd 单元 →
-用 **data 副本**在 10004 端口冒烟 → `pm2 stop trash` → 启服务 → 健康检查，**失败则自动
-`systemctl stop` 并 `pm2 start trash` 回滚**。
+它会依次：检查环境（root / www 用户 / data 目录 / 10003 端口 / Node 的守护方式：systemd
+`chimu-trash.service` 或 pm2 进程 `trash`）→ 备份 data → 编译或安装二进制（旧版留作
+`citro-api.prev`）→ 写 `/etc/citro-api.env`（会从 `config.local.json` 继承第三方 key，并把
+`www` 读不到的 APNs 私钥复制到 `/etc/citro-api/apns.p8`）与 systemd 单元 → 用 **data 副本**
+在 10004 端口冒烟 → 停掉 Node → 启服务 → 健康检查，**失败则自动 `systemctl stop` 并把 Node 拉回来**。
 
 常用开关：`--no-cutover`（只安装+冒烟，不动线上）、`--node-dir`、`--data-dir`、`--port`、`--yes`。
 装完记得编辑 `/etc/citro-api.env` 填 `GLM_API_KEY` 等，然后 `systemctl restart citro-api`。
@@ -164,8 +165,9 @@ kill %1
 sudo tar czf /www/backup/citro-data-$(date +%F-%H%M).tgz -C /www/wwwroot/trash data
 
 # 2) 停 Node，释放 10003
-pm2 stop trash
-pm2 save                      # 防止服务器重启后 Node 又起来抢端口
+#    本仓生产机是 systemd（chimu-trash.service）；若你的机器用 pm2，则换成
+#    `pm2 stop trash && pm2 save`
+systemctl stop chimu-trash.service
 
 # 3) 启 Rust
 sudo systemctl enable --now citro-api
@@ -205,13 +207,13 @@ Nginx **不需要 reload**：`/trashapi` 仍反代 `127.0.0.1:10003`。
 
 ```bash
 sudo systemctl stop citro-api
-pm2 start trash
-pm2 save
+# 本仓生产机：systemctl start chimu-trash.service；pm2 机器：pm2 start trash && pm2 save
+systemctl start chimu-trash.service
 curl -s http://127.0.0.1:10003/ ; echo
 ```
 
 数据无需转换：Rust 只按原格式读写，唯一变化是 `push-devices.json` 在 Linux 上权限变为 `0600`，
-Node 读取不受影响。建议保留 Node 版与 `pm2` 配置至少一周再清理。
+Node 读取不受影响。建议保留 Node 版与其 service/pm2 配置至少一周再清理。
 
 ---
 
@@ -232,14 +234,14 @@ Node 读取不受影响。建议保留 Node 版与 `pm2` 配置至少一周再�
 
 | 现象 | 原因与处理 |
 | --- | --- |
-| `Address already in use` | Node 还占着 10003：`pm2 stop trash && pm2 delete trash` |
-| 写数据报 `Permission denied` | `sudo chown -R www:www /www/wwwroot/trash/data` |
+| `Address already in use` | Node 还占着 10003：`systemctl stop chimu-trash.service`（pm2 机器：`pm2 stop trash && pm2 delete trash`） |
+| 写数据报 `Permission denied` | `sudo chown -R www:www /www/wwwroot/trash/data`；`push-devices.json` 必须是 `www` 可读（Node 以 root 运行时它是 `0600 root`，切换前要一并改属主） |
 | 所有 AI 接口 503 `AI 服务暂未配置` | `GLM_API_KEY` 没进进程环境：`sudo tr '\0' '\n' < /proc/$(systemctl show -p MainPID --value citro-api)/environ | grep GLM`；也可以直接看 `/etc/citro-api.env` 路径是否拼错 |
 | `没找到 astro.py。已在这些位置查找：…` | 设 `ASTRO_SCRIPT`/`ASTRO_PY`，或确认 `/www/zodiac-ai/astro.py` 存在 |
 | `version 'GLIBC_2.34' not found` | 二进制在更新的系统上构建：改在服务器上 `cargo build --release` |
 | 上传大图返回 413 | 帖子图上限 20 MB；Nginx 已配 `client_max_body_size 30m`，不要调小 |
 | 日志中文乱码 | `LANG=C.UTF-8 journalctl -u citro-api -f` |
-| 重启后 Node 又起来了 | `pm2 save` 没执行；或 `systemctl disable` 了错误的服务名 |
+| 重启后 Node 又起来了 | `systemctl disable chimu-trash.service` 没执行；pm2 机器则是 `pm2 save` 没执行 |
 
 ---
 
@@ -247,5 +249,5 @@ Node 读取不受影响。建议保留 Node 版与 `pm2` 配置至少一周再�
 
 1. 当天：第 5 步冒烟 + 第 6 步切换，观察 24 小时；
 2. 一周内：保留 Node 可回滚，确认 CiCi、推送、星象、图片/语音都正常；
-3. 之后：`pm2 delete trash`（保留 `trash/` 目录与 `data/` 备份），把服务器上的 `trash.js` 归档；
+3. 之后：`systemctl disable chimu-trash.service`（保留 `trash/` 目录与 `data/` 备份），把服务器上的 `trash.js` 归档；
 4. 需要再改行为时：以本仓库 `server-rust/` 为准，`..\Citro\trash\` 仅作只读参考。
