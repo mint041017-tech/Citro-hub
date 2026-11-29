@@ -21,6 +21,29 @@ citro-api（systemd，用户 www，单进程多线程）
 
 ---
 
+## 0.5 一键脚本（推荐，宝塔环境专用）
+
+[`deploy/bt-deploy.sh`](../deploy/bt-deploy.sh) 把下面第 1–6 节串成了一条命令，并且**失败会自动回滚**：
+
+```bash
+# 在服务器上以 root 执行（把源码或 Linux 二进制先传上去）
+bash deploy/bt-deploy.sh --source /root/Citro-NEXT/server-rust   # 服务器上编译
+# 或
+bash deploy/bt-deploy.sh --binary /root/citro-api                # 用现成的 Linux 二进制
+```
+
+它会依次：检查环境（root / www 用户 / data 目录 / 10003 端口 / pm2 里的 `trash`）→ 备份 data →
+编译或安装二进制（旧版留作 `citro-api.prev`）→ 写 `/etc/citro-api.env` 与 systemd 单元 →
+用 **data 副本**在 10004 端口冒烟 → `pm2 stop trash` → 启服务 → 健康检查，**失败则自动
+`systemctl stop` 并 `pm2 start trash` 回滚**。
+
+常用开关：`--no-cutover`（只安装+冒烟，不动线上）、`--node-dir`、`--data-dir`、`--port`、`--yes`。
+装完记得编辑 `/etc/citro-api.env` 填 `GLM_API_KEY` 等，然后 `systemctl restart citro-api`。
+
+> 脚本不写线上 data、不删 Node、不改 Nginx；想手工控制每一步就按下面的 1–6 节走。
+
+---
+
 ## 1. 构建二进制
 
 服务器是 Linux，推荐**直接在服务器上构建**（glibc 版本天然匹配，产物体积约 7 MB）。
