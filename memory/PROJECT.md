@@ -1,17 +1,17 @@
 # Citro 项目记忆 · 当前快照
 
 > 人读摘要。增量记录见 `memory/agents/*.jsonl`；架构决定见 `docs/adr/`。
-> 最后更新：2026-11-30（仓库重构为完整项目，后端位于 `server-rust/`）
+> 最后更新：2026-11-30（Node 后端下线，本仓库成为唯一仓库）
 
 ## 目标
 
-把 `..\Citro\trash\trash.js`（Node，单文件 ~5.8k 行）的 HTTP 后端 1:1 迁移为 Rust，前端、数据结构、部署方式保持不动；同时建立多 agent 协作的长期记忆与代码规范。
+把原 Node 后端（单文件 ~5.8k 行，源码已归档在 git 历史 `9563294`）的 HTTP 行为 1:1 迁移为 Rust，前端、数据结构、部署方式保持不变；同时建立多 agent 协作的长期记忆与代码规范。迁移已完成，生产只运行 `server-rust/`。
 
 ## 仓库结构（2026-11-30 定）
 
-- **本仓库 Citro-NEXT = 完整项目**：`flutter/`、`miniprogram/`、`web/`、`APP dist/`、`download-site/`、`docs/`、`material/`、`design-mockups/`、`devtools/`、`memory/`，后端在 `server-rust/`。
-- **同级 `..\Citro\` = 完整项目 + Node 后端**（`trash/trash.js`）。Node 后端已于 2026-11-30 下线，该目录仅作只读行为参考与回滚归档；本仓库不含 `trash/`。
-- 两个仓库除后端实现外内容一致；改前端/文档时两边需同步（当前只维护本仓库）。
+- **单一仓库 = 完整项目**：`flutter/`、`miniprogram/`、`web/`、`APP dist/`、`download-site/`、`docs/`、`material/`、`design-mockups/`、`devtools/`、`memory/`、`deploy/`，后端在 `server-rust/`。
+- 原 `..\Citro\` 工作副本已删除；Node 源码只保留在 git 历史 `9563294` 与服务器备份 `/www/backup/node-backend-20261130-061320/`。
+- 对拍脚本仍保留在 `devtools/parity/`，需要时从 git 历史取回 Node 源码（见该目录 README）。
 
 ## 架构（已定）
 

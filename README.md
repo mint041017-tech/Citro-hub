@@ -8,10 +8,7 @@
 
 - 线上站点：<https://chimu-claw.xyz>
 - 新版前端：Flutter Web，`bash tool/build_web.sh` 构建（本地 CanvasKit、裁剪未用渲染器并预压缩）
-- 后端 Rust 单二进制：JSON 文件存储，与 Node 版数据格式完全一致，可随时回滚
-
-> 本仓库是 **Rust 后端**版本（Citro-NEXT）。自 2026-11-30 起生产环境只运行 Rust 单二进制。
-> Node 后端已下线，源码归档在同级 `..\Citro\` 仓库（仅作历史参考与回滚，不再部署）。
+- 后端：Rust 单二进制（`citro-api`），JSON 文件存储，systemd 托管，前端与 Nginx 无需改动
 
 ---
 
@@ -44,21 +41,21 @@
 
 - **Web**：Flutter 3.47 原生 Widget，与移动端共享页面和状态；浏览器定位、录音等能力通过条件导入适配
 - **Windows**：Flutter 3.47 Windows 原生构建（Impeller），`window_manager` 无边框窗口，Inno Setup 用户级安装与静默更新；WebView2 运行「极限刹车」
-- **后端**：Rust + axum + tokio，单 crate 单二进制（`server-rust/`）；JSON 文件存储 + scrypt 密码哈希 + httpOnly Cookie 会话，字段/文案/限流与 Node 版逐项对齐
+- **后端**：Rust + axum + tokio，单 crate 单二进制（`server-rust/`）；JSON 文件存储 + scrypt 密码哈希 + httpOnly Cookie 会话，全部路由由单元/集成测试与三套响应级对拍脚本守护
 - **Android / iOS**：与 Web 共用 Flutter 原生 Widget 实现，全部页面 / 游戏 / 社区 / 食谱 / 星象均为原生 UI
 
 ## 目录结构
 
 ```
-Citro-NEXT/
-├─ server-rust/               # 后端（Rust）
+Citro/
+├─ server-rust/               # 后端（Rust，唯一后端）
 │  ├─ src/                    #   入口、路由装配、业务模块（src/api/*.rs）
 │  ├─ src/bot.rs              #   CiCi 社区机器人
 │  ├─ src/push_delivery.rs    #   APNs 推送投递
 │  ├─ assets/cici.jpg         #   CiCi 头像（首次启动写入数据目录）
 │  ├─ Cargo.toml              #   单 crate：citro-api
 │  ├─ CONTRACT.md             #   并行开发接口契约
-│  └─ MIGRATION.md            #   路由迁移清单与已知差异
+│  └─ MIGRATION.md            #   路由清单与已知差异
 ├─ flutter/                   # Flutter Web / Android / iOS / Windows
 │  ├─ build.js                #   Android 一键打包脚本
 │  ├─ lib/                    #   共享页面 / 游戏 / 组件 / 状态 / API 与平台适配
@@ -66,11 +63,12 @@ Citro-NEXT/
 │  ├─ windows/                #   Windows runner（无边框窗口、单实例、高性能 GPU）
 │  ├─ tool/build_windows.js   #   Windows 构建 + Inno Setup 安装包 + 更新清单
 │  └─ android/                #   包名 com.chimu.crew、签名与启动资源
-├─ WIN/                       # Windows 便携版构建产物（不入库）
-├─ exe/                       # Windows 安装包与 update.json（不入库，上传 OBS）
+├─ deploy/                    # systemd unit、env 样例、宝塔一键部署脚本
 ├─ devtools/                  # 字体子集、图标、图片压缩、记忆 CLI、接口对拍等脚本
 ├─ memory/                    # 多 agent 长期记忆（append-only JSONL + 人读摘要）
-├─ docs/                      # 设计规范、素材清单、部署清单、发版记录、ADR
+├─ docs/                      # 设计规范、部署步骤、发版记录、ADR
+├─ WIN/                       # Windows 便携版构建产物（不入库）
+├─ exe/                       # Windows 安装包与 update.json（不入库，上传 OBS）
 └─ APK/                       # 站内提供下载的安装包
 ```
 
@@ -113,7 +111,7 @@ flutter run -d windows
 贪吃蛇用 WASD / 方向键，跳一跳支持空格；成语接龙与飞花令选好输入法候选词后点“接”提交。
 Windows 版使用 iPad 界面，与其他端共用同一套响应式版式。
 
-### 3. 起后端（社区 / 登录 / 食谱 / 星象）
+### 3. 起后端（社区 / 登录 / 食谱 / 星象 / 推送）
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"   # cargo 不在默认 PATH
@@ -125,10 +123,10 @@ cargo run --release
 前端通过 `/trashapi` 前缀访问后端（线上由 Nginx 反代）。纯本地静态预览时社区/登录功能不可用，
 控制台出现 `/trashapi` 404 属正常现象。
 
-`server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。
-对拍脚本（`devtools/parity/`）需要一份 Node 归档才能运行，生产环境不运行 Node。
+`server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。改动后端后请依次执行
+`cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`（当前 108 项）。
 
-生产部署（Linux + systemd + 现有 Nginx 反代、数据目录复用、回滚步骤）见
+生产部署（Linux + systemd + Nginx 反代、数据目录、冒烟、回滚）见
 [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)，配套文件在 [`deploy/`](deploy/)。
 
 ## 配置
@@ -139,18 +137,16 @@ cargo run --release
 | 变量 | 用途 | 不配置时 |
 | --- | --- | --- |
 | `SHOWAPI_KEY` | 万维易源 appKey（星座运势接口） | 运势接口不可用，其它功能正常 |
-| `GLM_API_KEY` | 智谱 GLM Key，供 `/trashapi/api/ai`、`/api/asr` 服务端代理使用 | Web AI 返回“暂未配置”，其它功能正常 |
+| `GLM_API_KEY` | 智谱 GLM Key，供 `/trashapi/api/ai`、`/api/asr` 服务端代理与 CiCi 机器人使用 | Web AI 返回“暂未配置”，CiCi 关闭，其它功能正常 |
 | `PORT` / `HOST` | 监听端口（默认 10003）与地址（默认 127.0.0.1） | 本地开发默认值 |
 | `DATA_DIR` | JSON 数据与上传文件目录 | `./data` |
-| `CITRO_CONFIG` | 指定 `config.local.json` 路径 | 依次查找 `./`、`../trash/`、`../../Citro/trash/`、可执行文件目录 |
-| `APNS_TEAM_ID` / `APNS_KEY_ID` / `APNS_BUNDLE_ID` | Apple 推送凭据（`.p8` 密钥用 `APNS_PRIVATE_KEY_FILE` 或 `APNS_PRIVATE_KEY_B64` 提供） | 推送投递静默关闭，收件箱接口仍可用 |
+| `CITRO_CONFIG` | 指定 `config.local.json` 路径 | 依次查找 `./`、可执行文件目录 |
+| `APNS_TEAM_ID` / `APNS_KEY_ID` / `APNS_BUNDLE_ID` | Apple 推送凭据（`.p8` 密钥用 `APNS_PRIVATE_KEY_FILE` 或 `APNS_PRIVATE_KEY_B64` 提供） | 推送投递静默关闭，通知列表仍可用 |
 
 ```powershell
 # 环境变量方式
 $env:GLM_API_KEY = 'xxx'; cd server-rust; cargo run
 ```
-
-完整部署步骤见 [`docs/citro-部署上传清单.md`](docs/citro-部署上传清单.md)。
 
 ## Windows 构建
 
@@ -201,7 +197,7 @@ node build.js release     # 产出 ../APK/Citro-v1.8.0-release.apk
 - 12 个游戏页（2048 / 记忆卡牌 / 数独 / 数织 / 数字华容道 / 贪吃蛇 / 羊了个羊 / 跳一跳 / 淘气小球 / 极限刹车 / 成语接龙 / 飞花令）按 Web 原版逐像素复刻：390×844 下与 Chrome 参考图均差 0.97~3.65（0~255 灰度），标题 / HUD / 按钮 / 棋盘几何逐行对齐；成语接龙与飞花令的 AI 兜底走 GLM-5.3-Flash 轻度思考（`thinking.type=enabled` + `reasoning_effort=low`）。
 - APK：`APK/Citro-v1.8.0-release.apk`（versionCode 1800，versionName 1.8.0，通用 ABI，release 签名与 v1.1.1 相同）；打卡抽签支持 12 张每日轮换卡背与 3D 翻面动画，星象运势全部由 AI 生成。
 - 构建内存已限制为 3G 堆 / 768M Metaspace，关闭 Gradle daemon、并行与 VFS 监听；**不要同时运行模拟器和 Gradle 构建**，避免 16G 开发机进入内存/供电压力区。
-- 工程路径含中文时，AOT 编译对路径编码敏感：请先执行 `subst X: "C:\网站web\Citro"`，再从 `X:\flutter` 构建（`build.js` 会自动注入 UTF-8 JVM 参数）。
+- 工程路径含中文时，AOT 编译对路径编码敏感：请先执行 `subst X: "C:\webflu\Citro-NEXT"`，再从 `X:\flutter` 构建（`build.js` 会自动注入 UTF-8 JVM 参数）。
 - 签名依赖 `flutter/android/app/key.properties` 与 `密钥/citro-release.jks`，两者只存在本地、**绝不入库**；
   缺失时只能产出 debug 签名的验证包。
 
@@ -213,15 +209,20 @@ node build.js release     # 产出 ../APK/Citro-v1.8.0-release.apk
 - 线上用户数据（`server-rust/data/` 下账号、会话、帖子、头像、语音等）
 - 构建产物与缓存（`.gradle*`、`assets/www`、`*.apk` 除 `APK/` 内提供下载的版本）
 - 第三方大文件下载资源（`小工具/`、`外设驱动/`，体积大且有版权风险，只在服务器上提供）
-- 服务端 AI/星象组件（`zodiac-ai/` Python 星盘引擎、`/api/mimo.php` AI 代理）不在本仓库内，
+- 服务端 AI/星象组件（`zodiac-ai/` Python 星盘引擎）不在本仓库内，
   因此单独 clone 无法完整复现线上的 AI 星象能力
 
-## 文档
+## 协作与文档
 
+- [`AGENTS.md`](AGENTS.md)：目录、构建、工作规则、完成定义
+- [`server-rust/CONTRACT.md`](server-rust/CONTRACT.md)：后端接口契约与并行开发约定
+- [`docs/CODE-STANDARDS.md`](docs/CODE-STANDARDS.md)：代码规范与评审清单
+- [`memory/`](memory/)：多 agent 长期记忆（`node devtools/memory/memory.mjs digest`）
+- [`docs/adr/`](docs/adr/)：架构决策记录
+- [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)：生产部署与回滚
 - [nosh 风格重设计](docs/citro-nosh-redesign.md)（**当前视觉**，2026-11 起）
 - [旧版设计规范](docs/citro-design.md)（手账 Paper Desk，已退役，仅作历史对照）
 - [素材与字体清单](docs/citro-assets.md)
-- [部署上传清单](docs/citro-部署上传清单.md)
 - [Android 发版记录](docs/)（v1.1.3 起，`citro-android-v1.1.3-release.md` … `v1.7.*`）
 - [功能规格](docs/compose/spec/)
 

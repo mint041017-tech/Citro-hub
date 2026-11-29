@@ -4,7 +4,7 @@
 
 ## 1. 目标与非目标
 
-- 目标：把 `..\Citro\trash\trash.js`（Node 参考实现，已下线归档，只读）的 HTTP 行为 **1:1** 搬到 Rust，包括状态码、JSON 字段、中文报错文案、限流窗口、请求体大小上限、Cookie 属性。
+- 目标：把已归档的 Node 实现（git 历史 `9563294` 的 `trash/trash.js`）的 HTTP 行为 **1:1** 搬进 Rust，包括状态码、JSON 字段、中文报错文案、限流窗口、请求体大小上限、Cookie 属性。
 - 非目标：重构数据结构、改前端、改 Node 版、引入数据库。数据文件仍是 `data/*.json`（ADR-0002）。
 - 判定标准：同一请求打到 Node 与 Rust，响应体逐字段一致（时间戳、随机 id 除外）。
 
@@ -26,7 +26,7 @@
 3. 禁止新增依赖；禁止改 `Cargo.toml`。
 4. 所有响应走 `http::json` / `http::ok` / `http::plain_404`，保证 `Cache-Control: no-store` 与 Content-Type 一致。
 5. 所有错误走 `ApiError`（`ApiError::bad/unauthorized/forbidden/not_found/too_large/too_many/internal/bad_gateway`），消息文本从 Node 源码**原样复制**（含中文标点、空格、`～` 等）。
-6. 不确定 Node 行为时，读 `..\Citro\trash\trash.js` 对应 handler，不要猜。
+6. 不确定历史行为时，用 `git show 9563294:trash/trash.js` 读对应 handler，不要猜。
 7. 不允许持有 `DataStore` 锁跨越 `.await`。模式：`let doc = state.data.get(..)` 克隆所需数据 → drop → `await` → `state.data.update(..)` 落盘。
 8. 提交前 `cargo check` 必须无 error；`cargo clippy --all-targets` 不得新增 warning。
 
@@ -188,8 +188,8 @@ cargo test: pass (N tests)
 
 ## 11. 定位 Node 源码（已归档）
 
-Node 后端自 2026-11-30 起不再部署，源码仅作历史参考：仓库内读 `..\Citro\trash\trash.js`（若本地存在），服务器上的副本在 `/www/backup/node-backend-20261130-061320/trash.js`。
+Node 后端自 2026-11-30 起不再部署，源码只存在于 git 历史与服务器备份：本地用 `git show 9563294:trash/trash.js > /tmp/trash.js` 取出，服务器副本在 `/www/backup/node-backend-20261130-061320/trash.js`。
 
 - 路由分发集中在 `trash.js` 末尾的 `if (path === '...')` / `if (m = path.match(/^.../))` 链。
-- 用 `Select-String -Path ..\Citro\trash\trash.js -Pattern "'/api/checkin'"` 找入口，再往上读对应 `async function`。
+- 用 `Select-String -Path /tmp/trash.js -Pattern "'/api/checkin'"` 找入口，再往上读对应 `async function`。
 - 公共工具函数在文件上半部分（`send`、`readBody`、`limited`、`needAuth`、`cleanText`、`newId`、`serveImg`、`parseDataUrl` 等），行为已在 Rust 侧实现，不要重写。

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓库是 Citro（吃木）的**完整项目仓库**，后端为 Rust 实现（`server-rust/`）；Node 版后端只存在于 `..\Citro\trash\`，作为行为参考，只读不改。
+本仓库是 Citro（吃木）的**完整项目仓库**，后端为 Rust 实现（`server-rust/`），也是唯一后端。
 
 ## 先读什么
 
@@ -20,7 +20,7 @@ cargo test
 cargo run            # 默认 127.0.0.1:10003；DATA_DIR 默认 ./data
 ```
 
-想在同一份数据上与 Node 归档逐字段对拍：`devtools/parity/run-parity.ps1 -Prepare -Flows`（需要 `..\Citro\trash\` 或服务器归档，见 `devtools/parity/README.md`）。
+想在同一份数据上与旧 Node 实现逐字段对拍：`devtools/parity/run-parity.ps1 -Prepare -Flows`（Node 源码需从 git 历史 `9563294` 取回，见 `devtools/parity/README.md`）。
 
 ## 目录
 
@@ -36,7 +36,7 @@ cargo run            # 默认 127.0.0.1:10003；DATA_DIR 默认 ./data
 ## 工作规则（摘要）
 
 - 只改自己负责的 `server-rust/src/api/<feature>.rs`；`server-rust/src/main.rs`、`server-rust/src/api/mod.rs`、`server-rust/Cargo.toml` 由 lead 维护。
-- 行为以 Node 为准：字段、状态码、中文文案、限流参数、请求体上限逐项对齐。
+- 行为基准是已归档的 Node 实现（git 历史 `9563294`）：字段、状态码、中文文案、限流参数、请求体上限逐项对齐。
 - 禁止 `unwrap`/`expect`/`panic`/`todo`，禁止新增依赖，禁止跨 `.await` 持锁。
 - 完成后：`cargo check` + `cargo test` 通过，并在 `memory/agents/<你的名字>.jsonl` 记一条 progress。
 
@@ -54,6 +54,6 @@ node devtools/memory/memory.mjs search 限流  # 查历史
 
 ## 完成定义 (DoD)
 
-- 目标路由全部注册、行为与 Node 对齐、有测试；
+- 目标路由全部注册、行为与归档实现对齐、有测试；
 - `cargo fmt --check`、`clippy -D warnings`、`cargo test` 全绿；
 - `CONTRACT.md` / `memory/` 已更新（若接口或认知有变）。

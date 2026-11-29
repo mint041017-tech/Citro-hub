@@ -3,11 +3,7 @@
 //! Mirrors `envCfg()` in the Node server so existing deployments need no change:
 //! `SHOWAPI_KEY`, `GLM_API_KEY`, `APNS_*`, `PORT`, `HOST`, `DATA_DIR`.
 
-use std::{
-    env, fs,
-    net::SocketAddr,
-    path::{Path, PathBuf},
-};
+use std::{env, fs, net::SocketAddr, path::PathBuf};
 
 use serde_json::Value;
 
@@ -129,15 +125,6 @@ fn load_local_config() -> Value {
         candidates.push(PathBuf::from(explicit));
     }
     candidates.push(PathBuf::from("config.local.json"));
-    candidates.push(Path::new("..").join("trash").join("config.local.json"));
-    // Sibling Node repo in this workspace (`..\Citro\trash\` from `server-rust/`).
-    candidates.push(
-        Path::new("..")
-            .join("..")
-            .join("Citro")
-            .join("trash")
-            .join("config.local.json"),
-    );
     if let Ok(exe) = env::current_exe() {
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("config.local.json"));

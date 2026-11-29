@@ -1,11 +1,14 @@
 # 响应级对拍（Node ↔ Rust）
 
-生产环境自 2026-11-30 起只运行 Rust（`server-rust/`）。本目录的脚本仍保留，但**运行前提是一份 Node 归档**：
+生产环境自 2026-11-30 起只运行 Rust（`server-rust/`），Node 源码已从工作区删除。本目录脚本仍保留，但**运行前需要取回 Node 实现**：
 
-- 本地仓库：同级 `..\Citro\trash\`（含 `trash.js`、`apns.js`、`push-notifications.js`、`data/`）；
-- 或服务器归档：`/www/backup/node-backend-20261130-061320/`。
+```powershell
+# 从 git 历史恢复 Node 源码（含 trash.js / apns.js / push-notifications.js）
+git checkout 9563294 -- trash/
+# 用完删掉：git rm -r --cached trash; Remove-Item -Recurse trash
+```
 
-没有归档时脚本会直接报错退出，不影响 Rust 侧构建与测试。
+或直接使用服务器备份 `/www/backup/node-backend-20261130-061320/`。`trash/data` 从未入库，对拍用的数据快照需自行准备（`-Prepare` 会复制 `trash/data`）。
 
 ## 用法
 
