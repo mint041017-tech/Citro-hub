@@ -10,8 +10,8 @@
 - 新版前端：Flutter Web，`bash tool/build_web.sh` 构建（本地 CanvasKit、裁剪未用渲染器并预压缩）
 - 后端 Rust 单二进制：JSON 文件存储，与 Node 版数据格式完全一致，可随时回滚
 
-> 本仓库是 **Rust 后端**版本（Citro-NEXT）。Node 后端版本在同级 `..\Citro\` 仓库，
-> 其 `trash/trash.js` 是行为基准，本仓库只读参考、用于接口对拍。
+> 本仓库是 **Rust 后端**版本（Citro-NEXT）。自 2026-11-30 起生产环境只运行 Rust 单二进制。
+> Node 后端已下线，源码归档在同级 `..\Citro\` 仓库（仅作历史参考与回滚，不再部署）。
 
 ---
 
@@ -126,7 +126,7 @@ cargo run --release
 控制台出现 `/trashapi` 404 属正常现象。
 
 `server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。
-需要与 Node 参考实现逐字段对拍时：`devtools/parity/run-parity.ps1 -Prepare -Flows`。
+对拍脚本（`devtools/parity/`）需要一份 Node 归档才能运行，生产环境不运行 Node。
 
 生产部署（Linux + systemd + 现有 Nginx 反代、数据目录复用、回滚步骤）见
 [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)，配套文件在 [`deploy/`](deploy/)。

@@ -4,7 +4,7 @@
 
 ## 1. 目标与非目标
 
-- 目标：把 `..\Citro\trash\trash.js`（Node 参考实现，只读）的 HTTP 行为 **1:1** 搬到 Rust，包括状态码、JSON 字段、中文报错文案、限流窗口、请求体大小上限、Cookie 属性。
+- 目标：把 `..\Citro\trash\trash.js`（Node 参考实现，已下线归档，只读）的 HTTP 行为 **1:1** 搬到 Rust，包括状态码、JSON 字段、中文报错文案、限流窗口、请求体大小上限、Cookie 属性。
 - 非目标：重构数据结构、改前端、改 Node 版、引入数据库。数据文件仍是 `data/*.json`（ADR-0002）。
 - 判定标准：同一请求打到 Node 与 Rust，响应体逐字段一致（时间戳、随机 id 除外）。
 
@@ -186,7 +186,9 @@ cargo test: pass (N tests)
 
 偏离项必须显式写“无”，否则视为未检查。
 
-## 11. 定位 Node 源码
+## 11. 定位 Node 源码（已归档）
+
+Node 后端自 2026-11-30 起不再部署，源码仅作历史参考：仓库内读 `..\Citro\trash\trash.js`（若本地存在），服务器上的副本在 `/www/backup/node-backend-20261130-061320/trash.js`。
 
 - 路由分发集中在 `trash.js` 末尾的 `if (path === '...')` / `if (m = path.match(/^.../))` 链。
 - 用 `Select-String -Path ..\Citro\trash\trash.js -Pattern "'/api/checkin'"` 找入口，再往上读对应 `async function`。

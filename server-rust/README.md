@@ -1,8 +1,8 @@
 # citro-api (Rust)
 
-`..\..\Citro\trash\trash.js`（Node，单文件 ~5.8k 行）的 Rust 重写：单 crate、单二进制、与 Node 版共享同一份 `data/*.json`，可随时回滚。
+`..\..\Citro\trash\trash.js`（Node，单文件 ~5.8k 行）的 Rust 重写：单 crate、单二进制，沿用与 Node 版完全相同的 `data/*.json` 布局（可直接读线上数据，便于回滚）。2026-11-30 起生产只运行本二进制。
 
-Node 参考实现**不在本仓库**，位于 `..\..\Citro\trash\`（`trash.js` + `data/`），只读不改。
+Node 参考实现**不在本仓库**，已下线并归档在同级 `..\..\Citro\trash\`（`trash.js`），只读不改；服务器上的副本已归档到 `/www/backup/node-backend-20261130-061320`。
 
 - 协作契约：[`CONTRACT.md`](CONTRACT.md)
 - 代码规范：[`../docs/CODE-STANDARDS.md`](../docs/CODE-STANDARDS.md)

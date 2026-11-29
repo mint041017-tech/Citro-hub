@@ -10,7 +10,7 @@
 ## 仓库结构（2026-11-30 定）
 
 - **本仓库 Citro-NEXT = 完整项目**：`flutter/`、`miniprogram/`、`web/`、`APP dist/`、`download-site/`、`docs/`、`material/`、`design-mockups/`、`devtools/`、`memory/`，后端在 `server-rust/`。
-- **同级 `..\Citro\` = 完整项目 + Node 后端**（`trash/trash.js`），仅作只读行为基准，本仓库不含 `trash/`。
+- **同级 `..\Citro\` = 完整项目 + Node 后端**（`trash/trash.js`）。Node 后端已于 2026-11-30 下线，该目录仅作只读行为参考与回滚归档；本仓库不含 `trash/`。
 - 两个仓库除后端实现外内容一致；改前端/文档时两边需同步（当前只维护本仓库）。
 
 ## 架构（已定）
@@ -67,7 +67,7 @@ cargo test
 
 - 主机 `110.41.11.107`（Ubuntu 24.04，宝塔），服务 `citro-api.service` 以 `www` 运行，`DATA_DIR=/www/wwwroot/trash/data`，监听 `127.0.0.1:10003`；Nginx `location ^~ /trashapi` 不变。
 - 切换前已备份：`/www/backup/citro-20261130-053459`（data + trash.js + config + unit）与 `/www/backup/citro-data-2026-11-30-054019.tgz`。
-- 原 Node 守护是 systemd `chimu-trash.service`（非 pm2），现已 stop + disable；回滚：`systemctl start chimu-trash.service`。
+- 原 Node 守护是 systemd `chimu-trash.service`（非 pm2），已 stop + disable，unit 文件已删除。**2026-11-30 已彻底下线 Node**：`trash.js`/`apns.js`/`push-notifications.js`/历史 `.bak`/日志归档到 `/www/backup/node-backend-20261130-061320/`，`/www/wwwroot/trash` 只剩 `data/` 与 `config.local.json`。回滚 = 从该归档恢复文件并重建 unit。
 - 第三方 key 在 `/etc/citro-api.env`（600 root:www，从 `config.local.json` 继承）；APNs 私钥复制到 `/etc/citro-api/apns.p8`（640 root:www），因为 `www` 读不到 `/root` 下 600 的原始文件。
 - **数据文件属主必须 `www`**：Node 以 root 写出的 `data/*.json` 里 `push-devices.json` 是 `0600 root`，不改属主会读不到推送设备。
 - 部署脚本 `deploy/bt-deploy.sh`（systemd/pm2 双识别、备份、冒烟 10004、失败自动回滚），文档 `docs/citro-Rust后端部署.md`。

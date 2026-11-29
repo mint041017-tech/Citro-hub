@@ -20,7 +20,7 @@ cargo test
 cargo run            # 默认 127.0.0.1:10003；DATA_DIR 默认 ./data
 ```
 
-想在同一份数据上与 Node 参考实现逐字段对拍：`devtools/parity/run-parity.ps1 -Prepare -Flows`。
+想在同一份数据上与 Node 归档逐字段对拍：`devtools/parity/run-parity.ps1 -Prepare -Flows`（需要 `..\Citro\trash\` 或服务器归档，见 `devtools/parity/README.md`）。
 
 ## 目录
 
