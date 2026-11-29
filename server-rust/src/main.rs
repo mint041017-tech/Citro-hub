@@ -78,7 +78,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     jobs::spawn(state.clone());
-    bot::spawn(state.clone());
+    bot::start(state.clone()).await;
 
     let api = api::router();
     let app = api

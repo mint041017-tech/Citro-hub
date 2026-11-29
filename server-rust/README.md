@@ -2,7 +2,7 @@
 
 Citro 后端的 Rust 实现：单 crate、单二进制，沿用原 Node 版的 `data/*.json` 布局（可直接读线上数据）。2026-11-30 起生产只运行本二进制。
 
-Node 参考实现已下线，源码只保留在 git 历史（`9563294`）与服务器备份 `/www/backup/node-backend-20261130-061320/`，不再部署。
+Node 参考实现已下线，源码只保留在删除前的快照 `..\_citro-dirty-20261130\trash\trash.js`、git 历史（`9563294`，较早版本）与服务器备份 `/www/backup/node-backend-20261130-061320/`，不再部署。
 
 - 协作契约：[`CONTRACT.md`](CONTRACT.md)
 - 代码规范：[`../docs/CODE-STANDARDS.md`](../docs/CODE-STANDARDS.md)

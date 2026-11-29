@@ -250,4 +250,4 @@ Node 读取不受影响。建议保留 Node 版与其 service/pm2 配置至少�
 1. 当天：第 5 步冒烟 + 第 6 步切换，观察 24 小时；
 2. 一周内：保留 Node 可回滚，确认 CiCi、推送、星象、图片/语音都正常；
 3. 之后：`systemctl disable chimu-trash.service`（已完成并删除 unit，2026-11-30）。服务器上的 `trash.js`/`apns.js`/`push-notifications.js`/历史 `.bak`/`trash.log` 已整体归档到 `/www/backup/node-backend-20261130-061320/`，`/www/wwwroot/trash` 现在只剩 `data/` 与 `config.local.json`；
-4. 需要再改行为时：以本仓库 `server-rust/` 为准；Node 实现只保留在 git 历史 `9563294` 与服务器备份 `/www/backup/node-backend-20261130-061320/`。
+4. 需要再改行为时：以本仓库 `server-rust/` 为准；Node 实现只保留在删除前快照 `..\_citro-dirty-20261130\trash\trash.js`（与线上一致）、git 历史 `9563294` 与服务器备份 `/www/backup/node-backend-20261130-061320/`。

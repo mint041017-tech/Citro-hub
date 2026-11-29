@@ -1,17 +1,20 @@
 ﻿# 跑一次 Node ↔ Rust 行为对比（自带临时数据副本，不碰真实数据）。
 #
 # 用法：
-#   pwsh -File devtools/parity/run-parity.ps1 -Prepare        # 首次：复制 ..\Citro\trash 与 data
+#   pwsh -File devtools/parity/run-parity.ps1 -Prepare        # 首次：准备 Node 参考实现与 data
 #   pwsh -File devtools/parity/run-parity.ps1                 # 日常：只跑 compare
 #   pwsh -File devtools/parity/run-parity.ps1 -Flows          # 追加 flows / flows2（登录态业务流）
 #
-# Node 参考实现的数据目录写死在 trash.js 所在目录，所以必须跑副本：
-#   .parity/node       = ..\Citro\trash 的完整副本（Node 从这里的 data/ 读写）
+# Node 参考实现已从工作区移除，源码归档在 git 历史 $NodeRef（默认 9563294）；
+# -Prepare 时优先用同级目录 ..\Citro\trash（如果还在），否则自动 git archive 取回。
+# Node 的数据目录写死在 trash.js 所在目录，所以必须跑副本：
+#   .parity/node       = Node 参考实现的完整副本（Node 从这里的 data/ 读写）
 #   .parity/rust-data  = 同一份 data/ 的副本（Rust 用 DATA_DIR 指向它）
 
 param(
     [int]$NodePort = 10103,
     [int]$RustPort = 10203,
+    [string]$NodeRef = '9563294',
     [switch]$Prepare,
     [switch]$Flows
 )
@@ -23,15 +26,51 @@ Set-Location $root
 $parity = Join-Path $root '.parity'
 $nodeDir = Join-Path $parity 'node'
 $rustData = Join-Path $parity 'rust-data'
-$nodeSource = Join-Path (Split-Path -Parent $root) 'Citro\trash'
+$parentDir = Split-Path -Parent $root
+# 线上 Node 源码先找工作区副本，再找删除前的未提交快照（与线上 trash.js 完全一致），
+# 最后才回退到 git 历史 $NodeRef（那份比线上旧，例如没有 /api/play/puns）。
+$nodeSource = @(
+    (Join-Path $parentDir 'Citro\trash'),
+    (Join-Path $parentDir '_citro-dirty-20261130\trash')
+) | Where-Object { Test-Path (Join-Path $_ 'trash.js') } | Select-Object -First 1
 
 if ($Prepare) {
-    if (-not (Test-Path $nodeSource)) { throw "找不到 Node 参考实现：$nodeSource" }
+    # Base layer: the git archive always has the full file set (apns.js,
+    # push-notifications.js, test/*).  The production snapshot only differs in
+    # trash.js, so copy it on top as the override layer.
+    Write-Host "从 git 历史 $NodeRef 取回 Node 归档源码"
+    $archiveRoot = Join-Path $parity 'node-archive'
+    $archiveFile = Join-Path $parity 'node-src.tar'
+    Remove-Item $archiveRoot -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $archiveRoot | Out-Null
+    cmd /c "cd /d `"$root`" && git archive --format=tar -o `"$archiveFile`" $NodeRef trash"
+    if ($LASTEXITCODE -ne 0) { throw "git archive $NodeRef 失败" }
+    cmd /c "tar -xf `"$archiveFile`" -C `"$archiveRoot`""
+    if ($LASTEXITCODE -ne 0) { throw "解包 $archiveFile 失败" }
+    Remove-Item $archiveFile -Force -ErrorAction SilentlyContinue
+    $archiveTrash = Join-Path $archiveRoot 'trash'
+    if (-not (Test-Path (Join-Path $archiveTrash 'trash.js'))) { throw "归档里没有 trash/trash.js" }
+
     Write-Host "复制 Node 参考实现 → $nodeDir"
     Remove-Item $nodeDir, $rustData -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $parity | Out-Null
-    Copy-Item $nodeSource $nodeDir -Recurse
-    Copy-Item (Join-Path $nodeSource 'data') $rustData -Recurse
+    Copy-Item $archiveTrash $nodeDir -Recurse
+    if ($nodeSource) {
+        Write-Host "用线上快照覆盖 trash.js（$nodeSource）"
+        Copy-Item (Join-Path $nodeSource 'trash.js') (Join-Path $nodeDir 'trash.js') -Force
+    }
+
+    $srcData = Join-Path $nodeSource 'data'
+    if ($nodeSource -and (Test-Path $srcData)) {
+        Copy-Item $srcData $rustData -Recurse
+    } else {
+        New-Item -ItemType Directory -Force -Path $rustData | Out-Null
+    }
+    # 两侧都补齐上传目录，避免首次写入时因为缺目录而报错。
+    foreach ($name in 'avatars', 'postimgs', 'voices', 'cookimgs') {
+        New-Item -ItemType Directory -Force -Path (Join-Path $rustData $name) | Out-Null
+        New-Item -ItemType Directory -Force -Path (Join-Path $nodeDir "data\$name") | Out-Null
+    }
 }
 
 if (-not (Test-Path $rustData)) { throw "缺少数据副本 $rustData，先加 -Prepare 跑一次" }

@@ -56,14 +56,17 @@ struct ReplyJob {
 }
 
 /// Boot-time entry point: make sure the account exists, then scan today's feed.
-pub(crate) fn spawn(state: AppState) {
+/// Node creates the CiCi account synchronously before it starts listening
+/// (`ensureCiciUser()` at boot), so the first request already sees it.  Do the
+/// same here: the account is awaited, only the scanning pass runs in background.
+pub(crate) async fn start(state: AppState) {
+    if let Err(err) = ensure_user(&state).await {
+        tracing::error!(target: "cici", error = %err, "初始化账号失败");
+    }
+    if !state.cfg.ai_enabled() {
+        return;
+    }
     tokio::spawn(async move {
-        if let Err(err) = ensure_user(&state).await {
-            tracing::error!(target: "cici", error = %err, "初始化账号失败");
-        }
-        if !state.cfg.ai_enabled() {
-            return;
-        }
         if let Err(err) = run_pass(&state, "system").await {
             tracing::warn!(target: "cici", error = %err, "扫描失败");
         }

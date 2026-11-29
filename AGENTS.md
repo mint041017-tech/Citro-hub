@@ -20,7 +20,7 @@ cargo test
 cargo run            # 默认 127.0.0.1:10003；DATA_DIR 默认 ./data
 ```
 
-想在同一份数据上与旧 Node 实现逐字段对拍：`devtools/parity/run-parity.ps1 -Prepare -Flows`（Node 源码需从 git 历史 `9563294` 取回，见 `devtools/parity/README.md`）。
+想在同一份数据上与旧 Node 实现逐字段对拍：`devtools/parity/run-parity.ps1 -Prepare -Flows`（脚本会自动准备 Node 副本：优先用与线上完全一致的快照 `..\_citro-dirty-20261130\trash\trash.js`，缺失时回退 git 历史 `9563294`，见 `devtools/parity/README.md`）。
 
 ## 目录
 
@@ -36,7 +36,7 @@ cargo run            # 默认 127.0.0.1:10003；DATA_DIR 默认 ./data
 ## 工作规则（摘要）
 
 - 只改自己负责的 `server-rust/src/api/<feature>.rs`；`server-rust/src/main.rs`、`server-rust/src/api/mod.rs`、`server-rust/Cargo.toml` 由 lead 维护。
-- 行为基准是已归档的 Node 实现（git 历史 `9563294`）：字段、状态码、中文文案、限流参数、请求体上限逐项对齐。
+- 行为基准是已归档的**线上** Node 实现（快照 `..\_citro-dirty-20261130\trash\trash.js`，sha256 `a26a3aa4…c77f6`；git 历史 `9563294` 是它的较早版本，缺 `/api/play/puns` 等未提交改动）：字段、状态码、中文文案、限流参数、请求体上限逐项对齐。
 - 禁止 `unwrap`/`expect`/`panic`/`todo`，禁止新增依赖，禁止跨 `.await` 持锁。
 - 完成后：`cargo check` + `cargo test` 通过，并在 `memory/agents/<你的名字>.jsonl` 记一条 progress。
 
