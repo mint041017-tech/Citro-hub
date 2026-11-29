@@ -14,7 +14,10 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Mutex,
+    },
 };
 
 use serde_json::Value;
@@ -26,6 +29,10 @@ use crate::error::{ApiError, ApiResult};
 pub struct DataStore {
     root: PathBuf,
     docs: Mutex<HashMap<String, Value>>,
+    /// Serialises disk writes. Without it two handlers that persisted the same
+    /// document concurrently could rename each other's temp file away and one
+    /// of them would fail with `ENOENT` (seen in production as a 500).
+    writes: Mutex<()>,
 }
 
 impl DataStore {
@@ -39,6 +46,7 @@ impl DataStore {
         Ok(Self {
             root,
             docs: Mutex::new(HashMap::new()),
+            writes: Mutex::new(()),
         })
     }
 
@@ -105,6 +113,10 @@ impl DataStore {
     pub fn persist(&self, name: &str, value: &Value) -> ApiResult<()> {
         let path = self.path_of(name);
         let body = serde_json::to_vec_pretty(value)?;
+        let _write = self
+            .writes
+            .lock()
+            .map_err(|_| ApiError::internal("服务器内部错误"))?;
         write_atomic(&path, &body)?;
         // Node writes the device registry with `mode: 0o600`; keep the token file
         // private on POSIX hosts (Windows has no equivalent bit).
@@ -156,8 +168,18 @@ impl UploadKind {
 }
 
 /// Write `body` to `path` via a sibling temp file + rename.
+///
+/// The temp name carries the pid and a sequence number: two writers must never
+/// share it, otherwise one `rename` would move the other writer's file and the
+/// loser would fail with `ENOENT`.
 fn write_atomic(path: &Path, body: &[u8]) -> ApiResult<()> {
-    let tmp = path.with_extension("json.tmp");
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let stem = path
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "doc".to_owned());
+    let tmp = path.with_file_name(format!(".{stem}.{}.{seq}.tmp", std::process::id()));
     {
         let mut file = fs::File::create(&tmp)?;
         file.write_all(body)?;
@@ -194,6 +216,40 @@ mod tests {
 
         let reopened = DataStore::open(&dir).expect("reopen");
         assert_eq!(reopened.get("posts").as_array().map(Vec::len), Some(2));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Regression: concurrent writers used to share one temp file name, so a
+    /// loser's `rename` failed with `ENOENT` and the request answered 500.
+    #[test]
+    fn concurrent_updates_all_persist() {
+        use std::sync::Arc;
+
+        let dir = std::env::temp_dir().join(format!("citro-store-race-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let store = Arc::new(DataStore::open(&dir).expect("open store"));
+        store.put("users", json!({ "users": [] })).expect("put");
+
+        let mut handles = Vec::new();
+        for index in 0..16 {
+            let store = Arc::clone(&store);
+            handles.push(std::thread::spawn(move || {
+                store.update("users", |doc| {
+                    if let Some(rows) = doc.get_mut("users").and_then(Value::as_array_mut) {
+                        rows.push(json!({ "index": index }));
+                    }
+                })
+            }));
+        }
+        for handle in handles {
+            handle.join().expect("join").expect("update");
+        }
+
+        let reopened = DataStore::open(&dir).expect("reopen");
+        assert_eq!(
+            reopened.get("users")["users"].as_array().map(Vec::len),
+            Some(16)
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 }

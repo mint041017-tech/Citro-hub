@@ -47,7 +47,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/voice/{file}", get(voice))
 }
 
-/// `GET /` 鈥?cheap liveness probe used by the deploy panel.
+/// `GET /` — cheap liveness probe used by the deploy panel.
 pub async fn status(State(state): State<AppState>) -> Response {
     let posts = state
         .data
