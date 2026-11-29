@@ -71,6 +71,7 @@ cargo test
 - 第三方 key 在 `/etc/citro-api.env`（600 root:www，从 `config.local.json` 继承）；APNs 私钥复制到 `/etc/citro-api/apns.p8`（640 root:www），因为 `www` 读不到 `/root` 下 600 的原始文件。
 - **数据文件属主必须 `www`**：Node 以 root 写出的 `data/*.json` 里 `push-devices.json` 是 `0600 root`，不改属主会读不到推送设备。
 - 部署脚本 `deploy/bt-deploy.sh`（systemd/pm2 双识别、备份、冒烟 10004、失败自动回滚），文档 `docs/citro-Rust后端部署.md`。
+- 2026-11-30 运维整理：journald 加 `/etc/systemd/journald.conf.d/99-size.conf`（`SystemMaxUse=200M`，1.2G → 165M）；`data/` 里遗留的 `index.html`/`README.md` 移到 `/www/backup/citro-data-tidy-*`；`*.json` 统一 `644 www:www`（`push-devices.json` 保持 `600`）。
 
 ## 已知差异与后续
 
