@@ -335,8 +335,8 @@ pub fn migrate_identity(data: &DataStore, old: &str, new: &str) -> ApiResult<()>
     }
 
     // zodiac draws: keys are `u:<name>|<key>`
-    if !data.get("zodiac-draw").is_null() {
-        data.update("zodiac-draw", |doc| {
+    if !data.get("zodiac-draws").is_null() {
+        data.update("zodiac-draws", |doc| {
             if let Some(draws) = doc.get_mut("draws").and_then(Value::as_object_mut) {
                 rename_prefixed_keys(draws, &old_prefix, &new_prefix, "|");
             }

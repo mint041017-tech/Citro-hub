@@ -669,7 +669,7 @@ async fn delete_account(
     })?;
 
     let draw_prefix = format!("u:{name}|");
-    state.data.update("zodiac-draw", |doc| {
+    state.data.update("zodiac-draws", |doc| {
         if let Some(draws) = doc.get_mut("draws").and_then(Value::as_object_mut) {
             draws.retain(|key, _| !key.starts_with(&draw_prefix));
         }
@@ -688,6 +688,10 @@ async fn delete_account(
             history.remove(&key);
         }
     })?;
+
+    if let Some(birth) = user.get("birth").filter(|birth| !birth.is_null()) {
+        crate::api::astro::forget_interpretations(&state.data, birth)?;
+    }
 
     state.data.update("lantern", |doc| {
         if let Some(days) = doc.get_mut("days").and_then(Value::as_object_mut) {

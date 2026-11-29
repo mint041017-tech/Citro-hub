@@ -1,7 +1,7 @@
 //! 每日抽签（8 签 6 槽）、节日签与转运。
 //!
 //! Ported 1:1 from `trash/trash.js` (lines 4479-4666). Data file:
-//! `zodiac-draw.json {draws:{"<zkey>|<YYYY-MM-DD>":{...}}}`.
+//! `zodiac-draws.json {draws:{"<zkey>|<YYYY-MM-DD>":{...}}}`.
 
 use axum::{
     extract::State,
@@ -23,6 +23,9 @@ use crate::{
 };
 
 const DRAW_N: i64 = 8;
+/// Node's file is `zodiac-draws.json` (plural); a singular name silently reads
+/// an empty document and rewrites history, which fresh-data parity cannot see.
+const DRAWS_DOC: &str = "zodiac-draws";
 const DRAW_SLOTS: i64 = 6;
 const MAX_BODY: usize = 16 * 1024;
 
@@ -214,7 +217,7 @@ fn festival_name(id: &str) -> &str {
 fn existing_draw(state: &AppState, ck: &str) -> Value {
     state
         .data
-        .get("zodiac-draw")
+        .get(DRAWS_DOC)
         .get("draws")
         .and_then(|draws| draws.get(ck))
         .cloned()
@@ -229,7 +232,7 @@ fn valid_slot(slot: &Value) -> bool {
 fn persist_slot(state: &AppState, ck: &str, slot: &Value) -> ApiResult<()> {
     let ck = ck.to_owned();
     let slot = slot.clone();
-    state.data.update("zodiac-draw", move |doc| {
+    state.data.update(DRAWS_DOC, move |doc| {
         let draws = ensure_object(doc, "draws");
         if let Some(record) = draws.get_mut(ck.as_str()) {
             if record.is_object() {
@@ -242,7 +245,7 @@ fn persist_slot(state: &AppState, ck: &str, slot: &Value) -> ApiResult<()> {
 
 fn persist_draw(state: &AppState, ck: &str, record: Value) -> ApiResult<()> {
     let ck = ck.to_owned();
-    state.data.update("zodiac-draw", move |doc| {
+    state.data.update(DRAWS_DOC, move |doc| {
         let draws = ensure_object(doc, "draws");
         draws[ck.as_str()] = record;
     })?;
@@ -605,7 +608,7 @@ mod tests {
         let key = format!("d:dev-b|{today}");
 
         state.data.put(
-            "zodiac-draw",
+            DRAWS_DOC,
             json!({"draws": {key.clone(): {"idx": 6, "slot": 1, "ts": 1, "key": "d:dev-b"}}}),
         )?;
 
@@ -641,7 +644,7 @@ mod tests {
         assert_eq!(body["transfer"], json!(true));
 
         state.data.put(
-            "zodiac-draw",
+            DRAWS_DOC,
             json!({"draws": {key.clone(): {"idx": 3, "slot": 1, "ts": 1, "key": "d:dev-b"}}}),
         )?;
         let (status, body) = call(
@@ -658,7 +661,7 @@ mod tests {
         assert_eq!(body["err"], json!("只有下签才需要转运"));
 
         state.data.put(
-            "zodiac-draw",
+            DRAWS_DOC,
             json!({"draws": {key.clone(): {"idx": 6, "slot": 1, "festival": "chunjie", "ts": 1, "key": "d:dev-b"}}}),
         )?;
         let (status, body) = call(
@@ -717,7 +720,7 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["first"], json!(true));
 
-        let recheck = state.data.get("zodiac-draw");
+        let recheck = state.data.get(DRAWS_DOC);
         let key = format!("u:{NAME}|{}", time::day_str());
         assert!(recheck["draws"].get(&key).is_some());
 

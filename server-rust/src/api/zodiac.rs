@@ -2,7 +2,7 @@
 //!
 //! Ported 1:1 from `trash/trash.js` (lines 879-910, 1169-1253, 2591-2632 and
 //! 4381-4440). Data files: `zodiac-signs.json {signs:{}}`,
-//! `zodiac-fort.json {days:{}}`.
+//! `zodiac-fortunes.json {days:{}}`.
 
 use std::{
     path::{Path, PathBuf},
@@ -38,6 +38,8 @@ const SIGN_STARS: [(&str, &str); 12] = [
 ];
 
 const MAX_BODY: usize = 16 * 1024;
+/// Node's file is `zodiac-fortunes.json` (plural).
+const FORT_DOC: &str = "zodiac-fortunes";
 const UPSTREAM_TIMEOUT_MS: u64 = 15_000;
 
 pub fn routes() -> Router<AppState> {
@@ -437,7 +439,7 @@ async fn fortune(State(state): State<AppState>, ip: ClientIp, qs: Qs) -> ApiResu
     }
     let date = time::day_str();
     let cache_key = format!("{date}:{sign}");
-    let doc = state.data.get("zodiac-fort");
+    let doc = state.data.get(FORT_DOC);
     let hit = doc
         .get("days")
         .and_then(|days| days.get(cache_key.as_str()))
@@ -460,7 +462,7 @@ async fn fortune(State(state): State<AppState>, ip: ClientIp, qs: Qs) -> ApiResu
     };
     let key_write = cache_key.clone();
     let data_write = data.clone();
-    state.data.update("zodiac-fort", move |doc| {
+    state.data.update(FORT_DOC, move |doc| {
         let days = ensure_object(doc, "days");
         days[key_write.as_str()] = data_write;
     })?;

@@ -913,8 +913,13 @@ mod tests {
         assert!(is_candidate(&fresh, &today, start));
     }
 
+    /// `BUSY`/`PENDING`/`REPLY_QUEUE` are process-wide, like Node's module
+    /// state, so passes from different tests must not interleave.
+    static TEST_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
     #[tokio::test]
     async fn pass_comments_once_then_marks_checked() -> TestResult {
+        let _serial = TEST_SERIAL.lock().await;
         let state = state_with("pass", "test-key")?;
         seed_posts(
             &state,
@@ -952,6 +957,7 @@ mod tests {
 
     #[tokio::test]
     async fn pass_is_off_without_glm_key() -> TestResult {
+        let _serial = TEST_SERIAL.lock().await;
         let state = state_with("off", "")?;
         seed_posts(
             &state,
@@ -968,6 +974,7 @@ mod tests {
 
     #[tokio::test]
     async fn daily_cap_stops_comments() -> TestResult {
+        let _serial = TEST_SERIAL.lock().await;
         let state = state_with("cap", "test-key")?;
         let now = time::now_ms();
         let bots: Vec<Value> = (0..DAY_MAX)
@@ -1004,6 +1011,7 @@ mod tests {
 
     #[tokio::test]
     async fn reply_answers_the_user_and_links_the_comment() -> TestResult {
+        let _serial = TEST_SERIAL.lock().await;
         let state = state_with("reply", "test-key")?;
         let mut target = sample_post(
             "p1",
@@ -1063,6 +1071,7 @@ mod tests {
 
     #[tokio::test]
     async fn reply_skips_ci_code_own_comment_and_per_post_cap() -> TestResult {
+        let _serial = TEST_SERIAL.lock().await;
         let state = state_with("reply-cap", "test-key")?;
         let mut bots: Vec<Value> = (0..REPLY_PER_POST)
             .map(|index| {

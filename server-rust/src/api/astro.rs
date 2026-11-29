@@ -36,8 +36,8 @@ use crate::{
     time,
 };
 
-/// Cache document, keyed like CONTRACT.md §6 (`astro-interpret`).
-const INTERPRET_DOC: &str = "astro-interpret";
+/// Cache document, keyed like CONTRACT.md §6 (`astro-interprets`).
+pub(crate) const INTERPRET_DOC: &str = "astro-interprets";
 /// Node's `readBody` default limit; larger bodies resolve `null` (= invalid).
 const BODY_LIMIT: usize = 16 * 1024;
 /// `maxBuffer` in Node's `execFile`.
@@ -52,7 +52,7 @@ const INTERPRET_TIMEOUT_MS: u64 = 60_000;
 
 /// Sanitised birth data, field order matching the Node object literal.
 #[derive(Debug, Clone, Serialize)]
-struct Birth {
+pub(crate) struct Birth {
     name: String,
     year: i64,
     month: i64,
@@ -232,7 +232,7 @@ fn valid_tz(tz: &str) -> bool {
 }
 
 /// `sanitizeBirth` — strict, because this feeds ephemeris maths.
-fn sanitize_birth(value: &Value) -> Option<Birth> {
+pub(crate) fn sanitize_birth(value: &Value) -> Option<Birth> {
     if !(value.is_object() || value.is_array()) {
         return None;
     }
@@ -344,7 +344,7 @@ fn js_num(n: f64) -> String {
 }
 
 /// `astroInterpretKey`: SHA-1 over the normalised birth object.
-fn astro_interpret_key(birth: &Birth, scope: &str) -> String {
+pub(crate) fn astro_interpret_key(birth: &Birth, scope: &str) -> String {
     let lat = js_round(birth.lat * 100.0) / 100.0;
     let lng = js_round(birth.lng * 100.0) / 100.0;
     let mut body = format!(
@@ -363,6 +363,37 @@ fn astro_interpret_key(birth: &Birth, scope: &str) -> String {
         body.push_str(&format!(",\"scope\":\"transit:{}\"", time::day_str()));
     }
     sha1_hex(format!("{{{body}}}").as_bytes())
+}
+
+/// Delete cascade (`trash.js:3499-3509`): drop the cached interpretations that
+/// were keyed by this account's birth data. A miss writes nothing.
+pub(crate) fn forget_interpretations(
+    data: &crate::store::DataStore,
+    birth: &Value,
+) -> ApiResult<()> {
+    let Some(birth) = sanitize_birth(birth) else {
+        return Ok(());
+    };
+    let keys: Vec<String> = ["natal", "transit"]
+        .iter()
+        .map(|scope| astro_interpret_key(&birth, scope))
+        .collect();
+    let doc = data.get(INTERPRET_DOC);
+    let items = doc.get("items");
+    let present = keys
+        .iter()
+        .any(|key| items.and_then(|items| items.get(key)).is_some());
+    if !present {
+        return Ok(());
+    }
+    data.update(INTERPRET_DOC, move |doc| {
+        if let Some(items) = doc.get_mut("items").and_then(Value::as_object_mut) {
+            for key in &keys {
+                items.remove(key);
+            }
+        }
+    })?;
+    Ok(())
 }
 
 /// Minimal SHA-1 (no new dependencies allowed).
@@ -1683,6 +1714,35 @@ else:
             call(&fixture.state, "GET", "/api/astro/birth", Some(TOKEN), None).await?;
         assert_eq!(status, StatusCode::OK);
         assert!(body["birth"].is_null());
+        Ok(())
+    }
+
+    /// `delete` cascade (`trash.js:3499-3509`) must drop the cached natal and
+    /// transit interpretations of the departing account only.
+    #[tokio::test]
+    async fn forget_interpretations_removes_only_this_birth() -> Result<(), ()> {
+        let _guard = ENV_LOCK.lock().await;
+        let fixture = fixture("forget").ok_or(())?;
+        let birth = sample_birth();
+        let sanitised = sanitize_birth(&birth).ok_or(())?;
+        let natal = astro_interpret_key(&sanitised, "natal");
+        let transit = astro_interpret_key(&sanitised, "transit");
+        let mut items = serde_json::Map::new();
+        items.insert(natal.clone(), json!({ "text": "natal" }));
+        items.insert(transit.clone(), json!({ "text": "transit" }));
+        items.insert("someone-else".to_owned(), json!({ "text": "keep" }));
+        fixture
+            .state
+            .data
+            .put(INTERPRET_DOC, json!({ "items": Value::Object(items) }))
+            .map_err(|_| ())?;
+
+        forget_interpretations(&fixture.state.data, &birth).map_err(|_| ())?;
+
+        let remaining = fixture.state.data.get(INTERPRET_DOC)["items"].clone();
+        assert!(remaining.get(&natal).is_none());
+        assert!(remaining.get(&transit).is_none());
+        assert_eq!(remaining["someone-else"], json!({ "text": "keep" }));
         Ok(())
     }
 }

@@ -146,10 +146,24 @@
 `flows2.mjs` 里抽签、卡面这类**真随机**步骤只比较「状态类别 + 响应字段集合」，不比具体值；
 其余步骤逐字段深比较（仅忽略 id/token/时间戳等两侧必然不同的字段）。
 
+## 数据文件兼容（部署前必读）
+
+`DATA_DIR` 下的 JSON 文件名必须与 Node 逐字一致，写错单复数会读到空文档并另写一份新文件，
+线上表现为「历史数据看起来丢了」：
+
+| 内容 | 文件名 |
+| --- | --- |
+| 抽签记录 | `zodiac-draws.json`（复数） |
+| 运签缓存 | `zodiac-fortunes.json`（复数） |
+| 星盘解读缓存 | `astro-interprets.json`（复数） |
+| 其余 | `users / sessions / posts / notes / checkin-days / cook / lantern / notif-read / push-devices / reports / play / games / zodiac-signs / history-today` |
+
+空数据环境里单复数写错也能“对拍一致”（两边都是空文档），所以验证必须用生产数据快照：
+`devtools/parity/compare.mjs`（匿名 GET）+ 带真实 token 的读取探针（抽签/运签/星盘等）。
+
 ## 已补齐的 Node 行为
 
 原「已知差异」里的三项已被补齐，不再是差异：
-
 1. **CiCi 社区机器人**（`src/bot.rs`）：启动时 `ensure_cici_user`（写 `avatars/cici.jpg`、修复
    `bot`/`av` 标记），发帖后异步扫当天动态（最多 30 条候选、最多挑 4 条、全站每天 24 条上限、
    `ciciChecked` 打标、失败文案 `CiCi 刚刚走神了`），有人回复 CiCi 或 `@CiCi` 时进入串行回复队列
