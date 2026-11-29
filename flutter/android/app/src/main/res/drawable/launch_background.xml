@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 冷启动窗口底色 = 启动插画边缘近白色（与 Flutter 启动页底色统一，不闪白屏、无色差跳变） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/white" />
+    <item>
+        <color android:color="#FDFCF8" />
+    </item>
+</layer-list>

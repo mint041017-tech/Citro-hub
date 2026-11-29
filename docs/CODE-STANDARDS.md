@@ -1,11 +1,11 @@
 # 代码规范 (Code Standards)
 
-适用于本仓库全部 Rust 代码（`src/`），以及新增的文档、脚本。违反规范的 PR 不予合并；CI 会在 `fmt` / `clippy -D warnings` / `test` 三道关卡拦截。
+适用于本仓库全部 Rust 代码（`server-rust/src/`），以及新增的文档、脚本。违反规范的 PR 不予合并；CI 会在 `fmt` / `clippy -D warnings` / `test` 三道关卡拦截。
 
 ## 1. 目录与分层
 
 ```
-src/
+server-rust/src/
 ├── main.rs        进程入口：配置、路由装配、优雅退出（仅 lead 修改）
 ├── config.rs      环境变量 + config.local.json
 ├── state.rs       AppState（配置、数据、HTTP 客户端、限流器）

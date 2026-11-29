@@ -4,21 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rustfmt.toml"
-      - "clippy.toml"
-      - "devtools/**"
+      - "server-rust/**"
       - ".github/workflows/rust-ci.yml"
   pull_request:
     paths:
-      - "src/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rustfmt.toml"
-      - "clippy.toml"
-      - "devtools/**"
+      - "server-rust/**"
       - ".github/workflows/rust-ci.yml"
 
 permissions:
@@ -32,6 +22,9 @@ jobs:
   check:
     name: fmt + clippy + test
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server-rust
     steps:
       - uses: actions/checkout@v4
 
@@ -42,6 +35,8 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server-rust
 
       - name: Formatting
         run: cargo fmt --all --check

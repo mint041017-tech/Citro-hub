@@ -9,7 +9,7 @@
 
 ## 决定
 
-1. **所有权表**：`CONTRACT.md` 明确每个文件只有一个 owner；`main.rs`、`api/mod.rs`、`Cargo.toml` 由 lead 独占。
+1. **所有权表**：`server-rust/CONTRACT.md` 明确每个文件只有一个 owner；`server-rust/src/main.rs`、`server-rust/src/api/mod.rs`、`server-rust/Cargo.toml` 由 lead 独占。
 2. **统一 handler 契约**：固定 extractor 顺序与返回类型，共享 helper 只增不改；feature 文件只导出 `routes()`。
 3. **追加式记忆**：`memory/agents/<agent>.jsonl` 每 agent 一个分片，append-only，git 合并零冲突；`devtools/memory/memory.mjs` 提供 log/list/search/digest/verify。
 4. **行为基准**：Node 源码是唯一事实来源；偏离必须在报告里逐条说明。

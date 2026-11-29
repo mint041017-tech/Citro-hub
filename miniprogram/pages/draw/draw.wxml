@@ -1,0 +1,73 @@
+<view class="page">
+  <view class="header">
+    <view class="title">随机玩法</view>
+    <view class="subtitle">这一局怎么玩，交给随机。</view>
+    <view class="me-line" wx:if="{{user}}">
+      <text class="me-name">{{user.name}}</text>
+    </view>
+  </view>
+
+  <view class="card stage-card">
+    <view class="stage {{stageClass}}">{{stageText}}</view>
+  </view>
+
+  <view class="actions">
+    <button class="btn primary" hover-class="btn-hover" bindtap="onDraw">
+      {{rolling ? '停止抽取' : '随机抽取'}}
+    </button>
+    <button class="btn ghost" hover-class="btn-hover" bindtap="onRefresh">
+      刷新
+    </button>
+    <button class="btn ghost" hover-class="btn-hover" open-type="share">
+      分享
+    </button>
+  </view>
+
+  <view class="card panel">
+    <view class="panel-head">
+      <text class="panel-title">大家的抽取</text>
+      <view class="spinner" wx:if="{{loading}}"></view>
+      <view class="link" wx:else bindtap="onRefresh">刷新</view>
+    </view>
+
+    <view class="hint" wx:if="{{viewState === 'syncing'}}">
+      正在同步全站记录…
+    </view>
+    <view class="hint" wx:elif="{{viewState === 'offline'}}">
+      <view>暂时连不上全站记录</view>
+      <view class="hint-sub">暂时连不上云端，稍后再试</view>
+    </view>
+    <view class="hint" wx:elif="{{viewState === 'empty'}}">
+      还没有人抽取，做第一个
+    </view>
+    <view wx:else>
+      <view class="record" wx:for="{{records}}" wx:key="key">
+        <view class="avatar {{item.you ? 'avatar-you' : ''}}">{{item.initial}}</view>
+        <view class="record-body">
+          <view class="record-top">
+            <text class="record-name {{item.you ? 'you' : ''}}">{{item.you ? '你' : item.name}}</text>
+            <text class="record-time">{{item.timeText}}</text>
+          </view>
+          <view class="record-text">{{item.text}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="footer">玩法仅供娱乐，开心第一。</view>
+<view class="footer-sub">记录只展示昵称与抽取结果；如发现不当内容，可在「我的」找到联系方式反馈。</view>
+
+  <view class="legal-links">
+    <text class="legal-link" data-type="terms" bindtap="onOpenDoc">用户服务协议</text>
+    <text class="legal-sep">·</text>
+    <text class="legal-link" data-type="privacy" bindtap="onOpenDoc">隐私政策</text>
+  </view>
+
+  <!-- 全页门禁：协议同意 + 登录，四个 tab 共用。 -->
+  <login-gate
+    id="gate"
+    bind:ready="onGateReady"
+    bind:expired="onGateExpired"
+    bind:user="onGateUser"
+  />
+</view>

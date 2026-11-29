@@ -71,9 +71,9 @@ $env:PORT = "$RustPort"
 $env:HOST = '127.0.0.1'
 $env:RUST_LOG = 'warn'
 
-$exe = Join-Path $root 'target\debug\citro-api.exe'
+$exe = Join-Path $root 'server-rust\target\debug\citro-api.exe'
 Write-Host '构建 Rust 服务…'
-cmd /c "cd /d `"$root`" && cargo build --quiet"
+cmd /c "cd /d `"$root\server-rust`" && cargo build --quiet"
 if ($LASTEXITCODE -ne 0) { throw 'cargo build 失败' }
 if (-not (Test-Path $exe)) { throw "没有构建产物：$exe" }
 

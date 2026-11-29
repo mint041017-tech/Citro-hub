@@ -1,13 +1,201 @@
-# ---------- Rust build output ----------
-/target/
+# ============================================================
+# Citro / 迟暮 Crew —— 仓库忽略规则
+# 原则：密钥、运行时用户数据、构建产物、本地备份一律不入库
+# ============================================================
 
-# ---------- runtime data & parity workspace ----------
-/data/
+# ---------- 依赖 ----------
+node_modules/
+**/node_modules/
+
+# ---------- 密钥 / 签名凭证（P0，绝不入库） ----------
+密钥/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+**/keystore.properties
+**/local.properties
+.env
+.env.*
+config.json
+trash/config.local.json
+# wrangler 本地开发变量（screen-share 的房间签名密钥），生产走 wrangler secret
+screen-share/.dev.vars
+.dev.vars
+# Cloudflare API Token 临时落盘位置（建 zone / 改 DNS 时用，用完即删）
+screen-share/.cf-token
+
+# ---------- 运行时用户数据（隐私，绝不入库） ----------
+# 账号 / 会话 / 帖子 / 头像 / 语音 / 配方图等真实用户数据
+trash/data/*
+!trash/data/README.md
+# 星象 AI 每日运势缓存（服务端运行数据）
+zodiac-ai.json
+zodiac-ai.json.bak-*
+
+# ---------- 本地临时目录 / 旧副本 / 截图 ----------
+_tmp/
+_backup/
+效果预览/
+迟暮Crew/
+devtools/_tmp/
+devtools/backup/
+_tmp_audit_*.md
+_acl-recovery/
+
+# ---------- 改前备份 ----------
+backups/
+*.bak-*
+*.bak
+*.bak-routeC
+*.old
+
+# ---------- 未使用的原始素材与下载文件（仅本地/服务器留存） ----------
+素材/_原图备份/
+素材/小工具/
+素材/外设驱动/
+
+# ---------- 构建产物 ----------
+*.apk
+*.aab
+*.idsig
+# 例外：站点内提供下载的安装包需要入库
+!/APK/*.apk
+# 1.9.x 安装包改走 OBS，避免大文件重复入库
+APK/Citro-v1.9.0-release.apk
+APK/Citro-v1.9.1-release.apk
+APK/Citro-v1.9.*.apk
+APK/Citro-v2.*.apk
+APK/Citro-v3.*.apk
+
+# ---------- Windows 桌面端产物（上传 OBS，不入库） ----------
+WIN/
+exe/
+
+# ---------- iOS 未签名包 / 本地参考副本（不入库） ----------
+IPA/
+Test Game/
+Test Game.zip
+backup_gliquid/
+lipper game/
+
+# ---------- 站点上传包 / 构建产物（不入库） ----------
+web/*.zip
+download-site/*.zip
+citro-analytics/dist/
+
+# ---------- QA 探针临时文件 ----------
+qa_min.html
+qa_probe*.html
+flutter/test/preview/failures/
+flutter/cube_solution.txt
+
+# ---------- 本地工具 / Agent 配置 ----------
+.claude/
+.codeartsdoer/
+.workbuddy/
+
+# ---------- 日志与系统垃圾 ----------
+*.log
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store
+nul
+
+# ---------- Python ----------
+__pycache__/
+*.pyc
+
+# Flutter 签名配置（v1.1.3 沿用 v1.1.1 密钥，口令为随机值，与 密钥/ 同级保护）
+flutter/android/app/key.properties
+
+# Flutter 构建缓存 / IDE 本地文件（源码与资源仍入库）
+flutter/.dart_tool/
+flutter/build/
+flutter/.idea/
+flutter/*.iml
+flutter/android/.gradle/
+flutter/android/.kotlin/
+flutter/android/**/build/
+flutter/.flutter-plugins
+flutter/.flutter-plugins-dependencies
+
+# 本地验证报告与 OBS 回读临时文件
+flutter/_verify_report.md
+flutter/tool/reports/
+tmp_obs/
+devtools/.fontcache/
+
+# ---------- 其他独立项目（不并入 Citro 仓库） ----------
+Ling Du/
+ambient noise/
+health/
+scr/
+docs/shots-ui-review/
+flutter/.impeccable/
+出货规则调整.txt
+.opencode/
+material/card/岁岁/
+material/card/月饼/
+material/card/cici/
+
+# ---------- 评审 / 调试截图（本地临时，不入库） ----------
+f0.png
+f1.png
+f2.png
+f3.png
+f4.png
+f5.png
+f6.png
+g0.png
+g1.png
+g2.png
+g3.png
+g4.png
+g5.png
+s1.png
+s2.png
+v1.png
+now.png
+shot1.png
+devtools/shot-cook.png
+material/cici头像.jpg
+
+# ---------- screen-share 临时诊断产物（不入库） ----------
+screen-share/.wrangler/
+screen-share/._*
+screen-share/_*.json
+screen-share/_*.py
+screen-share/_*.txt
+screen-share/diag_*.json
+screen-share/diag_*.txt
+screen-share/diag_rt/
+screen-share/tmp_*.js
+screen-share/tmp_*.txt
+wrangler/
+.wrangler/
+
+# ---------- QA/证据临时目录（不入库） ----------
+docs/_probe/
+docs/_refute/
+docs/_verify/
+docs/evidence_tmp/
+tmp_dns/
+_refute_*
+
+# ---------- 3.1.79 起不再重复入库的辅助脚本 ----------
+web/make_web_zip_template.py.txt
+
+# ---------- 3.2.0 声学排查临时文件（含房间 token，不入库） ----------
+.audio_probe/
+flutter/tool/share_probe_main.dart
+
+# ---------- Rust backend build output ----------
+/server-rust/target/
+/server-rust/data/
+/server-rust/*.log
 /.parity/
 /.push-manifest.json
-*.log
-
-# ---------- editor / OS ----------
-.DS_Store
-.idea/
-.vscode/

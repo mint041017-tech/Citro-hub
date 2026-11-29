@@ -1,0 +1,2000 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+
+import '../services/pomodoro.dart';
+import '../theme/app_theme.dart';
+import '../theme/native.dart';
+import '../theme/motion.dart';
+import '../theme/tokens.dart';
+import '../overlays/ai_chat.dart';
+import '../widgets/glass_tab_bar.dart';
+import '../widgets/modal.dart';
+import '../widgets/motion_widgets.dart';
+import '../widgets/paper.dart';
+import '../widgets/feedback.dart';
+import '../widgets/tablet_shell.dart';
+import 'todo_board.dart';
+import 'todo_editor.dart';
+import 'todo_focus.dart';
+import 'todo_models.dart';
+import 'todo_store.dart';
+import '../tingyu/tingyu_controller.dart';
+import 'todo_rail.dart';
+import 'todo_theme.dart';
+import 'todo_ui.dart';
+
+Color _todoStateColor(CitroColors c, TodoTaskState s) => switch (s) {
+  TodoTaskState.todo => c.accent,
+  TodoTaskState.doing => c.mint,
+  TodoTaskState.done => c.inkSoft,
+};
+
+/// 待办模块的一级页面：待办 / 数据 / 专注。
+class TodoPage extends StatefulWidget {
+  final int initialTab;
+
+  const TodoPage({super.key, this.initialTab = 0});
+
+  @override
+  State<TodoPage> createState() => _TodoPageState();
+}
+
+class _TodoPageState extends State<TodoPage>
+    with SingleTickerProviderStateMixin {
+  late int _tab = widget.initialTab.clamp(0, 2);
+  int _sub = 0;
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: CitroMotion.tab,
+    value: 1,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    TodoStore.instance.ensureInit();
+    PomodoroState.instance.ensureInit();
+    // 待办页也接管混音：专注开始时自动播放听隅的当前混音。
+    final nook = NookController.instance;
+    PomodoroState.instance.audioHook = (play) async {
+      if (play) {
+        if (!nook.playing && nook.tracks.isNotEmpty) await nook.send('play');
+      } else if (nook.playing) {
+        await nook.send('pause');
+      }
+    };
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askOverdue());
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  /// 每进一次待办页问一次逾期任务，问过的不再重复打扰。
+  final Set<String> _overdueAsked = <String>{};
+
+  Future<void> _askOverdue() async {
+    await TodoStore.instance.ensureInit();
+    if (!mounted) return;
+    final now = DateTime.now();
+    TodoTask? target;
+    for (final t in TodoStore.instance.tasks) {
+      if (t.done || t.kind != TodoKind.task) continue;
+      final at = t.dueAt;
+      if (at == null || !at.isBefore(now)) continue;
+      if (_overdueAsked.contains(t.id)) continue;
+      target = t;
+      break;
+    }
+    if (target == null) return;
+    final task = target;
+    _overdueAsked.add(task.id);
+    final action = await showCitroDialog<String>(
+      context,
+      builder: (ctx) => _overdueCard(ctx, task),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'done') {
+      TodoStore.instance.setTaskState(task, TodoTaskState.done);
+      return;
+    }
+    // 没做完：直接让用户换一个新时间。
+    final day = await showTodoDatePicker(
+      context,
+      initial: DateTime.now().add(const Duration(days: 1)),
+    );
+    if (day == null || !mounted) return;
+    final due = task.dueAt ?? DateTime.now();
+    final hm = await showTodoTimePicker(
+      context,
+      initial:
+          '${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
+    );
+    if (hm == null || !mounted) return;
+    final p = hm.split(':');
+    task.dueAt = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      int.parse(p[0]),
+      int.parse(p[1]),
+    );
+    TodoStore.instance.updateTask(task);
+  }
+
+  Widget _overdueCard(BuildContext context, TodoTask task) {
+    final c = context.c;
+    Widget action(String label, String value, bool primary) => Expanded(
+      child: Pressable(
+        scale: .98,
+        onTap: () => Navigator.of(context).pop(value),
+        child: Container(
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: primary ? c.accent.withAlpha(190) : c.bg2.withAlpha(90),
+            borderRadius: BorderRadius.circular(CitroColors.radii.small),
+            border: Border.all(color: primary ? c.accent : c.line),
+          ),
+          child: Text(
+            label,
+            style: context.body(
+              size: CitroType.label,
+              weight: CitroType.strong,
+              color: primary ? c.onAccent : c.ink2,
+            ),
+          ),
+        ),
+      ),
+    );
+    return Center(
+      child: DefaultTextStyle.merge(
+        // 明确清掉下划线/装饰，避免弹窗文字出现多余的线。
+        style: const TextStyle(decoration: TextDecoration.none),
+        child: Container(
+          width: 340,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(CitroColors.radii.card),
+            border: Border.all(color: c.line2),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '过了截止时间',
+                style: context.body(
+                  size: CitroType.title,
+                  weight: CitroType.strong,
+                  color: c.ink,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                task.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.body(size: CitroType.body, color: c.ink2),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '这条任务完成了吗？没完成就给它换个新时间。',
+                style: context.body(size: CitroType.caption, color: c.inkSoft),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  action('还没做', 'reschedule', false),
+                  const SizedBox(width: 8),
+                  action('已完成', 'done', true),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _switchTab(int index) {
+    if (index == _tab) return;
+    setState(() => _tab = index);
+    if (!CitroMotion.reduced(context)) {
+      _fade.forward(from: 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final desktop = CitroMotion.desktopLike;
+    final top =
+        (desktop ? AppSpacing.pageTop(media.size.width) : 4.0) +
+        media.padding.top;
+    final wide =
+        media.size.width >= 900 ||
+        (CitroLayoutScope.maybeOf(context)?.tabletNav ?? false);
+    final pages = <Widget>[
+      _TodoTab(
+        sub: _sub,
+        onSub: (v) => setState(() => _sub = v),
+        wide: wide,
+        hideTabs: wide,
+      ),
+      TodoBoard(wide: wide),
+      // 专注也放进 tab 容器：切换时左侧栏完全不动，和待办/数据一致。
+      const TodoFocusPage(embedded: true),
+    ];
+    return TodoScope(
+      child: Builder(
+        builder: (context) {
+          return CitroBackground(
+            child: Scaffold(
+              // 沉浸式：页面底交给外层 CitroBackground（背景图 + 罩面）。
+              backgroundColor: Colors.transparent,
+              body: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (wide) _rail(context),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 0),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Column(
+                              children: [
+                                SizedBox(height: top),
+                                Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 1120,
+                                    ),
+                                    child: _header(context, wide: wide),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 1120,
+                                      ),
+                                      child: _pages(pages),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // 键盘弹起时收起底栏（下滑 + 淡出，逻辑同以前）。
+                          if (!wide)
+                            _bottomBar(
+                              context,
+                              visible:
+                                  MediaQuery.viewInsetsOf(context).bottom == 0,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// 三个页面同时挂在树上，切页时只做「淡入 + 轻微右移」，
+  /// 曲线与时长跟听隅的切页保持一致，且页面状态不会丢。
+  ///
+  /// 这里始终保留同一层过渡外壳，切 tab 时不重建页面子树，
+  /// 所以专注这类有内部滚动/输入焦点的页面不会闪一下。
+  Widget _pages(List<Widget> pages) {
+    return Stack(
+      children: [
+        for (var i = 0; i < pages.length; i++)
+          Offstage(
+            offstage: _tab != i,
+            child: TickerMode(
+              enabled: _tab == i,
+              child: _EnterVeil(
+                animation: _fade,
+                active: _tab == i,
+                child: pages[i],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 桌面端左侧窄条：只显示图标，悬停展开文字
+  // -------------------------------------------------------------------------
+
+  Widget _rail(BuildContext context) => TodoRail(
+    active: switch (_tab) {
+      1 => 'data',
+      2 => 'focus',
+      _ => 'todo',
+    },
+    onBack: () => _back(context),
+    onSelect: (key) {
+      switch (key) {
+        case 'todo':
+          _switchTab(0);
+        case 'data':
+          _switchTab(1);
+        case 'focus':
+          _switchTab(2);
+      }
+    },
+  );
+
+  Widget _bottomBar(BuildContext context, {bool visible = true}) {
+    return GlassTabBar(
+      tabs: const [
+        GlassTab(label: '待办', svg: AppIcons.check),
+        GlassTab(label: '数据', svg: AppIcons.board),
+        GlassTab(label: '专注', svg: AppIcons.target),
+      ],
+      index: _tab,
+      onChanged: _switchTab,
+      showCici: true,
+      onCiciTap: () => showAiChat(context),
+      visible: visible,
+    );
+  }
+
+  Widget _header(BuildContext context, {required bool wide}) {
+    final c = context.c;
+    final title = switch (_tab) {
+      1 => '数据',
+      2 => '专注',
+      _ => '待办',
+    };
+    final subtitle = switch (_tab) {
+      2 => '专注与休息交替',
+      _ => _dateLine(DateTime.now()),
+    };
+    return Padding(
+      padding: wide
+          ? const EdgeInsets.only(bottom: 6)
+          : const EdgeInsets.fromLTRB(10, 0, 16, 6),
+      child: Row(
+        children: [
+          if (!wide) ...[
+            Pressable(
+              onTap: () => _back(context),
+              scale: .92,
+              borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: c.surface2,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.line),
+                  boxShadow: CitroColors.shadows.card(c),
+                ),
+                child: Center(
+                  child: AppIcon(
+                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                    size: 18,
+                    color: c.ink2,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (!wide) ...[
+            const SizedBox(width: 10),
+            Text(
+              title,
+              style: context.ui(
+                weight: CitroType.strong,
+                size: CitroType.heading,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.ui(size: CitroType.label, color: c.inkSoft),
+              ),
+            ),
+          ],
+          if (wide && _tab == 0) ...[
+            SizedBox(
+              width: 150,
+              child: TodoSegTabs<int>(
+                dense: true,
+                items: const [(0, '今日'), (1, '日程')],
+                value: _sub,
+                onChanged: (v) => setState(() => _sub = v),
+              ),
+            ),
+          ],
+          const Spacer(),
+          // 新建只在「待办」页出现；数据页不需要。
+          if (_tab == 0)
+            Pressable(
+              onTap: () => _openCreate(context),
+              scale: .94,
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: c.accent,
+                  borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.accent.withAlpha(40),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIcon(
+                      strokeSvg(AppIcons.plus, width: 2.2),
+                      size: 16,
+                      color: c.onAccent,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '新建',
+                      style: context.ui(
+                        size: CitroType.label,
+                        weight: CitroType.strong,
+                        color: c.onAccent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 返回上一级：四端都是 push 出来的（首页 / 计划页的卡片），pop 就回到
+  /// 打开它的那一页（计划页打开就回计划页）。只有深链把 /todo 当初始
+  /// 路由、没有上一级时才回首页——和日历页一致。
+  void _back(BuildContext context) {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+      return;
+    }
+    nav.pushNamedAndRemoveUntil('/home', (_) => false);
+  }
+
+  Future<void> _openCreate(
+    BuildContext context, {
+    TodoKind kind = TodoKind.task,
+    DateTime? day,
+  }) async {
+    await showTodoEditor(context, kind: kind, day: day);
+  }
+
+  String _dateLine(DateTime d) {
+    const week = ['一', '二', '三', '四', '五', '六', '日'];
+    return '${d.month} 月 ${d.day} 日 · 周${week[d.weekday - 1]}';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 待办 Tab（今日 / 日程）
+// ---------------------------------------------------------------------------
+
+class _TodoTab extends StatelessWidget {
+  final int sub;
+  final ValueChanged<int> onSub;
+  final bool wide;
+  final bool hideTabs;
+
+  const _TodoTab({
+    required this.sub,
+    required this.onSub,
+    this.wide = false,
+    this.hideTabs = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final view = sub == 0
+        ? _TodayView(wide: wide)
+        : _ScheduleView(
+            wide: wide,
+            onCreate: (d) => showTodoEditor(context, day: d),
+          );
+    if (hideTabs) return view;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 150,
+                child: TodoSegTabs<int>(
+                  dense: true,
+                  items: const [(0, '今日'), (1, '日程')],
+                  value: sub,
+                  onChanged: onSub,
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+        ),
+        Expanded(child: view),
+      ],
+    );
+  }
+}
+
+class _TodayView extends StatelessWidget {
+  final bool wide;
+  const _TodayView({this.wide = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        TodoStore.instance,
+        PomodoroState.instance,
+      ]),
+      builder: (context, _) {
+        final store = TodoStore.instance;
+        final tasks = store.todayTasks;
+        final panels = [
+          for (final s in TodoTaskState.values)
+            _StatePanel.field(
+              state: s,
+              tasks: tasks.where((t) => t.state == s).toList(),
+              scrollable: wide,
+            ),
+        ];
+        final head = CitroFieldScope(
+          tone: FieldTone.primary,
+          child: _TodaySummary(tasks: tasks, horizontal: wide),
+        );
+        if (!wide) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+            children: [
+              head,
+              const SizedBox(height: 12),
+              for (final p in panels) ...[p, const SizedBox(height: 12)],
+              const _TodayFoot(),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            head,
+            const SizedBox(height: 14),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < panels.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(child: panels[i]),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _TodayFoot(),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TodayFoot extends StatelessWidget {
+  const _TodayFoot();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: c.mint, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '本地已保存',
+            style: context.ui(size: CitroType.caption, color: c.inkSoft),
+          ),
+          const Spacer(),
+          Text(
+            '今天做的事都已保存在本机',
+            style: context.ui(size: CitroType.caption, color: c.inkSoft),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 待办 / 进行中 / 已完成 三块面板。
+class _StatePanel extends StatelessWidget {
+  final TodoTaskState state;
+  final List<TodoTask> tasks;
+  final bool scrollable;
+
+  const _StatePanel({
+    required this.state,
+    required this.tasks,
+    this.scrollable = false,
+  });
+
+  /// 色场版：三列各用一种色调——待办浅色、进行中暖色、已完成玻璃，
+  /// 一眼分出三种状态。
+  static Widget field({
+    required TodoTaskState state,
+    required List<TodoTask> tasks,
+    bool scrollable = false,
+  }) => CitroFieldScope(
+    tone: switch (state) {
+      TodoTaskState.todo => FieldTone.light,
+      TodoTaskState.doing => FieldTone.warm,
+      TodoTaskState.done => FieldTone.glass,
+    },
+    child: _StatePanel(state: state, tasks: tasks, scrollable: scrollable),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final color = _todoStateColor(c, state);
+    final empty = switch (state) {
+      TodoTaskState.todo => '还没有要做的',
+      TodoTaskState.doing => '在任务卡右下角把状态改成进行中',
+      TodoTaskState.done => '做完的会收在这里',
+    };
+    // 任务换列 / 完成 / 删除时，卡片在原位收起、在新列展开，
+    // 空提示也一起淡入淡出，不再整列瞬间跳变。
+    final tiles = CitroAnimatedColumn(
+      children: [
+        if (tasks.isEmpty)
+          Padding(
+            key: const ValueKey('todo-empty'),
+            padding: const EdgeInsets.fromLTRB(6, 16, 6, 18),
+            child: Text(
+              empty,
+              style: context.ui(
+                size: CitroType.caption,
+                color: c.inkSoft,
+                height: 1.5,
+              ),
+            ),
+          ),
+        for (final t in tasks)
+          Padding(
+            key: ValueKey('todo-${t.id}'),
+            padding: const EdgeInsets.only(bottom: 6),
+            child: TodoTaskTile(task: t),
+          ),
+      ],
+    );
+    return CitroCard(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      child: Column(
+        mainAxisSize: scrollable ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  state.label,
+                  style: context.ui(
+                    size: CitroType.label,
+                    weight: CitroType.strong,
+                    color: c.ink,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${tasks.length}',
+                  style: context.ui(size: CitroType.caption, color: c.inkSoft),
+                ),
+              ],
+            ),
+          ),
+          if (scrollable)
+            Expanded(
+              child: ListView(padding: EdgeInsets.zero, children: [tiles]),
+            )
+          else
+            tiles,
+        ],
+      ),
+    );
+  }
+}
+
+class _TodaySummary extends StatelessWidget {
+  final List<TodoTask> tasks;
+  final bool horizontal;
+
+  const _TodaySummary({required this.tasks, this.horizontal = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = TodoStore.instance;
+    final total = tasks.length;
+    final done = tasks.where((t) => t.done).length;
+    final doing = tasks.where((t) => t.state == TodoTaskState.doing).length;
+    final todo = tasks.where((t) => t.state == TodoTaskState.todo).length;
+    final rate = total == 0 ? 0.0 : done / total;
+    final focus = PomodoroState.instance.todayMinutes;
+    final bar = ClipRRect(
+      borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+      child: LinearProgressIndicator(
+        value: rate.clamp(0.0, 1.0),
+        minHeight: 8,
+        backgroundColor: c.line2.withValues(alpha: c.line2.a * (100) / 255),
+        valueColor: AlwaysStoppedAnimation(c.accent),
+      ),
+    );
+    final dots = <Widget>[
+      _dot(context, c.accent, '待办 $todo'),
+      _dot(context, c.mint, '进行中 $doing'),
+      _dot(context, c.inkSoft, '已完成 $done'),
+    ];
+    final focusText = Text(
+      '专注 $focus 分钟 · 连续 ${store.streak} 天',
+      style: context.ui(size: CitroType.caption, color: c.inkSoft),
+    );
+    final legend = horizontal
+        ? Row(
+            children: [
+              for (var i = 0; i < dots.length; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                dots[i],
+              ],
+              const Spacer(),
+              focusText,
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(spacing: 12, runSpacing: 6, children: dots),
+              const SizedBox(height: 8),
+              focusText,
+            ],
+          );
+    final countText = Text(
+      total == 0 ? '还没开始' : '$done / $total',
+      style: context.ui(size: CitroType.caption, color: c.inkSoft),
+    );
+    final title = Text(
+      '今日进度',
+      style: context.ui(
+        size: CitroType.label,
+        weight: CitroType.strong,
+        color: c.ink,
+      ),
+    );
+    return CitroCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: horizontal
+          ? Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [title, const SizedBox(height: 4), countText],
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [bar, const SizedBox(height: 8), legend],
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [title, const Spacer(), countText]),
+                const SizedBox(height: 6),
+                // 色场：剩余件数用大号粗数字，和首页待办卡同一种读法。
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    CitroCountUp(
+                      todo + doing,
+                      style: context.heading(
+                        size: 52,
+                        color: c.ink,
+                        height: .92,
+                        letterSpacing: -3,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '件没做完',
+                        style: context.ui(
+                          size: CitroType.caption,
+                          color: c.inkSoft,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                bar,
+                const SizedBox(height: 10),
+                legend,
+              ],
+            ),
+    );
+  }
+
+  Widget _dot(BuildContext context, Color color, String text) =>
+      _meta(context, color, text);
+}
+
+// ---------------------------------------------------------------------------
+// 任务行
+// ---------------------------------------------------------------------------
+
+/// 任务状态下拉：待办 / 进行中 / 已完成。
+class _TaskStateSelect extends StatelessWidget {
+  final TodoTask task;
+
+  const _TaskStateSelect({required this.task});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final state = task.state;
+    final color = _todoStateColor(c, state);
+    return PopupMenuButton<TodoTaskState>(
+      initialValue: state,
+      tooltip: '切换状态',
+      position: PopupMenuPosition.over,
+      color: c.surface2,
+      elevation: 12,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(CitroColors.radii.card),
+        side: BorderSide(color: c.line),
+      ),
+      onSelected: (v) => TodoStore.instance.setTaskState(task, v),
+      itemBuilder: (ctx) => [
+        for (final s in TodoTaskState.values)
+          PopupMenuItem<TodoTaskState>(
+            value: s,
+            height: 44,
+            child: Row(
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: _todoStateColor(c, s).withAlpha(20),
+                    borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: _todoStateColor(c, s),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '标记为${s.label}',
+                  style: context.ui(
+                    size: CitroType.label,
+                    weight: CitroType.strong,
+                    color: c.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: color.withAlpha(22),
+          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+          border: Border.all(color: color.withAlpha(90)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              state.label,
+              style: context.ui(
+                size: CitroType.caption,
+                weight: CitroType.strong,
+                color: state == TodoTaskState.done ? c.ink2 : c.accentInk,
+                height: 1,
+              ),
+            ),
+            const SizedBox(width: 2),
+            AppIcon(
+              strokeSvg(AppIcons.chevronDown, width: 2),
+              size: 12,
+              color: c.inkSoft,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 任务卡的右键 / 长按菜单：标记重点、删除。
+Future<void> _showTaskMenu(
+  BuildContext context,
+  Offset at,
+  TodoTask task,
+) async {
+  final c = context.c;
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+  if (overlay == null) return;
+  final result = await showMenu<String>(
+    context: context,
+    position: RelativeRect.fromRect(
+      at & const Size(1, 1),
+      Offset.zero & overlay.size,
+    ),
+    color: c.surface2,
+    elevation: 12,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
+      side: BorderSide(color: c.line),
+    ),
+    items: [
+      PopupMenuItem<String>(
+        value: 'edit',
+        height: 44,
+        child: _menuRow(context, AppIcons.note, '编辑', c.ink),
+      ),
+      PopupMenuItem<String>(
+        value: 'focus',
+        height: 44,
+        child: _menuRow(
+          context,
+          AppIcons.flag,
+          task.priority > 0 ? '取消重点' : '标记重点',
+          c.ink,
+        ),
+      ),
+      PopupMenuItem<String>(
+        value: 'delete',
+        height: 44,
+        child: _menuRow(context, AppIcons.trash, '删除', c.danger),
+      ),
+    ],
+  );
+  if (!context.mounted) return;
+  switch (result) {
+    case 'edit':
+      showTodoEditor(context, initial: task);
+    case 'focus':
+      TodoStore.instance.toggleFocus(task);
+    case 'delete':
+      TodoStore.instance.deleteTask(task.id);
+  }
+}
+
+/// 统一的切页过渡：淡入 + 轻微右移。结构固定，切 tab 时不重建页面子树。
+class _EnterVeil extends StatelessWidget {
+  final Animation<double> animation;
+  final bool active;
+  final Widget child;
+
+  const _EnterVeil({
+    required this.animation,
+    required this.active,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (CitroMotion.reduced(context)) return child;
+    // Android 上整页 Opacity 会强制 saveLayer，待办页卡片多，切 Tab 时
+    // 正好把这一帧预算吃掉；只保留位移，形状与节奏不变但不重绘整页。
+    final cheap = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, inner) {
+        final t = active ? Curves.easeOutCubic.transform(animation.value) : 1.0;
+        final dx = Offset(.05 * (1 - t), 0);
+        if (cheap) {
+          return FractionalTranslation(translation: dx, child: inner);
+        }
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: FractionalTranslation(translation: dx, child: inner),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// 菜单行：小图标底 + 文字，右键菜单和状态下拉共用。
+Widget _menuRow(BuildContext context, String icon, String label, Color color) {
+  return Row(
+    children: [
+      Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: color.withAlpha(20),
+          borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+        ),
+        child: Center(
+          child: AppIcon(strokeSvg(icon, width: 1.9), size: 14, color: color),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Text(
+        label,
+        style: context.ui(
+          size: CitroType.label,
+          weight: CitroType.strong,
+          color: color,
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _meta(BuildContext context, Color color, String text, {double? height}) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 5,
+        height: 5,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 4),
+      Text(
+        text,
+        style: context.ui(
+          size: CitroType.caption,
+          color: context.c.inkSoft,
+          height: height,
+        ),
+      ),
+    ],
+  );
+}
+
+class TodoTaskTile extends StatefulWidget {
+  final TodoTask task;
+  final bool compact;
+
+  const TodoTaskTile({super.key, required this.task, this.compact = false});
+
+  @override
+  State<TodoTaskTile> createState() => _TodoTaskTileState();
+}
+
+class _TodoTaskTileState extends State<TodoTaskTile> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = TodoStore.instance;
+    final task = widget.task;
+    final compact = widget.compact;
+    final category = store.categoryOf(task.categoryId);
+    final time = taskTimeText(task);
+    final hasSubs = task.subtasks.isNotEmpty;
+    final expanded = _open && hasSubs;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(
+          onSecondaryTapDown: (d) =>
+              _showTaskMenu(context, d.globalPosition, task),
+          onLongPressStart: (d) =>
+              _showTaskMenu(context, d.globalPosition, task),
+          child: Pressable(
+            onTap: hasSubs
+                ? () => setState(() => _open = !_open)
+                : () => showTodoEditor(context, initial: task),
+            scale: .995,
+            child: AnimatedContainer(
+              duration: CitroMotion.hover,
+              curve: CitroMotion.easeColor,
+              padding: EdgeInsets.fromLTRB(
+                12,
+                compact ? 10 : 12,
+                12,
+                compact ? 9 : 10,
+              ),
+              decoration: BoxDecoration(
+                color: task.done
+                    ? c.surface2.withValues(alpha: c.surface2.a * (150) / 255)
+                    : c.surface2,
+                borderRadius: BorderRadius.circular(CitroColors.radii.inner),
+                border: Border.all(
+                  color: task.overdue
+                      ? c.stamp.withAlpha(120)
+                      : (task.state == TodoTaskState.doing
+                            ? c.accent.withAlpha(90)
+                            : c.line),
+                ),
+                boxShadow: task.done ? null : CitroColors.shadows.sm(c),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          task.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.ui(
+                            size: compact ? CitroType.body : CitroType.title,
+                            weight: task.done
+                                ? CitroType.regular
+                                : CitroType.strong,
+                            color: task.done ? c.inkSoft : c.ink,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                      if (hasSubs)
+                        AnimatedRotation(
+                          turns: _open ? .5 : 0,
+                          duration: CitroMotion.hover,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6, top: 2),
+                            child: AppIcon(
+                              strokeSvg(AppIcons.chevronDown, width: 2),
+                              size: 14,
+                              color: c.inkSoft,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (time.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: task.overdue ? c.stamp : c.inkSoft,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          time,
+                          style: context.hand(
+                            size: CitroType.title,
+                            weight: CitroType.strong,
+                            color: task.overdue ? c.stamp : c.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (task.note.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        task.note,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.ui(
+                          size: CitroType.caption,
+                          color: c.inkSoft,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // 标签可能在窄卡片里放不下，交给 Wrap 换行，避免右侧溢出。
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(8, 3, 9, 3),
+                              decoration: BoxDecoration(
+                                color: category.tint.withAlpha(24),
+                                borderRadius: BorderRadius.circular(
+                                  CitroColors.radii.chip,
+                                ),
+                                border: Border.all(
+                                  color: category.tint.withAlpha(70),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      color: category.tint,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    category.name,
+                                    style: context.ui(
+                                      size: CitroType.caption,
+                                      color: c.ink2,
+                                      height: 1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            // 卡片上标出所属清单，方便区分「我的清单 / 工作 / 学习」。
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(8, 3, 9, 3),
+                              decoration: BoxDecoration(
+                                color: c.bg2.withAlpha(c.dark ? 150 : 110),
+                                borderRadius: BorderRadius.circular(
+                                  CitroColors.radii.chip,
+                                ),
+                                border: Border.all(color: c.line),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AppIcon(
+                                    strokeSvg(AppIcons.list, width: 2),
+                                    size: 10,
+                                    color: c.inkSoft,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    store.listOf(task.listId).name,
+                                    style: context.ui(
+                                      size: CitroType.caption,
+                                      color: c.inkSoft,
+                                      height: 1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (task.priority > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: _meta(context, c.stamp, '重点', height: 1),
+                              ),
+                            if (task.overdue)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: _meta(
+                                  context,
+                                  c.stamp,
+                                  '已逾期',
+                                  height: 1,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      _TaskStateSelect(task: task),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (expanded)
+          for (final s in task.subtasks)
+            Padding(
+              padding: const EdgeInsets.only(left: 14, top: 6),
+              child: _SubtaskCard(task: task, sub: s),
+            ),
+      ],
+    );
+  }
+}
+
+/// 独立的小子任务卡：叠在主任务下方，点一下切换完成。
+class _SubtaskCard extends StatelessWidget {
+  final TodoTask task;
+  final TodoSubtask sub;
+
+  const _SubtaskCard({required this.task, required this.sub});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Pressable(
+      onTap: () {
+        // 勾上时给一下轻触感（仅移动端；桌面 / Web 没有马达）。
+        if (!sub.done &&
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.iOS ||
+                defaultTargetPlatform == TargetPlatform.android)) {
+          HapticFeedback.lightImpact();
+        }
+        TodoStore.instance.toggleSubtask(task, sub);
+      },
+      scale: .995,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+        decoration: BoxDecoration(
+          color: sub.done
+              ? c.surface2.withValues(alpha: c.surface2.a * (120) / 255)
+              : c.surface,
+          borderRadius: BorderRadius.circular(CitroColors.radii.small),
+          border: Border.all(color: sub.done ? c.line : c.line2),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                color: sub.done ? c.mint : c.inkSoft,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                sub.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.ui(
+                  size: CitroType.caption,
+                  color: sub.done ? c.inkSoft : c.ink2,
+                  height: 1.4,
+                ),
+              ),
+            ),
+            if (sub.done)
+              // 勾上的一刻弹入一下，不循环。
+              CitroPop(
+                child: AppIcon(
+                  strokeSvg(AppIcons.check, width: 2.4),
+                  size: 13,
+                  color: c.mintInk,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScheduleView extends StatefulWidget {
+  final ValueChanged<DateTime> onCreate;
+  final bool wide;
+  const _ScheduleView({required this.onCreate, this.wide = false});
+
+  @override
+  State<_ScheduleView> createState() => _ScheduleViewState();
+}
+
+class _ScheduleViewState extends State<_ScheduleView> {
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime _selected = dayOf(DateTime.now());
+
+  /// 日程默认按周看，需要时再切到整月。
+  bool _weekView = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: TodoStore.instance,
+      builder: (context, _) {
+        final tasks = TodoStore.instance.tasksOn(_selected);
+        final taskSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '${_selected.month} 月 ${_selected.day} 日',
+                  style: context.ui(
+                    weight: CitroType.strong,
+                    size: CitroType.titleLg,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${tasks.length} 条',
+                  style: context.ui(
+                    size: CitroType.caption,
+                    color: context.c.inkSoft,
+                  ),
+                ),
+                const Spacer(),
+                Pressable(
+                  onTap: () => widget.onCreate(_selected),
+                  scale: .95,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIcon(
+                        strokeSvg(AppIcons.plus, width: 2),
+                        size: 14,
+                        color: context.c.accentInk,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '加一条',
+                        style: context.ui(
+                          size: CitroType.caption,
+                          weight: CitroType.strong,
+                          color: context.c.accentInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            CitroFieldScope(
+              tone: FieldTone.glass,
+              child: _Timeline(tasks: tasks, day: _selected),
+            ),
+          ],
+        );
+        if (widget.wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+                  children: [
+                    CitroFieldScope(
+                      tone: FieldTone.light,
+                      child: Builder(builder: (context) => _calendar(context)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 2,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(0, 0, 12, 96),
+                  children: [taskSection],
+                ),
+              ),
+            ],
+          );
+        }
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          children: [
+            CitroFieldScope(
+              tone: FieldTone.light,
+              child: Builder(builder: (context) => _calendar(context)),
+            ),
+            const SizedBox(height: 16),
+            taskSection,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _calendar(BuildContext context) {
+    final c = context.c;
+    const week = ['一', '二', '三', '四', '五', '六', '日'];
+    final cellH = _weekView
+        ? (widget.wide ? 132.0 : 104.0)
+        : (widget.wide ? 96.0 : 78.0);
+    final maxItems = _weekView ? (widget.wide ? 4 : 2) : (widget.wide ? 2 : 1);
+    final cells = <Widget>[];
+    final weekStart = dayOf(_selected)
+        .subtract(Duration(days: _selected.weekday - 1));
+    if (!_weekView) {
+      final first = DateTime(_month.year, _month.month, 1);
+      for (var i = 0; i < first.weekday - 1; i++) {
+        cells.add(const SizedBox.shrink());
+      }
+    }
+    final dates = _weekView
+        ? [for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i))]
+        : [
+            for (
+              var d = 1;
+              d <= DateTime(_month.year, _month.month + 1, 0).day;
+              d++
+            )
+              DateTime(_month.year, _month.month, d),
+          ];
+    for (final date in dates) {
+      final d = date.day;
+      final selected = date == _selected;
+      final today = date == dayOf(DateTime.now());
+      final list = TodoStore.instance.tasks
+          .where((t) => t.occursOn(date))
+          .toList();
+      final hasOverdue = list.any((t) => t.overdue);
+      final hasDoing = list.any((t) => t.state == TodoTaskState.doing);
+      final allDone = list.isNotEmpty && list.every((t) => t.done);
+      cells.add(
+        Pressable(
+          scale: .98,
+          onTap: () => setState(() => _selected = date),
+          child: Container(
+            margin: const EdgeInsets.all(1.5),
+            padding: const EdgeInsets.fromLTRB(5, 4, 5, 4),
+            decoration: BoxDecoration(
+              color: selected
+                  ? c.accentLt
+                  : (today ? c.accent.withAlpha(24) : Colors.transparent),
+              borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+              border: Border.all(
+                color: selected
+                    ? c.accent
+                    : (today
+                          ? c.accent.withAlpha(70)
+                          : c.line.withValues(alpha: c.line.a * (170) / 255)),
+              ),
+              boxShadow: selected ? CitroColors.shadows.glow(c) : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 19,
+                      height: 19,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? c.accent2 : Colors.transparent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$d',
+                        style: context.hand(
+                          size: CitroType.caption,
+                          weight: selected || today
+                              ? CitroType.strong
+                              : CitroType.regular,
+                          color: selected ? c.onAccent : c.ink,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (hasOverdue)
+                      _mark(context, c.stamp)
+                    else if (hasDoing)
+                      _mark(context, c.accent)
+                    else if (allDone)
+                      AppIcon(
+                        strokeSvg(AppIcons.check, width: 2.6),
+                        size: 10,
+                        color: c.mintInk,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                for (final t in list.take(maxItems))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 3.5,
+                          height: 3.5,
+                          decoration: BoxDecoration(
+                            color: TodoStore.instance
+                                .categoryOf(t.categoryId)
+                                .tint,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            t.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.ui(
+                              size: CitroType.small,
+                              color: t.done ? c.inkSoft : c.ink2,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (list.length > maxItems)
+                  Text(
+                    '+${list.length - maxItems}',
+                    style: context.ui(
+                      size: CitroType.micro,
+                      color: c.inkSoft,
+                      height: 1,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return CitroCard(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Pressable(
+                onTap: () => setState(() {
+                  if (_weekView) {
+                    _selected = _selected.subtract(const Duration(days: 7));
+                    _month = DateTime(_selected.year, _selected.month);
+                  } else {
+                    _month = DateTime(_month.year, _month.month - 1);
+                  }
+                }),
+                scale: .9,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: AppIcon(
+                    strokeSvg(AppIcons.chevronLeft, width: 2),
+                    size: 16,
+                    color: c.inkSoft,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    _weekView
+                        ? '${weekStart.month} 月 ${weekStart.day} 日 - '
+                              '${weekStart.add(const Duration(days: 6)).month} 月 '
+                              '${weekStart.add(const Duration(days: 6)).day} 日'
+                        : '${_month.year} 年 ${_month.month} 月',
+                    style: context.ui(
+                      weight: CitroType.strong,
+                      size: CitroType.title,
+                    ),
+                  ),
+                ),
+              ),
+              Pressable(
+                onTap: () => setState(() {
+                  if (_weekView) {
+                    _selected = _selected.add(const Duration(days: 7));
+                    _month = DateTime(_selected.year, _selected.month);
+                  } else {
+                    _month = DateTime(_month.year, _month.month + 1);
+                  }
+                }),
+                scale: .9,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: AppIcon(
+                    strokeSvg(AppIcons.chevronRight, width: 2),
+                    size: 16,
+                    color: c.inkSoft,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _modeToggle(context),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: c.bg2.withAlpha(c.dark ? 150 : 110),
+              borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < week.length; i++)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        week[i],
+                        style: context.ui(
+                          size: CitroType.caption,
+                          weight: CitroType.strong,
+                          color: i >= 5 ? c.inkSoft : c.ink2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: cells.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              mainAxisExtent: cellH,
+            ),
+            itemBuilder: (_, i) => cells[i],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 周 / 月视图切换，默认周。
+  Widget _modeToggle(BuildContext context) {
+    final c = context.c;
+    Widget item(String label, bool active, bool week) => Pressable(
+      scale: .94,
+      onTap: () {
+        if (active) return;
+        setState(() {
+          _weekView = week;
+          if (week) _month = DateTime(_selected.year, _selected.month);
+        });
+      },
+      child: AnimatedContainer(
+        duration: CitroMotion.hover,
+        curve: CitroMotion.easeColor,
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          // 选中段：accentLt 底 + accentInk 字 + 淡光晕，与全站选中态一致。
+          color: active ? c.accentLt : c.bg2.withAlpha(90),
+          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+          border: Border.all(color: active ? c.accent : c.line),
+          boxShadow: active ? CitroColors.shadows.glow(c) : null,
+        ),
+        child: Text(
+          label,
+          style: context.ui(
+            size: CitroType.caption,
+            weight: active ? CitroType.strong : CitroType.regular,
+            color: active ? c.accentInk : c.ink2,
+          ),
+        ),
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        item('周', _weekView, true),
+        const SizedBox(width: 4),
+        item('月', !_weekView, false),
+      ],
+    );
+  }
+
+  Widget _mark(BuildContext context, Color color) {
+    return Container(
+      width: 6,
+      height: 6,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 一天的时间线
+// ---------------------------------------------------------------------------
+
+class _Timeline extends StatelessWidget {
+  final List<TodoTask> tasks;
+  final DateTime day;
+
+  const _Timeline({required this.tasks, required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    if (tasks.isEmpty) {
+      return CitroCard(
+        padding: EdgeInsets.zero,
+        child: const CitroEmptyState(
+          compact: true,
+          icon: Icon(Icons.event_available_outlined),
+          title: '这一天还没有安排',
+          hint: '空出来的一天，也可以留给自己',
+        ),
+      );
+    }
+    final timed = tasks.where((t) => t.scheduledAt(day) != null).toList()
+      ..sort((a, b) => a.scheduledAt(day)!.compareTo(b.scheduledAt(day)!));
+    final anytime = tasks.where((t) => t.scheduledAt(day) == null).toList();
+    final isToday = dayOf(DateTime.now()) == dayOf(day);
+    final now = DateTime.now();
+    final rows = <Widget>[];
+    for (final t in anytime) {
+      rows.add(_slot(context, null, t));
+    }
+    var shownNow = false;
+    for (final t in timed) {
+      final at = t.scheduledAt(day)!;
+      if (isToday && !shownNow && now.isBefore(at)) {
+        rows.add(_nowRow(context, now));
+        shownNow = true;
+      }
+      rows.add(_slot(context, at, t));
+    }
+    if (isToday && !shownNow) rows.add(_nowRow(context, now));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
+  }
+
+  Widget _slot(BuildContext context, DateTime? at, TodoTask task) {
+    final c = context.c;
+    final time = at == null
+        ? '全天'
+        : '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 44,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                time,
+                textAlign: TextAlign.right,
+                style: context.ui(
+                  size: CitroType.caption,
+                  weight: at == null ? CitroType.regular : CitroType.strong,
+                  color: at == null ? c.inkSoft : c.ink2,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 22,
+            child: Column(
+              children: [
+                Expanded(child: Container(width: 1.5, color: c.line)),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: task.done ? c.mint : c.accent,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.surface2, width: 1.5),
+                  ),
+                ),
+                Expanded(child: Container(width: 1.5, color: c.line)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 5, 0, 7),
+              child: TodoTaskTile(task: task, compact: true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _nowRow(BuildContext context, DateTime now) {
+    final c = context.c;
+    final label =
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    return SizedBox(
+      height: 30,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Text(
+              label,
+              textAlign: TextAlign.right,
+              style: context.ui(
+                size: CitroType.caption,
+                weight: CitroType.strong,
+                color: c.stamp,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 22,
+            child: Center(
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: c.stamp,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.surface2, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(height: 1.5, color: c.stamp.withAlpha(150)),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -20,20 +20,20 @@
 
 | 模块 | 文件 | 状态 |
 | --- | --- | --- |
-| 基础设施（config/store/http/auth/upload/time/error/jobs） | `src/*.rs` | ✅ 完成，clippy 干净 |
-| 状态/静态资源路由 | `src/api/mod.rs` | ✅ |
-| 账号（QR 登录、注册、登录、改名、资料、注销、头像） | `src/api/auth.rs` | ✅ |
-| 用户工具与改名迁移 | `src/api/users.rs` | ✅ |
-| 社区（posts/notes/report/评论/点赞/抱抱） | `src/api/posts.rs` | ✅ |
-| 打卡 | `src/api/checkin.rs` | ✅ |
-| 灯笼 / 星座 / 抽签 | `src/api/lantern.rs`、`zodiac.rs`、`draw.rs` | ✅ |
-| 做饭 | `src/api/cook.rs` | ✅ |
-| 小游戏 | `src/api/games.rs` | ✅ |
-| 星盘 | `src/api/astro.rs` | ✅ |
-| 卡牌 + 杂项（home/todo/calendar/ledger/mbti/kei/moyu/history） | `src/api/cards.rs`、`misc.rs` | ✅ |
-| 推送与通知 | `src/api/push.rs` | ✅ |
-| AI/ASR/天气/play 代理 | `src/api/ai.rs` | ✅ |
-| 后台任务（会话清理、菜图清理、CiCi bot） | `src/jobs.rs` | 部分（两个清理已实现，CiCi 未移植） |
+| 基础设施（config/store/http/auth/upload/time/error/jobs） | `server-rust/src/*.rs` | ✅ 完成，clippy 干净 |
+| 状态/静态资源路由 | `server-rust/src/api/mod.rs` | ✅ |
+| 账号（QR 登录、注册、登录、改名、资料、注销、头像） | `server-rust/src/api/auth.rs` | ✅ |
+| 用户工具与改名迁移 | `server-rust/src/api/users.rs` | ✅ |
+| 社区（posts/notes/report/评论/点赞/抱抱） | `server-rust/src/api/posts.rs` | ✅ |
+| 打卡 | `server-rust/src/api/checkin.rs` | ✅ |
+| 灯笼 / 星座 / 抽签 | `server-rust/src/api/lantern.rs`、`zodiac.rs`、`draw.rs` | ✅ |
+| 做饭 | `server-rust/src/api/cook.rs` | ✅ |
+| 小游戏 | `server-rust/src/api/games.rs` | ✅ |
+| 星盘 | `server-rust/src/api/astro.rs` | ✅ |
+| 卡牌 + 杂项（home/todo/calendar/ledger/mbti/kei/moyu/history） | `server-rust/src/api/cards.rs`、`misc.rs` | ✅ |
+| 推送与通知 | `server-rust/src/api/push.rs` | ✅ |
+| AI/ASR/天气/play 代理 | `server-rust/src/api/ai.rs` | ✅ |
+| 后台任务（会话清理、菜图清理、CiCi bot） | `server-rust/src/jobs.rs` | 部分（两个清理已实现，CiCi 未移植） |
 
 ## 关键兼容点（改代码前必看）
 
