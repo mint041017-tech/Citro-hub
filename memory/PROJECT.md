@@ -63,6 +63,15 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+## 生产部署（2026-11-30 完成）
+
+- 主机 `110.41.11.107`（Ubuntu 24.04，宝塔），服务 `citro-api.service` 以 `www` 运行，`DATA_DIR=/www/wwwroot/trash/data`，监听 `127.0.0.1:10003`；Nginx `location ^~ /trashapi` 不变。
+- 切换前已备份：`/www/backup/citro-20261130-053459`（data + trash.js + config + unit）与 `/www/backup/citro-data-2026-11-30-054019.tgz`。
+- 原 Node 守护是 systemd `chimu-trash.service`（非 pm2），现已 stop + disable；回滚：`systemctl start chimu-trash.service`。
+- 第三方 key 在 `/etc/citro-api.env`（600 root:www，从 `config.local.json` 继承）；APNs 私钥复制到 `/etc/citro-api/apns.p8`（640 root:www），因为 `www` 读不到 `/root` 下 600 的原始文件。
+- **数据文件属主必须 `www`**：Node 以 root 写出的 `data/*.json` 里 `push-devices.json` 是 `0600 root`，不改属主会读不到推送设备。
+- 部署脚本 `deploy/bt-deploy.sh`（systemd/pm2 双识别、备份、冒烟 10004、失败自动回滚），文档 `docs/citro-Rust后端部署.md`。
+
 ## 已知差异与后续
 
 - CiCi（`server-rust/src/bot.rs`）与 APNs（`server-rust/src/push_delivery.rs`）已按 Node 行为移植：候选 30 条 / 每轮 4 条 / 每天 24 条、`ciciChecked` 打标、单帖 6 条回复、ES256 token 缓存 1800 秒、仅 410 三重匹配摘设备。
