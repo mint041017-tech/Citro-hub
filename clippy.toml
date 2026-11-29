@@ -1,0 +1,2 @@
+msrv = "1.82"
+allow-unwrap-in-tests = true

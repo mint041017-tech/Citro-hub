@@ -1,0 +1,55 @@
+[package]
+name = "citro-api"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "Citro backend HTTP API — Rust rewrite of trash/trash.js"
+license = "MIT"
+publish = false
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time", "sync", "fs"] }
+bytes = "1"
+tower = "0.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rand = "0.8"
+hex = "0.4"
+base64 = "0.22"
+scrypt = "0.11"
+percent-encoding = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+futures-util = "0.3"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+http-body-util = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# Lint policy is enforced in CI (`cargo clippy -- -D warnings`), see docs/CODE-STANDARDS.md.
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+print_stderr = "warn"
+
+[[bin]]
+name = "citro-api"
+path = "src/main.rs"

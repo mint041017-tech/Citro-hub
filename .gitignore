@@ -1,0 +1,13 @@
+# ---------- Rust build output ----------
+/target/
+
+# ---------- runtime data & parity workspace ----------
+/data/
+/.parity/
+/.push-manifest.json
+*.log
+
+# ---------- editor / OS ----------
+.DS_Store
+.idea/
+.vscode/
