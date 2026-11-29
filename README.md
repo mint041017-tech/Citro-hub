@@ -124,7 +124,7 @@ cargo run --release
 控制台出现 `/trashapi` 404 属正常现象。
 
 `server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。改动后端后请依次执行
-`cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`（当前 108 项）。
+`cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`（当前 109 项）。
 
 生产部署（Linux + systemd + Nginx 反代、数据目录、冒烟、回滚）见
 [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)，配套文件在 [`deploy/`](deploy/)。
