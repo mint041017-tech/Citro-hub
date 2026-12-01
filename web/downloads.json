@@ -2,12 +2,12 @@
     "schema": 1,
     "app_name": "citro-downloads",
     "site": "dl.chimu-claw.xyz",
-    "version": "3.7.0",
-    "build_number": "3700",
-    "file": "Citro-downloads-3.7.0.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-3.7.0.zip",
-    "size": 1088890,
-    "sha256": "14f319a5317f0f204ce3ece2debedd75e9537a6c011aa19a0651b8877aed6e14",
-    "published_at": "2026-12-01T01:57:25Z",
-    "notes": "Citro downloads 静态站 3.6.0：Windows / Android 入口更新到 3.6.0，同步依恋测试 CiCi 分析与分享、MBTI 作答效度审计及深浅色毛玻璃质感调校；Web 入口同步。"
+    "version": "3.7.1",
+    "build_number": "3701",
+    "file": "Citro-downloads-3.7.1.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-3.7.1.zip",
+    "size": 1089033,
+    "sha256": "12d4c77db7792c1de9a8c691469a20ed1343e53c5468dd0b5c74ef5b9b7b81cd",
+    "published_at": "2026-12-01T03:41:41Z",
+    "notes": "Citro downloads 静态站 3.7.1：Windows 入口更新到 3.7.1，修好桌面端启动闪退（0xC0000005）与点「我的」卡死，玻璃改为矢量绘制、长时间运行更稳；Android / iOS 入口仍为 3.7.0。"
 }

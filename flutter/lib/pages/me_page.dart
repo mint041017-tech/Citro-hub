@@ -1056,18 +1056,15 @@ class _GlassStyleRow extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: SizedBox(
                   width: 150,
-                  child: GlassSegmentedControl(
+                  child: CitroSegmentedControl(
                     segments: const [
-                      GlassSegment(label: '色调'),
-                      GlassSegment(label: '透明'),
+                      CitroSegment(label: '色调'),
+                      CitroSegment(label: '透明'),
                     ],
                     selectedIndex: variants.indexOf(current),
-                    onSegmentSelected: (index) =>
+                    onSelected: (index) =>
                         context.app.setGlassVariant(variants[index]),
                     height: 44,
-                    borderRadius: 999,
-                    indicatorBorderRadius: 999,
-                    padding: const EdgeInsets.all(3),
                     indicatorColor: c.controlKnob,
                     selectedTextStyle: context.body(
                       size: CitroType.label,
@@ -1099,8 +1096,6 @@ class _GlassStyleRow extends StatelessWidget {
                       dark: c.dark,
                       variant: current,
                     ).widgetSettings,
-                    useOwnLayer: true,
-                    quality: GlassQuality.premium,
                   ),
                 ),
               ),
@@ -1124,25 +1119,27 @@ class _ThemeSegments extends StatelessWidget {
     final c = context.c;
     final modes = _ThemeRow._modes;
     final currentIndex = modes.indexOf(current).clamp(0, modes.length - 1);
-    return GlassSegmentedControl(
+    return CitroSegmentedControl(
       segments: [
         for (final mode in modes)
-          GlassSegment(
+          CitroSegment(
             icon: AppIcon(
               strokeSvg(_ThemeRow._icon(mode), width: 2),
               size: 20,
-              color: mode == current ? c.ink : c.inkSoft,
+              color: c.inkSoft,
+            ),
+            selectedIcon: AppIcon(
+              strokeSvg(_ThemeRow._icon(mode), width: 2),
+              size: 20,
+              color: c.ink,
             ),
             semanticLabel: _ThemeRow._label(mode),
             tooltip: _ThemeRow._label(mode),
           ),
       ],
       selectedIndex: currentIndex,
-      onSegmentSelected: (index) => onChanged(modes[index]),
+      onSelected: (index) => onChanged(modes[index]),
       height: 44,
-      borderRadius: 999,
-      indicatorBorderRadius: 999,
-      padding: const EdgeInsets.all(3),
       indicatorColor: c.controlKnob,
       indicatorJelly: IndicatorJellyPhysics.native,
       indicatorPinchStrength: .7,
@@ -1170,8 +1167,6 @@ class _ThemeSegments extends StatelessWidget {
         dark: c.dark,
         variant: context.app.glassVariant,
       ).widgetSettings,
-      useOwnLayer: true,
-      quality: GlassQuality.premium,
     );
   }
 }

@@ -201,6 +201,10 @@ class CitroGlassGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Windows/Linux/Web 没有 Flutter GPU，LiquidGlassLayer 会退化成 FakeGlass
+    // 并在 Impeller 下触发 SetInheritedOpacity 断言（点开“我的”直接卡死）。
+    // 桌面端不建共享层，让每块玻璃走 widgets 包的 BackdropFilter 路径。
+    if (!CitroGlassEngine.supportsNativeOptics) return child;
     final brightness = Theme.of(context).brightness;
     return ValueListenableBuilder<CitroGlassVariant>(
       valueListenable: glassVariantNotifier,
@@ -324,6 +328,24 @@ class CitroGlassSurface extends StatelessWidget {
         !(inScrollable && context.c.dark) &&
         CitroGlassEngine.supportsNativeOptics;
 
+    // 桌面/Web：没有 Flutter GPU，上游包的 standard/minimal 路径内部仍然是
+    // BackdropFilter（每帧回读整块背景），在 Windows 的 Impeller(OpenGL ES)
+    // 上既慢，又会在 `SetInheritedOpacity` 上触发引擎断言后原生崩溃。
+    // 这里直接改走纯矢量「平板玻璃」，不再采样背景。
+    if (!CitroGlassEngine.supportsNativeOptics) {
+      return _CitroFlatGlass(
+        borderRadius: borderRadius,
+        material: material,
+        variant: variant,
+        dark: context.c.dark,
+        padding: padding,
+        width: width,
+        height: height,
+        tint: tint,
+        child: child,
+      );
+    }
+
     if (useNative) {
       final native = blurSigma != null
           ? style.nativeSettings.copyWith(frost: blurSigma)
@@ -380,6 +402,284 @@ class CitroGlassSurface extends StatelessWidget {
               bottomRadius: bottom,
             ),
       child: child,
+    );
+  }
+}
+
+/// 桌面/Web 的「平板玻璃」：纯矢量绘制，不采样背景、不跑 fragment shader。
+///
+/// 视觉上仍是磨砂玻璃（半透明底色 + 斜向高光渐变 + 细描边 + 柔和外阴影），
+/// 只是去掉了实时背景模糊——那一步在 Windows 的 Impeller(OpenGL ES) 上
+/// 每帧回读整块背景，是卡顿与原生崩溃的来源。
+class _CitroFlatGlass extends StatelessWidget {
+  const _CitroFlatGlass({
+    required this.child,
+    required this.borderRadius,
+    required this.material,
+    required this.variant,
+    required this.dark,
+    this.padding,
+    this.width,
+    this.height,
+    this.tint,
+  });
+
+  final Widget child;
+  final BorderRadius borderRadius;
+  final CitroGlassMaterial material;
+  final CitroGlassVariant variant;
+  final bool dark;
+  final EdgeInsetsGeometry? padding;
+  final double? width;
+  final double? height;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final transparent = variant == CitroGlassVariant.transparent;
+    final clear = material == CitroGlassMaterial.clear;
+    final Color topBase;
+    final Color bottomBase;
+    if (dark) {
+      topBase = clear
+          ? const Color(0x802A3038)
+          : transparent
+          ? const Color(0xB3363D46)
+          : const Color(0xF23A424C);
+      bottomBase = clear
+          ? const Color(0x661B2027)
+          : transparent
+          ? const Color(0x8C20262E)
+          : const Color(0xE0222830);
+    } else {
+      topBase = clear
+          ? const Color(0x8CFFFFFF)
+          : transparent
+          ? const Color(0xB8FFFFFF)
+          : const Color(0xF2FFFFFF);
+      bottomBase = clear
+          ? const Color(0x59FFFFFF)
+          : transparent
+          ? const Color(0x80FFFFFF)
+          : const Color(0xD9FBF8F3);
+    }
+    // 上游 `tint` 只在「色调」模式下用来给玻璃着色。
+    final Color top = tint == null
+        ? topBase
+        : Color.alphaBlend(tint!.withValues(alpha: .34), topBase);
+    final Color bottom = tint == null
+        ? bottomBase
+        : Color.alphaBlend(tint!.withValues(alpha: .22), bottomBase);
+    final Color border = dark
+        ? const Color(0x26FFFFFF)
+        : transparent || clear
+        ? const Color(0x99FFFFFF)
+        : const Color(0xE6FFFFFF);
+    return Container(
+      width: width,
+      height: height,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [top, bottom],
+        ),
+        border: Border.all(color: border, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: dark ? const Color(0x40000000) : const Color(0x14000000),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: padding == null ? child : Padding(padding: padding!, child: child),
+    );
+  }
+}
+
+/// 分段控件的一段。[label] 与 [icon] 至少给一个；[selectedIcon] 用于切换
+/// 图标着色（桌面端由控件自己按选中态挑选，原生端交给上游控件）。
+@immutable
+class CitroSegment {
+  const CitroSegment({
+    this.label,
+    this.icon,
+    this.selectedIcon,
+    this.semanticLabel,
+    this.tooltip,
+  });
+
+  final String? label;
+  final Widget? icon;
+  final Widget? selectedIcon;
+  final String? semanticLabel;
+  final String? tooltip;
+}
+
+/// 分段控件：有原生光学时用上游 iOS 27 玻璃分段控件，
+/// 桌面/Web 用平板玻璃版本（同样的胶囊指示条，只是不采样背景）。
+class CitroSegmentedControl extends StatelessWidget {
+  const CitroSegmentedControl({
+    super.key,
+    required this.segments,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.indicatorColor,
+    this.height = 44,
+    this.padding = const EdgeInsets.all(3),
+    this.selectedTextStyle,
+    this.unselectedTextStyle,
+    this.indicatorSettings,
+    this.settings,
+    this.indicatorJelly,
+    this.indicatorPinchStrength = .4,
+    this.indicatorExpansion = const EdgeInsets.symmetric(
+      horizontal: 12,
+      vertical: 8,
+    ),
+    this.quality = GlassQuality.premium,
+    this.width,
+  });
+
+  final List<CitroSegment> segments;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final Color indicatorColor;
+  final double height;
+  final EdgeInsetsGeometry padding;
+  final TextStyle? selectedTextStyle;
+  final TextStyle? unselectedTextStyle;
+  final LiquidGlassSettings? indicatorSettings;
+  final LiquidGlassSettings? settings;
+  final IndicatorJellyPhysics? indicatorJelly;
+  final double indicatorPinchStrength;
+  final EdgeInsetsGeometry indicatorExpansion;
+  final GlassQuality quality;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    if (CitroGlassEngine.supportsNativeOptics) {
+      return GlassSegmentedControl(
+        segments: [
+          for (var i = 0; i < segments.length; i++)
+            GlassSegment(
+              label: segments[i].label,
+              icon: i == selectedIndex
+                  ? segments[i].selectedIcon ?? segments[i].icon
+                  : segments[i].icon,
+              semanticLabel: segments[i].semanticLabel ?? segments[i].label,
+              tooltip: segments[i].tooltip,
+            ),
+        ],
+        selectedIndex: selectedIndex,
+        onSegmentSelected: onSelected,
+        height: height,
+        borderRadius: 999,
+        indicatorBorderRadius: 999,
+        padding: padding,
+        indicatorColor: indicatorColor,
+        selectedTextStyle: selectedTextStyle,
+        unselectedTextStyle: unselectedTextStyle,
+        indicatorJelly: indicatorJelly,
+        indicatorPinchStrength: indicatorPinchStrength,
+        indicatorExpansion: indicatorExpansion,
+        indicatorSettings: indicatorSettings,
+        settings: settings,
+        useOwnLayer: true,
+        quality: quality,
+      );
+    }
+
+    final colors = context.c;
+    final radius = BorderRadius.circular(999);
+    return SizedBox(
+      width: width,
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.dark
+              ? const Color(0x3DFFFFFF)
+              : const Color(0x16000000),
+          borderRadius: radius,
+          border: Border.all(
+            color: colors.dark
+                ? const Color(0x29FFFFFF)
+                : const Color(0x8CFFFFFF),
+            width: 1,
+          ),
+        ),
+        child: Padding(
+          padding: padding,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slot = constraints.maxWidth / segments.length;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    left: slot * selectedIndex,
+                    top: 0,
+                    bottom: 0,
+                    width: slot,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: indicatorColor,
+                        borderRadius: radius,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1F000000),
+                            blurRadius: 10,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < segments.length; i++)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: i == selectedIndex,
+                            label:
+                                segments[i].semanticLabel ?? segments[i].label,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onSelected(i),
+                              child: Center(child: _segmentChild(i)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _segmentChild(int index) {
+    final segment = segments[index];
+    final selected = index == selectedIndex;
+    final icon = segment.icon;
+    if (icon != null) {
+      return selected ? segment.selectedIcon ?? icon : icon;
+    }
+    return Text(
+      segment.label ?? '',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: selected ? selectedTextStyle : unselectedTextStyle,
     );
   }
 }

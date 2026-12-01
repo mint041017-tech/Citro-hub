@@ -28,6 +28,7 @@ import 'state/app_state.dart';
 import 'theme/ambient_palette.dart';
 import 'theme/app_theme.dart';
 import 'theme/breakpoints.dart';
+import 'theme/glass.dart';
 import 'theme/motion.dart';
 import 'theme/scroll_behavior.dart';
 import 'theme/tokens.dart';
@@ -44,12 +45,17 @@ bool _debugPreview = false;
 
 /// 预热液态玻璃着色器。放到 runApp 之后跑，避免磁盘读取/编译挡住首帧。
 Future<void> _warmGlass() async {
-  try {
-    await LiquidGlassWidgets.initialize().timeout(const Duration(seconds: 3));
-  } catch (_) {}
-  try {
-    await renderer.LiquidGlass.precache().timeout(const Duration(seconds: 3));
-  } catch (_) {}
+  // Windows/Linux 桌面端没有 Flutter GPU，precache 会在原生层直接崩掉
+  // （exit -1073741819 / 0xC0000005，双击打开就闪退）。只有原生光学可用的
+  // 平台才预热 ShaderLibrary，桌面端走 widgets 包的 BackdropFilter 路径。
+  if (CitroGlassEngine.supportsNativeOptics) {
+    try {
+      await LiquidGlassWidgets.initialize().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    try {
+      await renderer.LiquidGlass.precache().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+  }
   unawaited(_warmTingyuCover());
 }
 
@@ -99,16 +105,17 @@ Future<void> main() async {
       ]);
     } catch (_) {}
   }
+  const app = CitroApp();
   runApp(
-    // 玻璃材质要跟着 MaterialApp 的 ThemeMode 走，否则深色模式下
-    // 阴影和描边会按系统亮度算，和 App 实际主题对不上。
-    // ios27() 是包按 Apple glassEffect(.regular) 校准好的材质，
-    // 亮 / 暗两套自动切换，全站玻璃共用。
-    LiquidGlassWidgets.wrap(
-      brightnessResolver: Theme.maybeBrightnessOf,
-      theme: const GlassThemeData.ios27(),
-      child: const CitroApp(),
-    ),
+    // 桌面端没有 Flutter GPU，wrap 会在启动阶段初始化 GPU 着色器并崩溃，
+    // 因此只在原生光学可用的平台包 GlassTheme；桌面直接用 MaterialApp。
+    CitroGlassEngine.supportsNativeOptics
+        ? LiquidGlassWidgets.wrap(
+            brightnessResolver: Theme.maybeBrightnessOf,
+            theme: const GlassThemeData.ios27(),
+            child: app,
+          )
+        : app,
   );
   // 玻璃着色器预热不再挡首帧：splash 至少停留 1s，这段时间足够异步完成；
   // 失败也不影响启动，只是第一块玻璃可能多编译一帧。

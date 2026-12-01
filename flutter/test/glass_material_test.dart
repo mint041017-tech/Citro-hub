@@ -4,6 +4,7 @@ import 'package:citro/theme/glass.dart';
 import 'package:citro/theme/tokens.dart';
 import 'package:citro/widgets/home_background.dart';
 import 'package:citro/widgets/paper.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart' as renderer;
@@ -114,27 +115,35 @@ void main() {
     addTearDown(() => glassVariantNotifier.value = CitroGlassVariant.tinted);
     glassVariantNotifier.value = CitroGlassVariant.tinted;
 
+    Future<List<Color>> colors() async {
+      final container = tester.widgetList<Container>(find.byType(Container)).firstWhere(
+        (box) =>
+            (box.decoration as BoxDecoration?)?.gradient is LinearGradient,
+      );
+      final gradient =
+          (container.decoration! as BoxDecoration).gradient! as LinearGradient;
+      return gradient.colors;
+    }
+
     await tester.pumpWidget(
       MaterialApp(
         theme: buildCitroTheme(CitroColors.light),
         home: const Center(child: CitroGlassSurface(child: SizedBox())),
       ),
     );
-    final tinted = tester
-        .widget<GlassContainer>(find.byType(GlassContainer))
-        .settings;
+    // 桌面/测试宿主没有原生光学，玻璃是纯矢量平板玻璃：不能出现
+    // BackdropFilter（Impeller 下会触发断言并导致原生崩溃）。
+    expect(find.byType(GlassContainer), findsNothing);
+    expect(find.byType(BackdropFilter), findsNothing);
+    final tinted = await colors();
 
     glassVariantNotifier.value = CitroGlassVariant.transparent;
     await tester.pump();
 
-    final transparent = tester
-        .widget<GlassContainer>(find.byType(GlassContainer))
-        .settings;
+    final transparent = await colors();
     expect(transparent, isNot(tinted));
-    expect(transparent, isNotNull);
-    final clear = transparent!;
-    expect(clear.glassColor.a, lessThan(.14));
-    expect(clear.blur, 6);
+    // 透明版本整体更通透：首层高光的 alpha 更低。
+    expect(transparent.first.a, lessThan(tinted.first.a));
   });
 
   testWidgets('transparent no longer blurs page background', (tester) async {
@@ -176,25 +185,21 @@ void main() {
     expect(light.inkSoft, light.ink);
   });
 
-  testWidgets('glass group follows the transparent variant', (tester) async {
-    addTearDown(() => glassVariantNotifier.value = CitroGlassVariant.tinted);
+  testWidgets('glass group is a pass-through without native optics', (
+    tester,
+  ) async {
+    // 测试宿主没有 Flutter GPU，CitroGlassEngine.supportsNativeOptics 恒为
+    // false。桌面端必须跳过 LiquidGlassLayer：它在这条路径上会退化成
+    // FakeGlass，并在 Impeller 下触发 SetInheritedOpacity 断言，3.7.0 的
+    // Windows 版就是因此双击启动即闪退（0xC0000005）。
+    expect(CitroGlassEngine.supportsNativeOptics, isFalse);
     await tester.pumpWidget(
       MaterialApp(
         theme: buildCitroTheme(CitroColors.light),
         home: const CitroGlassGroup(child: SizedBox.expand()),
       ),
     );
-    final tintedLayer = tester.widget<renderer.LiquidGlassLayer>(
-      find.byType(renderer.LiquidGlassLayer),
-    );
-
-    glassVariantNotifier.value = CitroGlassVariant.transparent;
-    await tester.pump();
-
-    final transparentLayer = tester.widget<renderer.LiquidGlassLayer>(
-      find.byType(renderer.LiquidGlassLayer),
-    );
-    expect(transparentLayer.settings, isNot(tintedLayer.settings));
-    expect(transparentLayer.settings.frost, 6);
+    expect(find.byType(renderer.LiquidGlassLayer), findsNothing);
+    expect(find.byType(SizedBox), findsOneWidget);
   });
 }
