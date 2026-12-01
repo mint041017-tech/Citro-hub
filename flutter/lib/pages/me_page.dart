@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSwitch;
@@ -24,6 +24,7 @@ import '../theme/glass.dart';
 import '../theme/native.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
+import '../widgets/home_background.dart' show CitroAmbientBackground;
 import '../widgets/modal.dart';
 import '../widgets/paper.dart';
 import '../widgets/shared_element.dart';
@@ -120,6 +121,7 @@ class _MeSidebarState extends State<_MeSidebar>
         ? math.min(420.0, media.size.width * .5)
         : media.size.width * .88;
     final panelHeight = media.size.height - outer.vertical;
+    final radius = BorderRadius.circular(CitroColors.radii.floating);
     final panel = CitroGlassGroup(
       child: Padding(
         padding: outer,
@@ -127,15 +129,49 @@ class _MeSidebarState extends State<_MeSidebar>
           width: _width,
           height: panelHeight,
           child: CitroFloatingGlass(
-            borderRadius: BorderRadius.circular(CitroColors.radii.floating),
-            child: MediaQuery(
-              // 面板就是「我的」的全部视口：宽度换成面板宽，右侧不再有安全区。
-              data: media.copyWith(
-                size: Size(_width, panelHeight),
-                padding: media.padding.copyWith(right: 0),
-                viewPadding: media.viewPadding.copyWith(right: 0),
+            borderRadius: radius,
+            child: ClipRRect(
+              borderRadius: radius,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // 磨砂底：面板底下是同倍率的低清背景（48px 放大，零逐帧
+                  // 滤镜开销），再压一层薄白，读起来就是磨砂玻璃而不是白板。
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: CitroAmbientBackground(
+                          lowRes: true,
+                          blurred: false,
+                          blurSigma: 0,
+                          scrim: false,
+                          cover: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: context.c.dark
+                              ? const Color(0x4D16181C)
+                              : const Color(0x66FFFFFF),
+                        ),
+                      ),
+                    ),
+                  ),
+                  MediaQuery(
+                    // 面板就是「我的」的全部视口：宽度换成面板宽，右侧不再有安全区。
+                    data: media.copyWith(
+                      size: Size(_width, panelHeight),
+                      padding: media.padding.copyWith(right: 0),
+                      viewPadding: media.viewPadding.copyWith(right: 0),
+                    ),
+                    child: const MePage(floating: true),
+                  ),
+                ],
               ),
-              child: const MePage(floating: true),
             ),
           ),
         ),
@@ -187,6 +223,8 @@ class MePage extends StatelessWidget {
     final side = width >= 700 ? 20.0 : 16.0;
     return Scaffold(
       body: CitroBackground(
+        // 悬浮抽屉自带磨砂底，页面本身透明，避免两层背景叠在一起。
+        color: floating ? Colors.transparent : null,
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 /// 设计令牌 —— nosh 风格重设计（2026-11）。
 ///
@@ -307,42 +307,45 @@ class CitroColors {
 /// 粉彩分区底的种类。
 enum CitroTint { neutral, yellow, pink, blue, green }
 
-/// 圆角锁：浮层 36-40 / 卡片 28 / 内嵌 18 / 小件 14 / 胶囊与头像 999。
+/// 圆角锁：**所有容器统一 40**（侧栏、「我的」抽屉、页面、卡片、内嵌块、
+/// 输入框、弹层、小件都取同一个值），只有胶囊/头像这类必须成圆形的保留 999。
 ///
-/// 比旧体系（16/14/10）整体放大一档，接近 nosh 的观感：
-/// 所有可见容器都带明显圆角，没有任何直角。
+/// 统一成一个数字是为了消除「一屏里好几种圆角」的观感断层。
 class AppRadii {
   const AppRadii();
 
+  /// 唯一圆角。
+  static const double radius = 40;
+
   /// 页面级大卡 / 浮层。
-  double get page => 36;
+  double get page => radius;
 
   /// 悬浮面板（侧栏、「我的」抽屉）。
-  double get floating => 40;
+  double get floating => radius;
 
   /// 常规卡片。
-  double get card => 28;
+  double get card => radius;
 
   /// 卡内内嵌块。
-  double get inner => 18;
+  double get inner => radius;
 
   /// 输入框。
-  double get field => 20;
+  double get field => radius;
 
   /// 按钮（胶囊，固定 999）。
   double get button => 999;
 
   /// 弹层。
-  double get modal => 36;
+  double get modal => radius;
 
   /// 胶囊/标签。
   double get chip => 999;
 
   /// 小元素（角标、小图标底）。
-  double get small => 14;
+  double get small => radius;
 
   /// 极小元素。
-  double get xs => 10;
+  double get xs => radius;
 
   /// 头像/圆形按钮。
   double get avatar => 999;
