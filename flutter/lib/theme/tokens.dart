@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'desktop_visual.dart';
+
 /// 设计令牌 —— nosh 风格重设计（2026-11）。
 ///
 /// 方向：干净、圆润、留白充足。圆角无衬线字体 + 大圆角卡片 + 粉彩分区底 +
@@ -314,38 +316,39 @@ enum CitroTint { neutral, yellow, pink, blue, green }
 class AppRadii {
   const AppRadii();
 
-  /// 唯一圆角。
+  /// 电脑端（Windows / Web 宽屏）的唯一圆角。
+  /// 其它端沿用 3.7.0 的分级圆角，逐项在下面写死。
   static const double radius = 32;
 
   /// 页面级大卡 / 浮层。
-  double get page => radius;
+  double get page => CitroDesktopVisual.active ? radius : 28;
 
   /// 悬浮面板（侧栏、「我的」抽屉）。
-  double get floating => radius;
+  double get floating => CitroDesktopVisual.active ? radius : 28;
 
   /// 常规卡片。
-  double get card => radius;
+  double get card => CitroDesktopVisual.active ? radius : 22;
 
   /// 卡内内嵌块。
-  double get inner => radius;
+  double get inner => CitroDesktopVisual.active ? radius : 14;
 
   /// 输入框。
-  double get field => radius;
+  double get field => CitroDesktopVisual.active ? radius : 16;
 
   /// 按钮（胶囊，固定 999）。
   double get button => 999;
 
   /// 弹层。
-  double get modal => radius;
+  double get modal => CitroDesktopVisual.active ? radius : 28;
 
   /// 胶囊/标签。
   double get chip => 999;
 
   /// 小元素（角标、小图标底）。
-  double get small => radius;
+  double get small => CitroDesktopVisual.active ? radius : 12;
 
   /// 极小元素。
-  double get xs => radius;
+  double get xs => CitroDesktopVisual.active ? radius : 8;
 
   /// 头像/圆形按钮。
   double get avatar => 999;

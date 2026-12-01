@@ -4,6 +4,7 @@ import '../data/resources.dart';
 import '../services/platform.dart' as platform;
 import '../widgets/desktop_shell.dart';
 import '../theme/app_theme.dart';
+import '../theme/desktop_visual.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/paper.dart';
@@ -38,6 +39,7 @@ class _ResPageState extends State<ResPage> {
         platform.isIOS && (widget.embedded || (layout?.tabletNav ?? false));
     return Scaffold(
       body: CitroBackground(
+        color: CitroDesktopVisual.active ? Colors.transparent : null,
         child: SafeArea(
           bottom: false,
           child: Center(

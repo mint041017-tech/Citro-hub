@@ -438,13 +438,10 @@ class _CiciComposerState extends State<CiciComposer>
         child: FadeTransition(
           opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
           child: SlideTransition(
-            position:
-                Tween<Offset>(
-                  begin: const Offset(0, .05),
-                  end: Offset.zero,
-                ).animate(
-                  anim.drive(CurveTween(curve: CitroMotion.easeOut)),
-                ),
+            position: Tween<Offset>(
+              begin: const Offset(0, .05),
+              end: Offset.zero,
+            ).animate(anim.drive(CurveTween(curve: CitroMotion.easeOut))),
             child: _buildOverlayBody(context),
           ),
         ),

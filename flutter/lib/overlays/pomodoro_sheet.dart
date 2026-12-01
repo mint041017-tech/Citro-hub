@@ -121,9 +121,10 @@ class _PomodoroDoneWatcherState extends State<PomodoroDoneWatcher> {
           FadeTransition(
             opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
             child: ScaleTransition(
-              scale: Tween(begin: .9, end: 1.0).animate(
-                anim.drive(CurveTween(curve: Curves.easeOutBack)),
-              ),
+              scale: Tween(
+                begin: .9,
+                end: 1.0,
+              ).animate(anim.drive(CurveTween(curve: Curves.easeOutBack))),
               child: Theme(
                 data: PomodoroState.instance.nookUi
                     ? Theme.of(dialogCtx).copyWith(

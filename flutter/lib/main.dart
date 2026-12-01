@@ -27,6 +27,7 @@ import 'services/web_route.dart';
 import 'state/app_state.dart';
 import 'theme/ambient_palette.dart';
 import 'theme/app_theme.dart';
+import 'theme/desktop_visual.dart';
 import 'theme/breakpoints.dart';
 import 'theme/glass.dart';
 import 'theme/motion.dart';
@@ -319,6 +320,7 @@ class _CitroAppState extends State<CitroApp> {
           themeAnimationDuration: _reduceMotion || CitroMotion.liteByPlatform
               ? Duration.zero
               : CitroMotion.themeShift,
+
           scrollBehavior: const CitroScrollBehavior(),
           locale: const Locale('zh', 'CN'),
           supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
@@ -341,6 +343,9 @@ class _CitroAppState extends State<CitroApp> {
             ];
           },
           builder: (context, child) {
+            // 电脑端新视觉的作用域开关：每帧把当前窗口尺寸喂给
+            // CitroDesktopVisual（Web 用它判断是不是电脑宽屏）。
+            CitroDesktopVisual.update(MediaQuery.sizeOf(context));
             final theme = Theme.of(context);
             final isDark = theme.brightness == Brightness.dark;
             final duo =

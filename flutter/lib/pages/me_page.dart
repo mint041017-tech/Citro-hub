@@ -23,6 +23,7 @@ import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import '../theme/native.dart';
 import '../theme/motion.dart';
+import '../theme/desktop_visual.dart';
 import '../theme/tokens.dart';
 import '../widgets/home_background.dart' show CitroAmbientBackground;
 import '../widgets/modal.dart';
@@ -114,6 +115,10 @@ class _MeSidebarState extends State<_MeSidebar>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    // 悬浮 + 磨砂的「我的」抽屉只在电脑端启用。
+    if (!CitroDesktopVisual.active) {
+      return _legacyPanel(context, media);
+    }
     final wide = media.size.width >= 600;
     // 悬浮抽屉：四周留出间隙，面板和背后的内容彻底分开。
     const outer = EdgeInsets.fromLTRB(12, 12, 0, 12);
@@ -193,6 +198,49 @@ class _MeSidebarState extends State<_MeSidebar>
       ),
     );
   }
+
+  /// iPad / Android / iOS / Web 手机尺寸：保持 3.7.0 的抽屉样子。
+  Widget _legacyPanel(BuildContext context, MediaQueryData media) {
+    final media = MediaQuery.of(context);
+    final wide = media.size.width >= 600;
+    _width = wide
+        ? math.min(420.0, media.size.width * .5)
+        : media.size.width * .88;
+    const radius = Radius.circular(28);
+    final panel = CitroGlassGroup(
+      child: SizedBox(
+        width: _width,
+        height: media.size.height,
+        child: CitroGlass(
+          borderRadius: BorderRadius.all(radius),
+          child: MediaQuery(
+            // 面板就是「我的」的全部视口：宽度换成面板宽，右侧不再有安全区。
+            data: media.copyWith(
+              size: Size(_width, media.size.height),
+              padding: media.padding.copyWith(right: 0),
+              viewPadding: media.viewPadding.copyWith(right: 0),
+            ),
+            child: const MePage(floating: true),
+          ),
+        ),
+      ),
+    );
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: GestureDetector(
+        onHorizontalDragUpdate: _onUpdate,
+        onHorizontalDragEnd: _onEnd,
+        child: AnimatedBuilder(
+          animation: _drag,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(_drag.value * _width, 0),
+            child: child,
+          ),
+          child: RepaintBoundary(child: panel),
+        ),
+      ),
+    );
+  }
 }
 
 class MePage extends StatelessWidget {
@@ -224,7 +272,9 @@ class MePage extends StatelessWidget {
     return Scaffold(
       body: CitroBackground(
         // 悬浮抽屉自带磨砂底，页面本身透明，避免两层背景叠在一起。
-        color: floating ? Colors.transparent : null,
+        color: floating && CitroDesktopVisual.active
+            ? Colors.transparent
+            : null,
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(

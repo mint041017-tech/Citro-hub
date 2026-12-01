@@ -363,9 +363,7 @@ Widget _citroPageTransition<T>({
   required Widget child,
   required Offset enterFrom,
 }) {
-  final enter = animation.drive(
-    CurveTween(curve: CitroMotion.easeOut),
-  );
+  final enter = animation.drive(CurveTween(curve: CitroMotion.easeOut));
   final reduce = CitroMotion.reduced(context);
   // 新页是不透明的整页（自带沉浸背景），直接推入、不做半透明：
   // 半透明的那几帧会把旧页的字透出来，和新页叠在一起。

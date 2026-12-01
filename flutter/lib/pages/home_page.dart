@@ -22,6 +22,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import '../theme/native.dart';
+import '../theme/desktop_visual.dart';
 import '../theme/tokens.dart';
 import '../utils/lunar.dart';
 import '../widgets/card_flight.dart';
@@ -271,6 +272,30 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     // 深色主题下把背景图再压暗一点。
                     dim: 0.24,
                   ),
+                ),
+              ),
+            ),
+          )
+        else if (!CitroDesktopVisual.active)
+          // 非电脑端：分栏时首页自己铺一层背景（3.7.0 的行为）。
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: context.c.bg),
+                    CitroAmbientBackground(
+                      lowRes: true,
+                      blurred: false,
+                      scrim: false,
+                      cover: true,
+                      washMin: context.c.dark ? .20 : .40,
+                      washColor: context.c.dark
+                          ? const Color(0xFF3A3A3A)
+                          : context.c.field(FieldTone.deep).bg,
+                    ),
+                  ],
                 ),
               ),
             ),
