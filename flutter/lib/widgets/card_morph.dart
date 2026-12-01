@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
-import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 
@@ -70,12 +69,12 @@ class CitroCardMorph {
         reverseTransitionDuration: reduce
             ? Duration.zero
             : CitroMotion.cardClose,
-        // 页面里几十块玻璃必须共用一层 LiquidGlassLayer：iOS / Android 的
-        // 原生光学是「每块玻璃自建一个整屏捕获层」，不分组时打开听隅 / 待办 /
-        // 记账 / 菜谱会在一帧里创建几十个捕获层，iPad 上直接卡死。
-        // 命名路由版本（routes.dart）一直有这层，卡片入口漏了。
-        pageBuilder: (ctx, animation, secondary) =>
-            CitroGlassGroup(child: builder(ctx)),
+        // 不能在页面外面再套 CitroGlassGroup：那会把 LiquidGlassLayer 放在
+        // 页面自绘的沉浸背景（CitroBackground 的猫图）之上一层，玻璃采样
+        // backdrop 时拿不到背景 → 整页玻璃透明、看起来“消失”。让每块玻璃
+        // 各自 withOwnLayer 抓当前背景，与 CitroBackground 里“每块玻璃各自
+        // 捕获更稳”的约定一致。
+        pageBuilder: (ctx, animation, secondary) => builder(ctx),
         transitionsBuilder: (ctx, animation, secondary, child) {
           if (reduce) return child;
           return _SoftPageTransition(

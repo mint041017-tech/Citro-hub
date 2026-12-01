@@ -1,4 +1,4 @@
-﻿/// Citro 的液态玻璃材质系统。
+/// Citro 的液态玻璃材质系统。
 ///
 /// 光学参数直接来自两个上游包，不在应用层二次调参：
 /// - `liquid_glass_widgets`：跨平台 GlassContainer 渲染路径。
@@ -462,16 +462,19 @@ class _CitroFlatGlass extends StatelessWidget {
           ? const Color(0x8C20262E)
           : const Color(0xE0222830);
     } else {
+      // 浅色平板玻璃带一点冷灰本体。纯白填充+纯白描边在白色页面上会整块
+      // 消失（横屏纯白底时就是这个现象），所以本体压一点点灰度、描边改用
+      // 深色发丝线，玻璃在近白底色上也能读出边缘与体积。
       topBase = clear
-          ? const Color(0x8CFFFFFF)
+          ? const Color(0x9AEDF1F7)
           : transparent
-          ? const Color(0xB8FFFFFF)
-          : const Color(0xF2FFFFFF);
+          ? const Color(0xC4EDF0F6)
+          : const Color(0xF4F0F3F8);
       bottomBase = clear
-          ? const Color(0x59FFFFFF)
+          ? const Color(0x6AE3E8F0)
           : transparent
-          ? const Color(0x80FFFFFF)
-          : const Color(0xD9FBF8F3);
+          ? const Color(0x8CE4E9F1)
+          : const Color(0xE2E9EDF3);
     }
     // 上游 `tint` 只在「色调」模式下用来给玻璃着色。
     final Color top = tint == null
@@ -486,10 +489,8 @@ class _CitroFlatGlass extends StatelessWidget {
         ? bottom
         : bottom.withValues(alpha: bottom.a * fade);
     final Color border = dark
-        ? const Color(0x26FFFFFF)
-        : transparent || clear
-        ? const Color(0x99FFFFFF)
-        : const Color(0xE6FFFFFF);
+        ? const Color(0x2EFFFFFF)
+        : const Color(0x1A1B2430);
     return Container(
       width: width,
       height: height,
@@ -504,7 +505,7 @@ class _CitroFlatGlass extends StatelessWidget {
         border: Border.all(color: border, width: 1),
         boxShadow: [
           BoxShadow(
-            color: dark ? const Color(0x40000000) : const Color(0x14000000),
+            color: dark ? const Color(0x40000000) : const Color(0x1C0F172A),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),

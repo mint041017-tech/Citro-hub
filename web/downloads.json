@@ -2,12 +2,12 @@
     "schema": 1,
     "app_name": "citro-downloads",
     "site": "dl.chimu-claw.xyz",
-    "version": "3.9.3",
-    "build_number": "3903",
-    "file": "Citro-downloads-3.9.3.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-3.9.3.zip",
-    "size": 1089302,
-    "sha256": "6991aadfbc2efd3e152ef6d0cad0f1036c2f424a54a968dbbdc40d08840ecd4a",
-    "published_at": "2026-12-01T10:39:41Z",
-    "notes": "Citro downloads 静态站 3.9.3：Windows 与 Android 入口更新到 3.9.3；升级 Flutter 3.50.1（Impeller），横屏界面背景改纯白 / 纯黑，iPad 竖屏接入电脑端侧栏。"
+    "version": "3.9.5",
+    "build_number": "3905",
+    "file": "Citro-downloads-3.9.5.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-3.9.5.zip",
+    "size": 1089438,
+    "sha256": "6d5c75bda75e3fdcfe61457831b95362acb12f5f95f083067ddcb05ee44b22b2",
+    "published_at": "2026-12-01T13:34:13Z",
+    "notes": "Citro downloads 静态站 3.9.5：Windows 与 Android 入口更新到 3.9.5；修复模块页玻璃效果消失与食谱日记卡片溢出，优化横屏 / 桌面浅色玻璃层次。"
 }
