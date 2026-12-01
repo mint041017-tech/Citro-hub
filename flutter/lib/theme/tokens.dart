@@ -307,7 +307,7 @@ class CitroColors {
 /// 粉彩分区底的种类。
 enum CitroTint { neutral, yellow, pink, blue, green }
 
-/// 圆角锁：卡片 24 / 浮层 28 / 内嵌 16 / 小件 12 / 胶囊与头像 999。
+/// 圆角锁：浮层 36-40 / 卡片 28 / 内嵌 18 / 小件 14 / 胶囊与头像 999。
 ///
 /// 比旧体系（16/14/10）整体放大一档，接近 nosh 的观感：
 /// 所有可见容器都带明显圆角，没有任何直角。
@@ -315,31 +315,34 @@ class AppRadii {
   const AppRadii();
 
   /// 页面级大卡 / 浮层。
-  double get page => 28;
+  double get page => 36;
+
+  /// 悬浮面板（侧栏、「我的」抽屉）。
+  double get floating => 40;
 
   /// 常规卡片。
-  double get card => 22;
+  double get card => 28;
 
   /// 卡内内嵌块。
-  double get inner => 14;
+  double get inner => 18;
 
   /// 输入框。
-  double get field => 16;
+  double get field => 20;
 
   /// 按钮（胶囊，固定 999）。
   double get button => 999;
 
   /// 弹层。
-  double get modal => 28;
+  double get modal => 36;
 
   /// 胶囊/标签。
   double get chip => 999;
 
   /// 小元素（角标、小图标底）。
-  double get small => 12;
+  double get small => 14;
 
   /// 极小元素。
-  double get xs => 8;
+  double get xs => 10;
 
   /// 头像/圆形按钮。
   double get avatar => 999;

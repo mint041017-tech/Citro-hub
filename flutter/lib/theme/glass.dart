@@ -1,4 +1,4 @@
-/// Citro 的液态玻璃材质系统。
+﻿/// Citro 的液态玻璃材质系统。
 ///
 /// 光学参数直接来自两个上游包，不在应用层二次调参：
 /// - `liquid_glass_widgets`：跨平台 GlassContainer 渲染路径。
@@ -266,10 +266,16 @@ class CitroGlassSurface extends StatelessWidget {
   /// 是否渲染到父级 [CitroGlassGroup] 的共享 layer。
   final bool grouped;
 
+  /// 平板玻璃的填充不透明度系数（`1` = 默认观感）。
+  ///
+  /// 悬浮大面板（侧栏、「我的」抽屉）调低它，让背景一路连续地透上来，
+  /// 面板读成同一张背景上的一层薄雾，而不是一块独立的白板。
+  final double fillOpacity;
+
   const CitroGlassSurface({
     super.key,
     required this.child,
-    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.borderRadius = const BorderRadius.all(Radius.circular(28)),
     this.material = CitroGlassMaterial.regular,
     this.padding,
     this.width,
@@ -279,6 +285,7 @@ class CitroGlassSurface extends StatelessWidget {
     this.tint,
     this.nativeOptics = true,
     this.grouped = false,
+    this.fillOpacity = 1,
   });
 
   @override
@@ -342,6 +349,7 @@ class CitroGlassSurface extends StatelessWidget {
         width: width,
         height: height,
         tint: tint,
+        fillOpacity: fillOpacity,
         child: child,
       );
     }
@@ -422,6 +430,7 @@ class _CitroFlatGlass extends StatelessWidget {
     this.width,
     this.height,
     this.tint,
+    this.fillOpacity = 1,
   });
 
   final Widget child;
@@ -433,6 +442,7 @@ class _CitroFlatGlass extends StatelessWidget {
   final double? width;
   final double? height;
   final Color? tint;
+  final double fillOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -470,6 +480,11 @@ class _CitroFlatGlass extends StatelessWidget {
     final Color bottom = tint == null
         ? bottomBase
         : Color.alphaBlend(tint!.withValues(alpha: .22), bottomBase);
+    final double fade = fillOpacity.clamp(0.0, 1.0);
+    final Color topFill = fade >= 1 ? top : top.withValues(alpha: top.a * fade);
+    final Color bottomFill = fade >= 1
+        ? bottom
+        : bottom.withValues(alpha: bottom.a * fade);
     final Color border = dark
         ? const Color(0x26FFFFFF)
         : transparent || clear
@@ -484,7 +499,7 @@ class _CitroFlatGlass extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [top, bottom],
+          colors: [topFill, bottomFill],
         ),
         border: Border.all(color: border, width: 1),
         boxShadow: [

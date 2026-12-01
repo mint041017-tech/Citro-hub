@@ -1,4 +1,4 @@
-const PLATFORM_ICONS = {
+﻿const PLATFORM_ICONS = {
   windows: `
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 5.2 10.8 4v7.2H3V5.2Zm9 1.5L21 5v6.2h-9V6.7ZM3 12.4h7.8V20L3 18.8v-6.4Zm9 0h9V19l-9-1.5v-5.1Z"></path>
@@ -29,14 +29,14 @@ const APPS = [
     badge: "桌面端",
     name: "Citro for Windows",
     desc: "iPad 同款界面，窗口缩放和宽屏自适应都安排好了。资源库、社区、小游戏与更新能力全部在桌面端。",
-    version: "v3.7.1",
-    sizeBytes: 38790513,
+    version: "v3.7.2",
+    sizeBytes: 38795137,
     system: "Windows 10 / 11",
     format: "EXE",
-    url: "https://obs.chimu-claw.xyz/exe/Citro-v3.7.1-win64-setup.exe",
-    sha256: "316c891396a2ca91a9a984d75609d076dabc2be0b587499a75b930d2d0821a3b",
+    url: "https://obs.chimu-claw.xyz/exe/Citro-v3.7.2-win64-setup.exe",
+    sha256: "3735355f701da568b2d36f6f399bcd6031af2abaf5c80c799c3cac506ad11bd1",
     warning: "安装包暂未代码签名，SmartScreen 可能提示“未知发布者”；安装到当前用户目录，无需管理员权限。",
-    file: "Citro-v3.7.1-win64-setup.exe",
+    file: "Citro-v3.7.2-win64-setup.exe",
     keywords: "windows win 桌面 电脑 客户端 安装包 更新 静默安装",
   },
   {

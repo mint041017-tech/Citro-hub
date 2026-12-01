@@ -114,24 +114,29 @@ class _MeSidebarState extends State<_MeSidebar>
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final wide = media.size.width >= 600;
+    // 悬浮抽屉：四周留出间隙，面板和背后的内容彻底分开。
+    const outer = EdgeInsets.fromLTRB(12, 12, 0, 12);
     _width = wide
         ? math.min(420.0, media.size.width * .5)
         : media.size.width * .88;
-    const radius = Radius.circular(28);
+    final panelHeight = media.size.height - outer.vertical;
     final panel = CitroGlassGroup(
-      child: SizedBox(
-        width: _width,
-        height: media.size.height,
-        child: CitroGlass(
-          borderRadius: BorderRadius.all(radius),
-          child: MediaQuery(
-            // 面板就是「我的」的全部视口：宽度换成面板宽，右侧不再有安全区。
-            data: media.copyWith(
-              size: Size(_width, media.size.height),
-              padding: media.padding.copyWith(right: 0),
-              viewPadding: media.viewPadding.copyWith(right: 0),
+      child: Padding(
+        padding: outer,
+        child: SizedBox(
+          width: _width,
+          height: panelHeight,
+          child: CitroFloatingGlass(
+            borderRadius: BorderRadius.circular(CitroColors.radii.floating),
+            child: MediaQuery(
+              // 面板就是「我的」的全部视口：宽度换成面板宽，右侧不再有安全区。
+              data: media.copyWith(
+                size: Size(_width, panelHeight),
+                padding: media.padding.copyWith(right: 0),
+                viewPadding: media.viewPadding.copyWith(right: 0),
+              ),
+              child: const MePage(floating: true),
             ),
-            child: const MePage(floating: true),
           ),
         ),
       ),
@@ -144,7 +149,7 @@ class _MeSidebarState extends State<_MeSidebar>
         child: AnimatedBuilder(
           animation: _drag,
           builder: (context, child) => Transform.translate(
-            offset: Offset(_drag.value * _width, 0),
+            offset: Offset(_drag.value * (_width + outer.left), 0),
             child: child,
           ),
           child: RepaintBoundary(child: panel),

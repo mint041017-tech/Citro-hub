@@ -274,32 +274,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 ),
               ),
             ),
-          )
-        else
-          // 分栏：整窗铺同一张背景（重模糊 + 罩面），左栏再放清晰的原图，
-          // 右栏卡片浮在模糊背景上——像 iPad 的小组件页。
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ColoredBox(color: context.c.bg),
-                    CitroAmbientBackground(
-                      lowRes: true,
-                      blurred: false,
-                      scrim: false,
-                      cover: true,
-                      washMin: context.c.dark ? .20 : .40,
-                      washColor: context.c.dark
-                          ? const Color(0xFF3A3A3A)
-                          : context.c.field(FieldTone.deep).bg,
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
+        // 分栏：背景统一由壳层（RootShell）铺一张，首页不再自己画一层，
+        // 否则侧栏底下和内容区会是两次不同裁剪的同一张图，看起来是两块背景。
         // 卡片区：同一张背景图复制一份高模糊铺满未覆盖区域，上面再盖一层
         // 纯透明玻璃。模糊图只做静态填补，不叠罩面；卡片之间透出的是
         // 柔化后的同一张图，不再是空白主题底。

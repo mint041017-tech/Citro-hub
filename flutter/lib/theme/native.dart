@@ -1,4 +1,4 @@
-/// Citro 的「原生规范层」：间距、字体与触感对齐各端原生表达。
+﻿/// Citro 的「原生规范层」：间距、字体与触感对齐各端原生表达。
 /// 玻璃材质统一走 [CitroGlassStyle] 的上游 iOS 27 预设：
 /// - 原生：liquid_glass_renderer 的 Impeller + Flutter GPU 真折射；
 /// - Web / Windows：liquid_glass_widgets 的 premium / standard 降级路径。
@@ -88,10 +88,13 @@ class CitroGlass extends StatelessWidget {
   final GlassQuality? quality;
   final Color? tint;
 
+  /// 平板玻璃填充不透明度系数（`1` = 默认观感）。
+  final double fillOpacity;
+
   const CitroGlass({
     super.key,
     required this.child,
-    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.borderRadius = const BorderRadius.all(Radius.circular(28)),
     this.material = CitroGlassMaterial.regular,
     this.padding,
     this.height,
@@ -99,6 +102,7 @@ class CitroGlass extends StatelessWidget {
     this.blurSigma,
     this.quality,
     this.tint,
+    this.fillOpacity = 1,
   });
 
   @override
@@ -112,7 +116,54 @@ class CitroGlass extends StatelessWidget {
       blurSigma: blurSigma,
       quality: quality,
       tint: tint,
+      fillOpacity: fillOpacity,
       child: child,
+    );
+  }
+}
+
+/// 悬浮玻璃面板：玻璃本体之外再补一层落地阴影，用在桌面侧栏、「我的」
+/// 抽屉这类「浮在内容之上」的大块面板，让圆角与投影一起读成悬浮卡片。
+class CitroFloatingGlass extends StatelessWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+  final CitroGlassMaterial material;
+  final EdgeInsetsGeometry? padding;
+
+  /// 面板填充的不透明度。悬浮面板要透出同一张背景，默认比普通卡片更薄。
+  final double fillOpacity;
+
+  const CitroFloatingGlass({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(40)),
+    this.material = CitroGlassMaterial.regular,
+    this.padding,
+    this.fillOpacity = .72,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.c.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .34 : .10),
+            blurRadius: 36,
+            spreadRadius: 2,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+      child: CitroGlass(
+        borderRadius: borderRadius,
+        material: material,
+        padding: padding,
+        fillOpacity: fillOpacity,
+        child: child,
+      ),
     );
   }
 }
