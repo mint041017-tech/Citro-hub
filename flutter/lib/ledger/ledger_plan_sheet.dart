@@ -138,7 +138,9 @@ class _LedgerPlanSheetState extends State<LedgerPlanSheet> {
                           height: 4,
                           decoration: BoxDecoration(
                             color: c.line2,
-                            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
+                            ),
                           ),
                         ),
                       ),

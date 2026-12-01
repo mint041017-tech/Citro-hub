@@ -179,3 +179,17 @@ tintBlue #152029  tintGreen #16211A  tintNeutral #17181B
 - 设计系统自检：`flutter test --no-pub test/nosh_preview_test.dart`
   （light / dark 两张 golden，见 `test/goldens/nosh-{light,dark}.png`）。
   注意 `flutter_test` 不会自动加载 pubspec 字体，测试里用 `FontLoader` 显式加载。
+
+---
+
+## 8. 深色模式精修（2026-11-30）
+
+- 深色底改为中性冷灰（`#111316` / `#0B0D10`），玻璃弹层与导航使用
+  `#21262C` 同色系，去掉偏紫的泥色；弹层提高不透明度，卡片与背景分层更清楚。
+- 深色次要文字提高到 `#C0BEC7`，分段控件滑块统一为 `controlKnob` token。
+- 浅色主按钮强调色压深到 `#1C7A70`，白字对比度达到 AA；危险操作浅色使用
+  `#C92F35`，深色使用深色前景，避免亮红底白字对比不足。
+- `AmbientPalette` 派生色以 4.5:1 为普通文字门槛，分别校验 `accentInk` 与
+  `onAccent`；主按钮使用 `accent2`，不再用仅满足图标对比度的颜色承载正文。
+- 底部导航按可用宽度收缩四格与 CiCi 按钮，320 / 360 / 375dp 不再溢出。
+- 图标按钮统一 44dp 命中区、Tooltip 与语义标签；`Pressable` 增加键盘焦点环。

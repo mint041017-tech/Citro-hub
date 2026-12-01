@@ -14,6 +14,7 @@ import '../services/clipboard_image.dart';
 import '../services/prefs.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../utils/navigation.dart';
 import '../widgets/paper.dart';
@@ -378,7 +379,9 @@ class _PlayPageState extends State<PlayPage> {
                               height: 180,
                               child: Center(
                                 child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 160),
+                                  duration: CitroMotion.popover,
+                                  switchInCurve: CitroMotion.easeOut,
+                                  switchOutCurve: CitroMotion.exit,
                                   child: Text(
                                     stageText,
                                     key: ValueKey(stageText),
@@ -455,25 +458,15 @@ class _PlayPageState extends State<PlayPage> {
               Positioned(
                 left: 16,
                 top: 12,
-                child: Pressable(
-                  onTap: () => popOrHome(context),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.line),
-                      boxShadow: CitroColors.shadows.card(c),
-                    ),
-                    child: Center(
-                      child: AppIcon(
-                        strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                        size: 18,
-                        color: c.ink2,
-                      ),
-                    ),
+                child: CitroGlassIconButton(
+                  icon: AppIcon(
+                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                    size: 18,
+                    color: c.ink2,
                   ),
+                  label: '返回',
+                  onTap: () => popOrHome(context),
+                  size: 40,
                 ),
               ),
             ],
@@ -491,14 +484,10 @@ class _PlayPageState extends State<PlayPage> {
   ) {
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: CitroGlassPanel(
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          border: Border.all(color: c.line),
-        ),
+        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
         child: Row(
           children: [
             AppIcon(strokeSvg(icon, width: 2), size: 15, color: c.accentInk),

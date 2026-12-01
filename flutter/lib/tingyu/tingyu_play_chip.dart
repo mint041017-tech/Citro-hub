@@ -77,11 +77,7 @@ class TingyuPlayChip extends StatelessWidget {
                       color: accent,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.pause_rounded,
-                      size: 18,
-                      color: onAccent,
-                    ),
+                    child: Icon(Icons.pause_rounded, size: 18, color: onAccent),
                   ),
                 ),
               ),

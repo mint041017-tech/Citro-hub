@@ -5,6 +5,7 @@ import '../services/orientation.dart';
 import '../services/platform.dart' as platform;
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
 import '../widgets/auth_form_kit.dart';
@@ -190,12 +191,7 @@ class _CitroLoginPageState extends State<CitroLoginPage> {
   Widget _card(CitroColors c) {
     return CitroGlass(
       borderRadius: BorderRadius.circular(CitroColors.radii.modal),
-      tint: c.dark
-          ? Colors.white.withValues(alpha: .10)
-          : c.surface.withValues(alpha: .56),
-      borderColor: Colors.white.withValues(alpha: c.dark ? .12 : .44),
-      highlight: true,
-      shadow: CitroColors.shadows.lg(c),
+      material: CitroGlassMaterial.regular,
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
       child: AuthFormKit(
         initialMode: widget.initialMode,

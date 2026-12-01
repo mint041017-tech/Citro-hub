@@ -72,9 +72,7 @@ class _PosterSheetState extends State<_PosterSheet> {
       final ImageProvider provider = card.isAsset
           ? AssetImage(card.asset)
           : NetworkImage(card.url);
-      futures.add(
-        precacheImage(provider, context).catchError((_) {}),
-      );
+      futures.add(precacheImage(provider, context).catchError((_) {}));
     }
     try {
       await Future.wait(futures).timeout(const Duration(seconds: 4));
@@ -106,10 +104,7 @@ class _PosterSheetState extends State<_PosterSheet> {
       if (kIsWeb) {
         final copied = await copyImageToClipboard(bytes);
         if (mounted) {
-          AppToast.show(
-            context,
-            copied ? '已复制到剪贴板，可以粘贴到聊天里' : '纪念图已生成，请用分享保存',
-          );
+          AppToast.show(context, copied ? '已复制到剪贴板，可以粘贴到聊天里' : '纪念图已生成，请用分享保存');
         }
       } else if (platform.isWindows || platform.isMacOS || platform.isLinux) {
         final name = 'Citro-${volume.title}-${volume.startDate ?? ''}.png';
@@ -123,16 +118,13 @@ class _PosterSheetState extends State<_PosterSheet> {
           AppToast.show(context, '已保存到 $path');
         }
       } else {
-        await Share.shareXFiles(
-          [
-            XFile.fromData(
-              bytes,
-              mimeType: 'image/png',
-              name: 'Citro-${volume.title}.png',
-            ),
-          ],
-          text: '${volume.title} · 七天里收进的 ${volume.filled} 天',
-        );
+        await Share.shareXFiles([
+          XFile.fromData(
+            bytes,
+            mimeType: 'image/png',
+            name: 'Citro-${volume.title}.png',
+          ),
+        ], text: '${volume.title} · 七天里收进的 ${volume.filled} 天');
       }
     } catch (_) {
       if (mounted) AppToast.show(context, '保存没有成功，可以再试一次');
@@ -151,16 +143,13 @@ class _PosterSheetState extends State<_PosterSheet> {
       return;
     }
     try {
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            bytes,
-            mimeType: 'image/png',
-            name: 'Citro-${volume.title}.png',
-          ),
-        ],
-        text: '${volume.title} · 七天里收进的 ${volume.filled} 天',
-      );
+      await Share.shareXFiles([
+        XFile.fromData(
+          bytes,
+          mimeType: 'image/png',
+          name: 'Citro-${volume.title}.png',
+        ),
+      ], text: '${volume.title} · 七天里收进的 ${volume.filled} 天');
     } catch (_) {
       final copied = await copyImageToClipboard(bytes);
       if (mounted) {
@@ -226,19 +215,15 @@ class _PosterSheetState extends State<_PosterSheet> {
                       ],
                     ),
                   ),
-                  Pressable(
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: SizedBox(
-                      width: AppSpacing.touch,
-                      height: AppSpacing.touch,
-                      child: Center(
-                        child: AppIcon(
-                          strokeSvg(AppIcons.close, width: 2),
-                          size: 20,
-                          color: c.ink2,
-                        ),
-                      ),
+                  CitroGlassIconButton(
+                    icon: AppIcon(
+                      strokeSvg(AppIcons.close, width: 2),
+                      size: 20,
+                      color: c.ink2,
                     ),
+                    label: '关闭',
+                    onTap: () => Navigator.of(context).maybePop(),
+                    size: AppSpacing.touch,
                   ),
                 ],
               ),
@@ -310,10 +295,7 @@ class _PosterSheetState extends State<_PosterSheet> {
               else
                 Text(
                   '回签里还没有留下文字，纪念图只收签与行动。',
-                  style: context.body(
-                    size: CitroType.small,
-                    color: c.inkSoft,
-                  ),
+                  style: context.body(size: CitroType.small, color: c.inkSoft),
                 ),
               const SizedBox(height: 12),
               CitroButton(
@@ -462,10 +444,7 @@ class CheckinPoster extends StatelessWidget {
             style: _text(8, color: _mint, weight: FontWeight.w700),
           )
         else
-          Text(
-            '来过了',
-            style: _text(8, color: const Color(0xFFA99586)),
-          ),
+          Text('来过了', style: _text(8, color: const Color(0xFFA99586))),
       ],
     );
   }
@@ -486,10 +465,7 @@ class CheckinPoster extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            Text(
-              '还空着',
-              style: _text(8, color: const Color(0xFFB7A595)),
-            ),
+            Text('还空着', style: _text(8, color: const Color(0xFFB7A595))),
           ],
         ),
       ),
@@ -568,10 +544,7 @@ class CheckinPoster extends StatelessWidget {
                   style: _text(19, weight: FontWeight.w700, height: 1.2),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  volume.rangeLabel,
-                  style: _num(10),
-                ),
+                Text(volume.rangeLabel, style: _num(10)),
                 const SizedBox(height: 9),
                 Container(height: 1, color: _line),
                 const SizedBox(height: 7),

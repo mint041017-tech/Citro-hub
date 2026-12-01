@@ -7,8 +7,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/paper.dart';
-import 'game_ui.dart'
-    show GameActionButton, GameIdentityScope, GameScorePill;
+import 'game_ui.dart' show GameActionButton, GameIdentityScope, GameScorePill;
 
 /// WebView 小游戏（极限刹车 / 咕噜果冻铺）的平台无关壳层。
 ///
@@ -174,22 +173,14 @@ class GameWebArcPainter extends CustomPainter {
     // 刻度点（速度表意象）
     for (var i = 0; i < 12; i++) {
       final a = i * 0.5236 - 1.5708;
-      final p1 = center + Offset(
-        math.cos(a) * (r - 9),
-        math.sin(a) * (r - 9),
-      );
-      final p2 = center + Offset(
-        math.cos(a) * (r - 5),
-        math.sin(a) * (r - 5),
-      );
+      final p1 = center + Offset(math.cos(a) * (r - 9), math.sin(a) * (r - 9));
+      final p2 = center + Offset(math.cos(a) * (r - 5), math.sin(a) * (r - 5));
       canvas.drawLine(
         p1,
         p2,
         Paint()
           ..strokeWidth = 1.4
-          ..color = tick.withValues(
-            alpha: .35 + .65 * (((i / 12) + t) % 1),
-          ),
+          ..color = tick.withValues(alpha: .35 + .65 * (((i / 12) + t) % 1)),
       );
     }
   }
@@ -265,8 +256,7 @@ class _GameWebArcBootState extends State<GameWebArcBoot>
                   ),
                   child: Center(
                     child: Opacity(
-                      opacity:
-                          0.75 + 0.25 * (1 - (_c.value - 0.5).abs() * 2),
+                      opacity: 0.75 + 0.25 * (1 - (_c.value - 0.5).abs() * 2),
                       child: Icon(
                         widget.icon,
                         size: 36,
@@ -408,11 +398,12 @@ class BrakeBoardMetrics {
   static Size boardSize(double maxWidth) {
     final w = math.min(maxWidth, BrakeBoardMetrics.maxWidth);
     // 阈值附近用 smoothstep 插值比例，高度随宽度连续变化（559 与 560 同高）。
-    final t = ((w - BrakeBoardMetrics.compactMaxWidth) /
-            BrakeBoardMetrics.ratioBlend)
-        .clamp(0.0, 1.0)
-        .toDouble();
-    final ratio = BrakeBoardMetrics.compactRatio +
+    final t =
+        ((w - BrakeBoardMetrics.compactMaxWidth) / BrakeBoardMetrics.ratioBlend)
+            .clamp(0.0, 1.0)
+            .toDouble();
+    final ratio =
+        BrakeBoardMetrics.compactRatio +
         (BrakeBoardMetrics.wideRatio - BrakeBoardMetrics.compactRatio) *
             (t * t * (3 - 2 * t));
     final h = (w * ratio).clamp(240.0, BrakeBoardMetrics.maxHeight).toDouble();
@@ -427,9 +418,7 @@ class BrakeBoardMetrics {
 /// 刹车成绩上报：解析 v0 / stopTime / score，失败/空分流后落库。
 ///
 /// 返回结构同时兼容原生 JS handler 与 iframe postMessage 的回包。
-Future<Map<String, Object?>> submitBrakeScore(
-  Map<String, Object?> body,
-) async {
+Future<Map<String, Object?>> submitBrakeScore(Map<String, Object?> body) async {
   final v0 = (body['v0'] as num?)?.toDouble() ?? 0;
   final stop = (body['stopTime'] as num?)?.toDouble() ?? 0;
   final reported = (body['score'] as num?)?.toInt() ?? 0;
@@ -457,8 +446,7 @@ List<Map<String, Object?>> brakeBoardEntries(dynamic raw, int limit) {
       if (e is! Map) continue;
       out.add({
         'nickname': '${e['name'] ?? e['nickname'] ?? '游客'}',
-        'score':
-            ((e['score'] ?? e['best'] ?? e['value'] ?? 0) as num).toInt(),
+        'score': ((e['score'] ?? e['best'] ?? e['value'] ?? 0) as num).toInt(),
         'v0': e['v0'] ?? 0,
         'stopTime': e['stopTime'] ?? 0,
       });
@@ -534,9 +522,7 @@ mixin LiquidWebShellState<T extends StatefulWidget> on State<T> {
         final rank = res['rank'];
         AppToast.show(
           context,
-          rank is num && rank > 0
-              ? '已计入排行榜 · 第 $rank 名'
-              : '成绩已记录',
+          rank is num && rank > 0 ? '已计入排行榜 · 第 $rank 名' : '成绩已记录',
         );
       }
       return {'ok': res['ok'] != false, 'rank': res['rank'] ?? 0};
@@ -547,10 +533,10 @@ mixin LiquidWebShellState<T extends StatefulWidget> on State<T> {
 
   /// 标准三枚 HUD pill（分数 / 最高分 / 接下来）。
   List<Widget> liquidPills() => liquidPillsFor(
-        score: '$_score',
-        best: '${math.max(_best, _score)}',
-        next: _next.isEmpty ? '—' : _next.join('·'),
-      );
+    score: '$_score',
+    best: '${math.max(_best, _score)}',
+    next: _next.isEmpty ? '—' : _next.join('·'),
+  );
 
   /// 任意已格式化的展示值 → 同一组标准 pill（原生玩法页也复用这一组壳层）。
   static List<Widget> liquidPillsFor({

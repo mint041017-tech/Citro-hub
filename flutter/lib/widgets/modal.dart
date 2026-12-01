@@ -1,10 +1,14 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality;
 
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
@@ -108,25 +112,37 @@ class _CitroDialogRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: CitroMotion.easeOut,
-      reverseCurve: CitroMotion.exit,
-    );
+    final curved = animation.drive(CurveTween(curve: CitroMotion.easeOut));
     if (reduce) return FadeTransition(opacity: curved, child: child);
     // 弹窗是居中的独立物件：保持 transform-origin 居中，只做轻微放大 + 上浮。
-    return FadeTransition(
-      opacity: curved,
-      child: ScaleTransition(
-        scale: Tween<double>(begin: .965, end: 1).animate(curved),
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, .022),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
+    // 不再对整块玻璃做 FadeTransition：首帧 opacity 从 0 起会把玻璃变成
+    // 全透明，视觉上就是打开天气/心情时白闪一下。
+    final content = ScaleTransition(
+      scale: Tween<double>(begin: .965, end: 1).animate(curved),
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, .022),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
       ),
+    );
+    // 磨砂层不参与 Fade/Scale：全屏 24σ 模糊若被 Opacity 包住，每帧都要
+    // 离屏合成一次，弹层打开 280ms 内最贵的就是它。单独放进 RepaintBoundary
+    // 后背景静止不动，光栅结果可以直接复用，视觉完全一致。
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+        content,
+      ],
     );
   }
 }
@@ -303,8 +319,6 @@ class PaperDialog extends StatefulWidget {
   final VoidCallback? onClose;
   final bool scrollable;
   final bool alignTop;
-  final double? blurSigma;
-  final Color? tint;
 
   const PaperDialog({
     super.key,
@@ -315,8 +329,6 @@ class PaperDialog extends StatefulWidget {
     this.onClose,
     this.scrollable = true,
     this.alignTop = false,
-    this.blurSigma = 40,
-    this.tint,
   });
 
   @override
@@ -343,16 +355,13 @@ class _PaperDialogState extends State<PaperDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    // 原生弹层：iOS 上是系统材质的玻璃，其他端退化成半透明纸面 + 发丝边，
-    // 但圆角、描边宽度、内高光四端一致。
+    // 弹层直接使用上游 iOS 27 regular 玻璃预设。
     final card = CitroGlass(
       width: double.infinity,
       padding: widget.padding,
       borderRadius: BorderRadius.circular(CitroColors.radii.modal),
-      tint: widget.tint ?? c.glassTintStrong,
-      sigma: widget.blurSigma,
-      highlight: true,
-      shadow: CitroColors.shadows.lg(c),
+      material: CitroGlassMaterial.regular,
+      blurSigma: 8,
       child: widget.child,
     );
     final content = Stack(
@@ -363,32 +372,21 @@ class _PaperDialogState extends State<PaperDialog> {
           Positioned(
             top: AppSpacing.x1,
             right: AppSpacing.x1,
-            child: Pressable(
-              onTap: widget.onClose ?? () => Navigator.of(context).maybePop(),
-              // 视觉 32pt，命中区补到 iOS 标准的 44pt。
-              child: SizedBox(
-                width: AppSpacing.touch,
-                height: AppSpacing.touch,
-                child: Center(
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: c.ink.withAlpha(10),
-                      border: Border.all(
-                        color: c.glassBorder,
-                        width: CitroNative.hairline(context),
-                      ),
-                    ),
-                    child: Center(
-                      child: AppIcon(
-                        strokeSvg(AppIcons.close, width: 2),
-                        color: c.inkSoft,
-                        size: 16,
-                      ),
-                    ),
+            child: SizedBox(
+              width: AppSpacing.touch,
+              height: AppSpacing.touch,
+              child: Center(
+                child: CitroGlassIconButton(
+                  icon: AppIcon(
+                    strokeSvg(AppIcons.close, width: 2),
+                    color: c.inkSoft,
+                    size: 16,
                   ),
+                  label: '关闭',
+                  onTap:
+                      widget.onClose ?? () => Navigator.of(context).maybePop(),
+                  size: 32,
+                  quality: GlassQuality.standard,
                 ),
               ),
             ),
@@ -501,7 +499,7 @@ class CitroField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(CitroColors.radii.field),
-              borderSide: BorderSide(color: c.accent, width: 1),
+              borderSide: BorderSide(color: c.accent, width: 1.6),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(CitroColors.radii.field),
@@ -541,48 +539,52 @@ class AccentButton extends StatelessWidget {
     final fill = danger ? c.danger : c.accent2;
     final fg = outlined
         ? (danger ? c.danger : c.accentInk)
-        : (danger ? const Color(0xFFFFFFFF) : c.onAccent);
-    return Pressable(
-      onTap: (loading || onTap == null)
-          ? null
-          : () {
-              // 主操作给一次轻触感，四端一致；Web 没有震动硬件。
-              if (!kIsWeb) HapticFeedback.lightImpact();
-              onTap?.call();
-            },
-      child: Container(
-        width: width ?? double.infinity,
-        // 任何传入高度都不得低于 44pt 的 iOS 可点击标准。
-        height: math.max(height, AppSpacing.touch),
-        decoration: BoxDecoration(
-          color: outlined
-              ? Colors.transparent
-              : (onTap == null ? fill.withAlpha(120) : fill),
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          border: outlined
-              ? Border.all(color: danger ? c.danger : c.line2)
-              : null,
-          boxShadow: outlined || onTap == null
-              ? null
-              : (danger
-                    ? CitroColors.shadows.sm(c)
-                    : CitroColors.shadows.glow(c)),
-        ),
-        child: Center(
-          child: loading
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                )
-              : Text(
-                  text,
-                  style: context.ui(
-                    size: 15,
-                    weight: FontWeight.w700,
-                    color: fg,
+        : (danger ? (c.dark ? c.bg : const Color(0xFFFFFFFF)) : c.onAccent);
+    return Semantics(
+      button: onTap != null,
+      label: text,
+      child: Pressable(
+        onTap: (loading || onTap == null)
+            ? null
+            : () {
+                // 主操作给一次轻触感，四端一致；Web 没有震动硬件。
+                if (!kIsWeb) HapticFeedback.lightImpact();
+                onTap?.call();
+              },
+        child: Container(
+          width: width ?? double.infinity,
+          // 任何传入高度都不得低于 44pt 的 iOS 可点击标准。
+          height: math.max(height, AppSpacing.touch),
+          decoration: BoxDecoration(
+            color: outlined
+                ? Colors.transparent
+                : (onTap == null ? fill.withAlpha(120) : fill),
+            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+            border: outlined
+                ? Border.all(color: danger ? c.danger : c.line2)
+                : null,
+            boxShadow: outlined || onTap == null
+                ? null
+                : (danger
+                      ? CitroColors.shadows.sm(c)
+                      : CitroColors.shadows.glow(c)),
+          ),
+          child: Center(
+            child: loading
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  )
+                : Text(
+                    text,
+                    style: context.ui(
+                      size: 15,
+                      weight: FontWeight.w700,
+                      color: fg,
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

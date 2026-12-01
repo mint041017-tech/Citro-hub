@@ -30,7 +30,8 @@ bool wordEnterGuardPasses(TextEditingController input) {
 /// 反向链表滚到最新一条（偏移 0）；列表短于视口时 maxScrollExtent 为 0，
 /// offset 天然停在 0。
 void scrollWordChainLatest(ScrollController scroll) {
-  Future.delayed(const Duration(milliseconds: 80), () {
+  // 等这一帧把新气泡布局完再滚；不用 Timer，页面销毁后不会留下待触发任务。
+  WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!scroll.hasClients) return;
     if (scroll.position.pixels <= 0) return;
     scroll.animateTo(
@@ -123,10 +124,10 @@ class WordSeg {
 
 /// 规则行里的强调文字样式。
 TextStyle _wordEmStyle(GameIdentity id) => TextStyle(
-      color: id.primaryInk,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0,
-    );
+  color: id.primaryInk,
+  fontWeight: FontWeight.w700,
+  letterSpacing: 0,
+);
 
 /// 规则列表：序号印章字 + 一行富文本，条目文案由各局传入。
 class WordRulesList extends StatelessWidget {
@@ -153,7 +154,10 @@ class WordRulesList extends StatelessWidget {
               style: context.body(size: CitroType.body, color: c.ink2),
               children: [
                 for (final seg in texts[i])
-                  TextSpan(text: seg.text, style: seg.em ? _wordEmStyle(id) : null),
+                  TextSpan(
+                    text: seg.text,
+                    style: seg.em ? _wordEmStyle(id) : null,
+                  ),
               ],
             ),
           ),
@@ -320,11 +324,14 @@ class WordChainRow extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: bar,
-                            borderRadius:
-                                BorderRadius.circular(CitroColors.radii.chip),
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
+                            ),
                           ),
                           child: Text(
                             tagText,
@@ -344,7 +351,9 @@ class WordChainRow extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.body(
-                                  size: CitroType.small, color: c.inkSoft),
+                                size: CitroType.small,
+                                color: c.inkSoft,
+                              ),
                             ),
                           ),
                       ],
@@ -405,8 +414,10 @@ class WordInputRow extends StatelessWidget {
                   isDense: true,
                   counterText: '',
                   hintText: hintText,
-                  hintStyle:
-                      context.body(size: CitroType.body, color: c.inkSoft),
+                  hintStyle: context.body(
+                    size: CitroType.body,
+                    color: c.inkSoft,
+                  ),
                   filled: true,
                   fillColor: id.soft.withAlpha(90),
                   contentPadding: const EdgeInsets.symmetric(
@@ -415,23 +426,27 @@ class WordInputRow extends StatelessWidget {
                   ),
                   // 去掉身份红描边：输入区只用中性描边，聚焦时换主题青瓷。
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(CitroColors.radii.field),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.field,
+                    ),
                     borderSide: BorderSide(color: c.line2),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(CitroColors.radii.field),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.field,
+                    ),
                     borderSide: BorderSide(color: c.line2),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(CitroColors.radii.field),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.field,
+                    ),
                     borderSide: BorderSide(color: c.accent, width: 1.5),
                   ),
                   disabledBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(CitroColors.radii.field),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.field,
+                    ),
                     borderSide: BorderSide(color: c.line2),
                   ),
                 ),
@@ -440,10 +455,7 @@ class WordInputRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           // 发送按钮：键盘弹出时也能直接点，不必依赖键盘右下角的回车。
-          WordSendButton(
-            enabled: enabled,
-            onTap: () => onEnter?.call(),
-          ),
+          WordSendButton(enabled: enabled, onTap: () => onEnter?.call()),
         ],
       ),
     );
@@ -504,8 +516,10 @@ class WordStatBlock extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label,
-            style: context.body(size: CitroType.small, color: c.inkSoft)),
+        Text(
+          label,
+          style: context.body(size: CitroType.small, color: c.inkSoft),
+        ),
         const SizedBox(height: 3),
         Text(
           value,
@@ -522,7 +536,11 @@ class WordStatBlock extends StatelessWidget {
 
 /// 结算统计项（文案 / 数值 / 是否主色强调由各局传入）。
 class WordStat {
-  const WordStat({required this.label, required this.value, this.accent = false});
+  const WordStat({
+    required this.label,
+    required this.value,
+    this.accent = false,
+  });
 
   final String label;
   final String value;
@@ -560,7 +578,10 @@ class WordResultPanel extends StatelessWidget {
             Text(
               endTitle,
               textAlign: TextAlign.center,
-              style: context.heading(size: CitroType.heading, color: titleColor),
+              style: context.heading(
+                size: CitroType.heading,
+                color: titleColor,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -577,7 +598,10 @@ class WordResultPanel extends StatelessWidget {
               children: [
                 for (final s in stats)
                   WordStatBlock(
-                      label: s.label, value: s.value, accent: s.accent),
+                    label: s.label,
+                    value: s.value,
+                    accent: s.accent,
+                  ),
               ],
             ),
             const SizedBox(height: 20),
@@ -670,17 +694,13 @@ class WordBoardShell extends StatelessWidget {
     final c = colors;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w =
-            constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
+        final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
         // 键盘弹出时压缩棋盘：棋盘是固定高（滚动区无界），不压的话
         // 输入行会被顶到首屏之外。
         final kb = MediaQuery.viewInsetsOf(context).bottom;
         final h = constraints.maxHeight.isFinite
             ? constraints.maxHeight
-            : math.max(
-                220.0,
-                math.min(600.0, math.max(420.0, w * 1.5)) - kb,
-              );
+            : math.max(220.0, math.min(600.0, math.max(420.0, w * 1.5)) - kb);
         final id = GameIdentityScope.of(context);
         return SizedBox(
           width: w,

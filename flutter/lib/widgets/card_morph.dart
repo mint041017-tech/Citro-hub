@@ -49,7 +49,16 @@ class CitroCardMorph {
     Future<ui.Image?>? snapshot,
   }) async {
     final reduce = CitroMotion.reduced(context);
-    final image = reduce ? null : await snapshot;
+    final image = reduce || snapshot == null
+        ? null
+        : await snapshot.timeout(
+            const Duration(milliseconds: 24),
+            onTimeout: () => null,
+          );
+    if (!context.mounted) {
+      image?.dispose();
+      return null;
+    }
     final result = await Navigator.of(context, rootNavigator: true).push<T>(
       PageRouteBuilder<T>(
         settings: settings,
@@ -126,7 +135,7 @@ class CitroCardMorph {
   }
 }
 
-class _CardMorphTransition extends StatelessWidget {
+class _CardMorphTransition extends StatefulWidget {
   const _CardMorphTransition({
     required this.source,
     required this.animation,
@@ -140,63 +149,79 @@ class _CardMorphTransition extends StatelessWidget {
   final Rect? target;
 
   @override
+  State<_CardMorphTransition> createState() => _CardMorphTransitionState();
+}
+
+class _CardMorphTransitionState extends State<_CardMorphTransition> {
+  late final CurvedAnimation _curved = CurvedAnimation(
+    parent: widget.animation,
+    curve: CitroMotion.easeInOut,
+    reverseCurve: CitroMotion.exit,
+  );
+  late final CurvedAnimation _contentOpacity = CurvedAnimation(
+    parent: widget.animation,
+    curve: const Interval(.32, 1, curve: CitroMotion.easeOut),
+    reverseCurve: CitroMotion.exit,
+  );
+  late final CurvedAnimation _contentScaleCurve = CurvedAnimation(
+    parent: widget.animation,
+    curve: const Interval(.32, 1, curve: CitroMotion.easeOut),
+    reverseCurve: CitroMotion.exit,
+  );
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _contentOpacity.dispose();
+    _contentScaleCurve.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
     final media = MediaQuery.sizeOf(context);
-    final end = target ?? (Offset.zero & media);
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: CitroMotion.easeInOut,
-      reverseCurve: CitroMotion.exit,
-    );
-    final rect = RectTween(begin: source, end: end);
+    final end = widget.target ?? (Offset.zero & media);
+    final rect = RectTween(begin: widget.source, end: end);
     final radius = Tween<double>(
       begin: CitroColors.radii.card,
-      end: target == null ? 0 : CitroColors.radii.modal,
+      end: widget.target == null ? 0 : CitroColors.radii.modal,
     );
     // 内容在纸面长到 55% 后才淡入，避免布局在飞行中被压缩变形。
-    final contentOpacity = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(.32, 1, curve: CitroMotion.easeOut),
-      reverseCurve: CitroMotion.exit,
-    );
-    final contentScale = Tween<double>(begin: .988, end: 1).animate(
-      CurvedAnimation(
-        parent: animation,
-        curve: const Interval(.32, 1, curve: CitroMotion.easeOut),
-        reverseCurve: CitroMotion.exit,
-      ),
-    );
+    final contentScale = Tween<double>(
+      begin: .988,
+      end: 1,
+    ).animate(_contentScaleCurve);
     return Stack(
       children: [
         Positioned.fill(
           child: FadeTransition(
-            opacity: contentOpacity,
-            child: ScaleTransition(scale: contentScale, child: child),
+            opacity: _contentOpacity,
+            child: ScaleTransition(scale: contentScale, child: widget.child),
           ),
         ),
         AnimatedBuilder(
-          animation: curved,
+          animation: _curved,
           builder: (context, _) {
-            final r = rect.evaluate(curved) ?? end;
+            final r = rect.evaluate(_curved) ?? end;
             return Positioned.fromRect(
               rect: r,
               child: IgnorePointer(
                 child: Opacity(
                   // 纸面在最后 22% 里淡出，把页面交还出来。
-                  opacity: (1 - ((curved.value - .78) / .22).clamp(0, 1)),
+                  opacity: (1 - ((_curved.value - .78) / .22).clamp(0, 1)),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: c.surface,
                       borderRadius: BorderRadius.circular(
-                        radius.evaluate(curved),
+                        radius.evaluate(_curved),
                       ),
                       boxShadow: [
                         BoxShadow(
                           color: c.dark
                               ? const Color(0x66000000)
                               : const Color(0x2E000000),
-                          blurRadius: 24 * curved.value,
+                          blurRadius: 24 * _curved.value,
                           offset: const Offset(0, 10),
                         ),
                       ],
@@ -212,7 +237,7 @@ class _CardMorphTransition extends StatelessWidget {
   }
 }
 
-class _SoftPageTransition extends StatelessWidget {
+class _SoftPageTransition extends StatefulWidget {
   final Rect source;
   final Animation<double> animation;
   final ui.Image? snapshot;
@@ -226,45 +251,63 @@ class _SoftPageTransition extends StatelessWidget {
   });
 
   @override
+  State<_SoftPageTransition> createState() => _SoftPageTransitionState();
+}
+
+class _SoftPageTransitionState extends State<_SoftPageTransition> {
+  late final CurvedAnimation _curved = CurvedAnimation(
+    parent: widget.animation,
+    curve: CitroMotion.emphasized,
+    reverseCurve: CitroMotion.exit,
+  );
+  late final CurvedAnimation _pageFade = CurvedAnimation(
+    parent: widget.animation,
+    curve: const Interval(.12, 1, curve: CitroMotion.easeOut),
+    reverseCurve: const Interval(0, .6, curve: Curves.easeIn),
+  );
+  late final CurvedAnimation _backgroundFade = CurvedAnimation(
+    parent: widget.animation,
+    curve: const Interval(0, .5, curve: CitroMotion.easeOut),
+    reverseCurve: const Interval(0, .55, curve: Curves.easeIn),
+  );
+  late final CurvedAnimation _snapshotFade = CurvedAnimation(
+    parent: widget.animation,
+    curve: const Interval(0, .34, curve: CitroMotion.easeOut),
+    reverseCurve: const Interval(.45, 1, curve: CitroMotion.easeOut),
+  );
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _pageFade.dispose();
+    _backgroundFade.dispose();
+    _snapshotFade.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: CitroMotion.emphasized,
-      reverseCurve: CitroMotion.exit,
-    );
-    final pageFade = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(.12, 1, curve: CitroMotion.easeOut),
-      reverseCurve: const Interval(0, .6, curve: Curves.easeIn),
-    );
+    final source = widget.source;
+    final snapshot = widget.snapshot;
+    final child = widget.child;
     final pageSlide = Tween<Offset>(
       begin: const Offset(0, .045),
       end: Offset.zero,
-    ).animate(curved);
-    final pageScale = Tween<double>(begin: .984, end: 1).animate(curved);
-    final backgroundFade = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(0, .5, curve: CitroMotion.easeOut),
-      reverseCurve: const Interval(0, .55, curve: Curves.easeIn),
-    );
-    final snapshotFade = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(0, .34, curve: CitroMotion.easeOut),
-      reverseCurve: const Interval(.45, 1, curve: CitroMotion.easeOut),
-    );
+    ).animate(_curved);
+    final pageScale = Tween<double>(begin: .984, end: 1).animate(_curved);
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
           child: FadeTransition(
-            opacity: backgroundFade,
+            opacity: _backgroundFade,
             child: ColoredBox(color: c.surface),
           ),
         ),
         Positioned.fill(
           child: FadeTransition(
-            opacity: pageFade,
+            opacity: _pageFade,
             child: SlideTransition(
               position: pageSlide,
               child: ScaleTransition(scale: pageScale, child: child),
@@ -273,14 +316,14 @@ class _SoftPageTransition extends StatelessWidget {
         ),
         if (snapshot != null)
           AnimatedBuilder(
-            animation: snapshotFade,
+            animation: _snapshotFade,
             builder: (context, _) {
-              final lift = 6 * snapshotFade.value;
+              final lift = 6 * _snapshotFade.value;
               return Positioned.fromRect(
                 rect: source.inflate(lift),
                 child: IgnorePointer(
                   child: Opacity(
-                    opacity: (1 - snapshotFade.value).clamp(0.0, 1.0),
+                    opacity: (1 - _snapshotFade.value).clamp(0.0, 1.0),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(

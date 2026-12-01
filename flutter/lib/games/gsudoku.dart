@@ -25,6 +25,7 @@ import 'sudoku/sudoku_mode_select.dart';
 import 'sudoku/sudoku_resume.dart';
 import 'sudoku/sudoku_scoring.dart';
 import 'game_theme.dart';
+import '../theme/glass.dart';
 
 /// 统一数独入口。
 ///
@@ -2216,9 +2217,7 @@ class _ColumnPeek extends StatelessWidget {
                 fontFamily: AppFonts.mono,
                 fontSize: CitroType.meta,
                 fontWeight: FontWeight.w700,
-                color: bad
-                    ? c.stamp
-                    : (on ? c.accentText : c.accentInk),
+                color: bad ? c.stamp : (on ? c.accentText : c.accentInk),
                 height: 1,
               ),
             ),
@@ -2401,7 +2400,9 @@ class _SudokuPad extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: c.surface2,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.small,
+                    ),
                     border: Border.all(color: c.line2, width: 1),
                   ),
                 ),
@@ -2578,13 +2579,9 @@ class _BoardOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final card = Container(
-      decoration: BoxDecoration(
-        color: c.surface.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        border: Border.all(color: c.line),
-        boxShadow: CitroColors.shadows.lg(c),
-      ),
+    final card = CitroGlassPanel(
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
+      material: CitroGlassMaterial.regular,
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,

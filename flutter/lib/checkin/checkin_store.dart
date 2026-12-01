@@ -605,8 +605,11 @@ class CheckinStore extends ChangeNotifier {
 
   Future<void> syncFromServer() async {
     if (isGuest) return;
+    final account = _accountKey;
     try {
       final res = await CheckinSync.bootstrap(days: 42);
+      // 网络返回时可能已经换号/退出：不能把旧账号的云端数据合进新账号。
+      if (account != _accountKey) return;
       if (res.isEmpty) {
         if (_pendingDates.isNotEmpty) {
           syncFailed = true;
@@ -625,7 +628,7 @@ class CheckinStore extends ChangeNotifier {
           if (remote != null) _mergeRemote(remote);
         }
       }
-      _pendingDates = CheckinSync.load(_accountKey).map((e) => e.date).toSet();
+      _pendingDates = CheckinSync.load(account).map((e) => e.date).toSet();
       syncFailed = false;
       syncNote = null;
       await _persist();
@@ -650,12 +653,15 @@ class CheckinStore extends ChangeNotifier {
     syncing = true;
     syncFailed = false;
     notifyListeners();
+    final account = _accountKey;
     late CheckinSyncRun run;
     try {
       run = await CheckinSync.flush(
-        account: _accountKey,
+        account: account,
         entryOf: (date) => _days[date],
-        onRemote: _mergeRemote,
+        onRemote: (remote) {
+          if (account == _accountKey) _mergeRemote(remote);
+        },
         onConflict: (latest) {
           conflictDate = latest.date;
           final local = _days[latest.date];
@@ -667,6 +673,12 @@ class CheckinStore extends ChangeNotifier {
       );
     } catch (_) {
       run = const CheckinSyncRun(message: '已存本机，联网后再同步', remaining: 1);
+    }
+    // 请求返回时账号已切换：本次结果作废，不能写进新账号。
+    if (account != _accountKey) {
+      _busySync = false;
+      syncing = false;
+      return;
     }
     _pendingDates = CheckinSync.load(_accountKey).map((e) => e.date).toSet();
     await _persist();

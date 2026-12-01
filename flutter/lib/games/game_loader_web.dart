@@ -169,7 +169,9 @@ class _GameLoadError extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   decoration: BoxDecoration(
                     color: c.accent,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.button),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.button,
+                    ),
                   ),
                   child: Center(
                     child: Text(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart' as renderer;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'app_keys.dart';
@@ -41,6 +42,34 @@ import 'widgets/tablet_shell.dart';
 /// 查询参数就没了。release / profile 构建里 kDebugMode 恒为 false。
 bool _debugPreview = false;
 
+/// 预热液态玻璃着色器。放到 runApp 之后跑，避免磁盘读取/编译挡住首帧。
+Future<void> _warmGlass() async {
+  try {
+    await LiquidGlassWidgets.initialize().timeout(const Duration(seconds: 3));
+  } catch (_) {}
+  try {
+    await renderer.LiquidGlass.precache().timeout(const Duration(seconds: 3));
+  } catch (_) {}
+  unawaited(_warmTingyuCover());
+}
+
+/// 听隅首帧的大头之一是把 2K 雨景封面解码/缩放成卡片宽度。放到启动稳定后
+/// 预解码，首次打开听隅不再现解一张大图；2s 延迟避开启动高峰。
+Future<void> _warmTingyuCover() async {
+  await Future<void>.delayed(const Duration(seconds: 2));
+  final context = citroNavigatorKey.currentContext;
+  if (context == null || !context.mounted) return;
+  try {
+    await precacheImage(
+      const ResizeImage(
+        AssetImage('assets/tingyu/rain-nook.webp'),
+        width: 1200,
+      ),
+      context,
+    ).timeout(const Duration(seconds: 5));
+  } catch (_) {}
+}
+
 Future<void> main() async {
   _debugPreview =
       kDebugMode && kIsWeb && Uri.base.queryParameters['preview'] == '1';
@@ -54,11 +83,7 @@ Future<void> main() async {
   // 叠加在同一个计数器上，退出游戏后不会把全局请求释放掉。
   RefreshRate.acquire();
   await CitroDesktopShell.init();
-  // 预热液态玻璃的着色器：只在启动时做一次异步磁盘读取，
-  // 免得首帧才编译导致玻璃表面闪白。失败也不阻塞启动。
-  try {
-    await LiquidGlassWidgets.initialize().timeout(const Duration(seconds: 3));
-  } catch (_) {}
+
   // 图片缓存是这类图文 App 最容易吃满内存的地方：限制总量，低内存时整块清掉。
   // 桌面端内存更宽裕，放宽缓存避免大图反复解码，帧时间更稳定。
   final desktopCache = !kIsWeb && platform.isDesktop;
@@ -85,6 +110,9 @@ Future<void> main() async {
       child: const CitroApp(),
     ),
   );
+  // 玻璃着色器预热不再挡首帧：splash 至少停留 1s，这段时间足够异步完成；
+  // 失败也不影响启动，只是第一块玻璃可能多编译一帧。
+  unawaited(_warmGlass());
   // 系统分享 / iOS 快捷指令可能冷启动 App：首帧后注册原生通道并消费待处理截图。
   LedgerIntake.instance.attach();
   // 方向同步不再阻塞首帧；RootShell 布局时也会按实际窗口再同步一次。
@@ -420,6 +448,7 @@ class _SplashGateState extends State<SplashGate> {
   String? _error;
   Future<void>? _enterFuture;
   bool _wasLoggedIn = false;
+  Completer<void>? _sessionSignal;
 
   @override
   void initState() {
@@ -457,15 +486,15 @@ class _SplashGateState extends State<SplashGate> {
     });
     // 会话恢复（有本地 token / Web 的 httpOnly Cookie）与最长启动展示
     // 并行等：不让登录页闪一帧，也不把启动时间无意义地拉长。
-    final needSessionWait = _booted &&
+    final needSessionWait =
+        _booted &&
         ((Prefs.getString(PrefKeys.token) ?? '').isNotEmpty || kIsWeb);
     final waitSession = needSessionWait
-        ? _waitForSession(const Duration(milliseconds: 1000))
+        ? _waitForSession(const Duration(milliseconds: 500))
         : Future<void>.value();
-    // Windows 与 iPad 一样先完整展示启动插画，避免秒开时只闪一帧；
-    // 安卓原生冷启动窗口没有插画，同样补足展示时间，否则一闪而过。
+    // 启动插画只做短暂遮罩：450ms 足够盖住首帧底色，又不把冷启拖长。
     final minSplash = !kIsWeb && (platform.isWindows || platform.isAndroid)
-        ? const Duration(milliseconds: 1000)
+        ? const Duration(milliseconds: 450)
         : Duration.zero;
     final splashRemaining = minSplash - DateTime.now().difference(startedAt);
     try {
@@ -483,14 +512,16 @@ class _SplashGateState extends State<SplashGate> {
 
   /// 会话恢复是异步的：有 token 但还没拿到用户时，短暂等一下，
   /// 免得登录页闪一帧。超时也没关系，恢复完成后会走 late-restore 分支。
-  Future<void> _waitForSession(Duration limit) async {
-    final deadline = DateTime.now().add(limit);
-    while (AppState.instance.user == null && DateTime.now().isBefore(deadline)) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    }
+  Future<void> _waitForSession(Duration limit) {
+    if (AppState.instance.user != null) return Future<void>.value();
+    final signal = Completer<void>();
+    _sessionSignal = signal;
+    return signal.future.timeout(limit, onTimeout: () {});
   }
 
   void _onAuthChanged() {
+    final signal = _sessionSignal;
+    if (signal != null && !signal.isCompleted) signal.complete();
     if (!mounted) return;
     final loggedIn = AppState.instance.loggedIn;
     if (!_ready) {
@@ -541,10 +572,8 @@ class _SplashGateState extends State<SplashGate> {
   /// 进入主界面前一定等背景就绪；超时也放行，不能把人卡在外面。
   Future<void> _doEnterMain() async {
     try {
-      await CitroAmbientBackground.prepare(context: context).timeout(
-        const Duration(seconds: 5),
-        onTimeout: () {},
-      );
+      await CitroAmbientBackground.prepare(context: context)
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
     } catch (_) {}
     // 背景预载最长要 5 秒，期间可能已经登出：不能再把壳拉起来。
     if (!mounted || !AppState.instance.loggedIn) return;
@@ -589,14 +618,12 @@ class _SplashGateState extends State<SplashGate> {
       child = const _EnteringHome(key: ValueKey('entering'));
     }
     return AnimatedSwitcher(
-      duration: kIsWeb ? CitroMotion.popover : const Duration(milliseconds: 520),
+      duration: kIsWeb ? CitroMotion.popover : CitroMotion.boot,
       switchInCurve: CitroMotion.easeOut,
       switchOutCurve: CitroMotion.exit,
       // 两个 child 都铺满全屏，避免过渡期间 Stack 按内容收缩。
-      layoutBuilder: (current, previous) => Stack(
-        fit: StackFit.expand,
-        children: [...previous, ?current],
-      ),
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
       transitionBuilder: _switchTransition,
       child: child,
     );
@@ -639,7 +666,8 @@ class _SplashGateState extends State<SplashGate> {
       animation: animation,
       child: visual,
       builder: (context, visual) => IgnorePointer(
-        ignoring: animation.status == AnimationStatus.reverse ||
+        ignoring:
+            animation.status == AnimationStatus.reverse ||
             animation.status == AnimationStatus.dismissed,
         child: visual!,
       ),
@@ -726,6 +754,17 @@ class _SplashScreenState extends State<SplashScreen>
     vsync: this,
     duration: const Duration(milliseconds: 1200),
   );
+
+  /// 品牌字入场曲线只建一次；build 里每次新建 CurvedAnimation 会一直
+  /// 往 _enter 上挂监听，呼吸动画每帧重建时监听器只增不减。
+  late final Animation<double> _enterFade = CurvedAnimation(
+    parent: _enter,
+    curve: CitroMotion.easeOut,
+  );
+  late final Animation<Offset> _enterSlide = Tween<Offset>(
+    begin: const Offset(0, .12),
+    end: Offset.zero,
+  ).animate(_enterFade);
   bool _started = false;
 
   @override
@@ -744,6 +783,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    (_enterFade as CurvedAnimation).dispose();
     _enter.dispose();
     _breath.dispose();
     _dots.dispose();
@@ -765,7 +805,12 @@ class _SplashScreenState extends State<SplashScreen>
                 gradient: RadialGradient(
                   center: const Alignment(0, -.35),
                   radius: 1.25,
-                  colors: [c.tintYellow.withValues(alpha: c.tintYellow.a * (160) / 255), c.bg],
+                  colors: [
+                    c.tintYellow.withValues(
+                      alpha: c.tintYellow.a * (160) / 255,
+                    ),
+                    c.bg,
+                  ],
                   stops: const [0, .78],
                 ),
               ),
@@ -792,7 +837,9 @@ class _SplashScreenState extends State<SplashScreen>
                       animation: Listenable.merge([_enter, _breath]),
                       builder: (context, _) {
                         final t = CitroMotion.easeOut.transform(_enter.value);
-                        final breath = Curves.easeInOut.transform(_breath.value);
+                        final breath = Curves.easeInOut.transform(
+                          _breath.value,
+                        );
                         return Opacity(
                           opacity: t,
                           child: Transform.translate(
@@ -852,20 +899,9 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     const SizedBox(height: 28),
                     FadeTransition(
-                      opacity: CurvedAnimation(
-                        parent: _enter,
-                        curve: CitroMotion.easeOut,
-                      ),
+                      opacity: _enterFade,
                       child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0, .12),
-                          end: Offset.zero,
-                        ).animate(
-                          CurvedAnimation(
-                            parent: _enter,
-                            curve: CitroMotion.easeOut,
-                          ),
-                        ),
+                        position: _enterSlide,
                         child: Column(
                           children: [
                             Row(
@@ -911,7 +947,9 @@ class _SplashScreenState extends State<SplashScreen>
                                 borderRadius: BorderRadius.circular(
                                   CitroColors.radii.chip,
                                 ),
-                                border: Border.all(color: c.accent.withAlpha(60)),
+                                border: Border.all(
+                                  color: c.accent.withAlpha(60),
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -1038,16 +1076,11 @@ class _EnteringHome extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            CitroGlassPanel(
               width: 64,
               height: 64,
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: c.line),
-                boxShadow: CitroColors.shadows.float(c),
-              ),
+              borderRadius: BorderRadius.circular(20),
               child: Image.asset('assets/images/logo.webp', cacheWidth: 140),
             ),
             const SizedBox(height: 20),

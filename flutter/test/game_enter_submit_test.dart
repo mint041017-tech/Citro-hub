@@ -186,8 +186,8 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(find.text('这句已经说过了'), findsOneWidget);
-    // 让 120s 倒计时自己走完（_end 会取消定时器），再摘掉页面
-    await tester.pump(const Duration(seconds: 130));
+    // 直接摘掉页面：倒计时在 dispose 里取消，不需要真的跑完 120s。
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

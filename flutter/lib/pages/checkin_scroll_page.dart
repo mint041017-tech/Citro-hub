@@ -55,26 +55,26 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
       barrierDismissible: true,
       builder: (ctx) {
         final c = ctx.c;
-        return AlertDialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CitroColors.radii.modal),
-          ),
-          title: Text('这台设备上还有游客打卡', style: ctx.heading(size: 18)),
-          content: Text(
-            '要带进当前账号吗？带入后只在本机显示过去几天，跨设备同步从今天开始。',
-            style: ctx.body(size: CitroType.body, color: c.ink2, height: 1.6),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('先不带入'),
+        return CitroGlassPanel(
+          borderRadius: BorderRadius.circular(CitroColors.radii.modal),
+          child: AlertDialog(
+            backgroundColor: Colors.transparent,
+            title: Text('这台设备上还有游客打卡', style: ctx.heading(size: 18)),
+            content: Text(
+              '要带进当前账号吗？带入后只在本机显示过去几天，跨设备同步从今天开始。',
+              style: ctx.body(size: CitroType.body, color: c.ink2, height: 1.6),
             ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('带入'),
-            ),
-          ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('先不带入'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('带入'),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -139,6 +139,8 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
       child: Stack(
         children: [
           CitroBackground(
+            // 打卡页始终使用实色背景，不套玻璃。
+            color: c.bg,
             child: SafeArea(
               bottom: false,
               child: ListenableBuilder(
@@ -214,35 +216,26 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Pressable(
-          onTap: () {
-            final nav = Navigator.of(context);
-            if (nav.canPop()) {
-              nav.pop();
-            } else {
-              nav.pushReplacementNamed('/');
-            }
-          },
-          child: SizedBox(
-            width: AppSpacing.touch,
-            height: AppSpacing.touch,
-            child: Center(
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: c.line),
-                ),
-                child: Center(
-                  child: AppIcon(
-                    strokeSvg(AppIcons.arrowLeft, width: 2),
-                    size: 18,
-                    color: c.ink,
-                  ),
-                ),
+        SizedBox(
+          width: AppSpacing.touch,
+          height: AppSpacing.touch,
+          child: Center(
+            child: CitroGlassIconButton(
+              icon: AppIcon(
+                strokeSvg(AppIcons.arrowLeft, width: 2),
+                size: 18,
+                color: c.ink,
               ),
+              label: '返回',
+              onTap: () {
+                final nav = Navigator.of(context);
+                if (nav.canPop()) {
+                  nav.pop();
+                } else {
+                  nav.pushReplacementNamed('/');
+                }
+              },
+              size: 36,
             ),
           ),
         ),
@@ -293,14 +286,10 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
     final c = context.c;
     final volumes = _store.volumes;
     final total = volumes.isEmpty ? 1 : volumes.length;
-    return Container(
+    return _CheckinSurface(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        border: Border.all(color: c.line),
-        boxShadow: CitroColors.shadows.sm(c),
-      ),
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
+      shadow: CitroColors.shadows.sm(c),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -348,6 +337,7 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
                   padding: EdgeInsets.only(right: i == 6 ? 0 : 5),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
                     height: 6,
                     decoration: BoxDecoration(
                       color: entry == null
@@ -504,14 +494,11 @@ class _DayCellState extends State<_DayCell> {
       cursor: SystemMouseCursors.click,
       child: Pressable(
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        child: _CheckinSurface(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: _hover ? c.surface2 : c.surface,
-            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-            border: Border.all(color: c.line),
-          ),
+          solidColor: _hover ? c.surface2 : c.sheet,
+          borderRadius: BorderRadius.circular(CitroColors.radii.inner),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -700,6 +687,60 @@ class _DayFace extends StatelessWidget {
   }
 }
 
+/// 打卡页表面：始终实色，不套玻璃。
+class _CheckinSurface extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final BorderRadius borderRadius;
+  final Color? solidColor;
+  final List<BoxShadow>? shadow;
+  final Duration duration;
+
+  const _CheckinSurface({
+    required this.child,
+    required this.padding,
+    required this.borderRadius,
+    this.solidColor,
+    this.shadow,
+    this.duration = Duration.zero,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return AnimatedContainer(
+      duration: duration,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: solidColor ?? c.sheet,
+        borderRadius: borderRadius,
+        border: Border.all(color: c.line),
+        boxShadow: shadow,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// 打卡页底部完成面板：始终实色，不套玻璃。
+class _CheckinSheetSurface extends StatelessWidget {
+  final Widget child;
+
+  const _CheckinSheetSurface({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final radius = BorderRadius.vertical(
+      top: Radius.circular(CitroColors.radii.modal),
+    );
+    return Container(
+      decoration: BoxDecoration(color: c.sheet, borderRadius: radius),
+      child: child,
+    );
+  }
+}
+
 class _MiniTag extends StatelessWidget {
   final String text;
 
@@ -882,13 +923,7 @@ Future<void> showCheckinVolumeDone(
     barrierColor: context.c.scrim,
     builder: (ctx) {
       final c = ctx.c;
-      return Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(CitroColors.radii.modal),
-          ),
-        ),
+      return _CheckinSheetSurface(
         child: SafeArea(
           top: false,
           child: Padding(

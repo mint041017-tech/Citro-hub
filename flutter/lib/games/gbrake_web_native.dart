@@ -349,11 +349,7 @@ class _GameBrakeWebPageState extends State<GameBrakeWebPage>
                           child: IgnorePointer(
                             child: GameWebArcBoot(
                               stage: _stage,
-                              labels: const [
-                                '正在准备赛道资源',
-                                '正在初始化三维场景',
-                                '准备就绪',
-                              ],
+                              labels: const ['正在准备赛道资源', '正在初始化三维场景', '准备就绪'],
                               subtitle: '极限刹车 · 原版赛道',
                             ),
                           ),
@@ -365,9 +361,7 @@ class _GameBrakeWebPageState extends State<GameBrakeWebPage>
                             message: bootError!,
                             retryLabel: '重新加载',
                             onRetry: _retry,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 32,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
                             titleGap: 8,
                             buttonGap: 16,
                           ),

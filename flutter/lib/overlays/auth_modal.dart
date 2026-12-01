@@ -96,10 +96,7 @@ class _AuthDialogState extends State<_AuthDialog> {
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(
-            color: c.accent,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
         Text(

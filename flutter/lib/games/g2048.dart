@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +11,8 @@ import 'game_identity.dart';
 import 'game_random.dart';
 import 'game_ui.dart';
 import 'game_common.dart' show showGameLeaderboard;
+import '../theme/glass.dart';
+import '../widgets/paper.dart';
 
 /// 2048 —— 1:1 复刻原版 Web：index.html 1745 行区 + styles/citro-games.css 第 7 节
 /// 移动端实测（390×844）：棋盘 335.39×335.39、cell 74.09、gap 7、pad 8、tile 圆角 10。
@@ -247,8 +250,12 @@ class _Game2048PageState extends State<Game2048Page> {
         onSwipe: (dx, dy) => _move(dx, dy),
         onUndo: _undo,
         onNew: _newGame,
-        onRank: () =>
-            showGameLeaderboard(context, game: '2048', title: '2048', aiSplit: true),
+        onRank: () => showGameLeaderboard(
+          context,
+          game: '2048',
+          title: '2048',
+          aiSplit: true,
+        ),
       ),
     );
   }
@@ -319,7 +326,9 @@ class Game2048View extends StatelessWidget {
       // 不再读整屏宽度（那样横屏必然裁切）。
       board: LayoutBuilder(
         builder: (context, constraints) {
-          final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
+          final w = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 360.0;
           final bs = math.min(w * .94, 500.0);
           return GestureDetector(
             onPanEnd: onSwipe == null
@@ -438,12 +447,9 @@ class _Board24 extends StatelessWidget {
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 260),
             opacity: overlayTitle == null ? 0 : 1,
-            child: Container(
-              decoration: BoxDecoration(
-                color: c.surface.withValues(alpha: 0.96),
-                border: Border.all(color: c.line),
-                borderRadius: BorderRadius.circular(CitroColors.radii.card),
-              ),
+            child: CitroGlassPanel(
+              borderRadius: BorderRadius.circular(CitroColors.radii.card),
+              material: CitroGlassMaterial.regular,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -591,8 +597,20 @@ class _Tile24 extends StatelessWidget {
       16 => (bg(.50), id.deep, null, false, false),
       32 => (id.primary, id.deep, null, false, true),
       64 => (id.primary, id.deep, null, false, true),
-      128 => (Color.lerp(id.primary, id.deep, .35)!, id.onPrimary, null, false, true),
-      256 => (Color.lerp(id.primary, id.deep, .35)!, id.onPrimary, null, false, true),
+      128 => (
+        Color.lerp(id.primary, id.deep, .35)!,
+        id.onPrimary,
+        null,
+        false,
+        true,
+      ),
+      256 => (
+        Color.lerp(id.primary, id.deep, .35)!,
+        id.onPrimary,
+        null,
+        false,
+        true,
+      ),
       512 => (id.deep, GameIdentity.paper, null, false, true),
       _ => (id.deep, GameIdentity.paper, null, false, true),
     };

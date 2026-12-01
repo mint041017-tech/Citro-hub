@@ -91,9 +91,7 @@ class _MbtiPageState extends State<MbtiPage> {
 
   Future<void> _submit() async {
     final duration = DateTime.now().difference(startTime!).inSeconds;
-    final timingsMs = [
-      for (final q in quizQs) itemTimingsMs[q.id] ?? 0,
-    ];
+    final timingsMs = [for (final q in quizQs) itemTimingsMs[q.id] ?? 0];
     final result = MbtiScoring.score(
       bank: bank!,
       mode: mode,
@@ -194,9 +192,15 @@ class _MbtiPageState extends State<MbtiPage> {
         Positioned(
           top: 8,
           left: 8,
-          child: IconButton(
-            icon: Icon(Icons.close_rounded, color: c.ink),
-            onPressed: onClose ?? () => Navigator.of(context).pop(),
+          child: CitroGlassIconButton(
+            icon: AppIcon(
+              strokeSvg(AppIcons.close, width: 2.2),
+              size: 18,
+              color: c.ink,
+            ),
+            label: '关闭',
+            onTap: onClose ?? () => Navigator.of(context).pop(),
+            size: 40,
           ),
         ),
       ],
@@ -435,20 +439,23 @@ class _MbtiPageState extends State<MbtiPage> {
     final c = context.c;
     final quit = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('退出测试？', style: context.heading(color: c.ink)),
-        content: Text('本次作答不会保存。', style: context.body(color: c.ink2)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('继续作答', style: context.body(color: c.accentInk)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('退出', style: context.body(color: c.danger)),
-          ),
-        ],
+      builder: (ctx) => CitroGlassPanel(
+        borderRadius: BorderRadius.circular(CitroColors.radii.modal),
+        child: AlertDialog(
+          backgroundColor: Colors.transparent,
+          title: Text('退出测试？', style: context.heading(color: c.ink)),
+          content: Text('本次作答不会保存。', style: context.body(color: c.ink2)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('继续作答', style: context.body(color: c.accentInk)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text('退出', style: context.body(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
     if (quit == true && mounted) Navigator.of(context).pop();
@@ -646,13 +653,9 @@ class _MbtiPageState extends State<MbtiPage> {
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
-      child: Container(
+      child: CitroGlassPanel(
         height: 48,
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: c.line2),
-        ),
+        borderRadius: BorderRadius.circular(999),
         child: Center(
           child: Text(
             label,
@@ -796,13 +799,13 @@ class _MbtiPageState extends State<MbtiPage> {
 
   Widget _auditCard(CitroColors c, MbtiResult result) {
     final audit = result.audit;
-    final status = audit?.validityStatus ??
-        (result.quality.hasWarning ? '需留意' : '可靠');
+    final status =
+        audit?.validityStatus ?? (result.quality.hasWarning ? '需留意' : '可靠');
     final warn = audit?.validityWarn ?? result.quality.hasWarning;
     final pairCount = bank == null
         ? 4
         : bank!.questionsFor(result.mode).where((q) => q.pair != null).length ~/
-            2;
+              2;
     return CitroCard(
       padding: const EdgeInsets.all(AppSpacing.x3),
       child: Column(
@@ -811,7 +814,9 @@ class _MbtiPageState extends State<MbtiPage> {
           Row(
             children: [
               Icon(
-                warn ? Icons.verified_user_outlined : Icons.verified_user_rounded,
+                warn
+                    ? Icons.verified_user_outlined
+                    : Icons.verified_user_rounded,
                 size: 18,
                 color: warn ? c.danger : c.accentInk,
               ),
@@ -1180,6 +1185,7 @@ class _MbtiPageState extends State<MbtiPage> {
       );
       final fileName = 'Citro-MBTI-$effectiveCode.png';
       final file = XFile.fromData(bytes, mimeType: 'image/png', name: fileName);
+      if (!target.mounted) return;
       final shareBox = target.findRenderObject();
       final shareOrigin = shareBox is RenderBox && shareBox.hasSize
           ? shareBox.localToGlobal(Offset.zero) & shareBox.size

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality;
 
 import '../theme/app_theme.dart';
 import '../theme/native.dart';
@@ -117,14 +119,9 @@ class _TodoSegTabsState<T> extends State<TodoSegTabs<T>> {
   Widget build(BuildContext context) {
     final c = context.c;
     final reduce = CitroMotion.reduced(context);
-    // iOS 分段控件：灰色轨道 + 白色浮起滑块（深色下为 systemGray3）。
-    final knob = c.dark ? const Color(0xFF636366) : const Color(0xFFFFFFFF);
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(9),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(999)),
       child: Row(
         children: [
           for (var i = 0; i < widget.items.length; i++)
@@ -141,41 +138,50 @@ class _TodoSegTabsState<T> extends State<TodoSegTabs<T>> {
                   child: GestureDetector(
                     onTap: () => widget.onChanged(widget.items[i].$1),
                     behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: reduce ? Duration.zero : CitroMotion.hover,
-                      curve: CitroMotion.easeColor,
+                    child: SizedBox(
                       height: widget.dense ? 30 : 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: widget.items[i].$1 == widget.value
-                            ? knob
-                            : (_hover == i
-                                  ? c.surface2
-                                  : Colors.transparent),
-                        borderRadius: BorderRadius.circular(7),
-                        boxShadow: widget.items[i].$1 == widget.value
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x1F000000),
-                                  blurRadius: 8,
-                                  offset: Offset(0, 3),
+                      child: widget.items[i].$1 == widget.value
+                          ? CitroGlassPanel(
+                              quality: GlassQuality.standard,
+                              borderRadius: BorderRadius.circular(999),
+                              child: Center(
+                                child: Text(
+                                  widget.items[i].$2,
+                                  style: context.ui(
+                                    size: widget.dense
+                                        ? CitroType.label
+                                        : CitroType.body,
+                                    weight: CitroType.strong,
+                                    color: c.ink,
+                                    height: 1,
+                                  ),
                                 ),
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        widget.items[i].$2,
-                        style: context.ui(
-                          size: widget.dense ? CitroType.label : CitroType.body,
-                          weight: widget.items[i].$1 == widget.value
-                              ? CitroType.strong
-                              : CitroType.regular,
-                          color: widget.items[i].$1 == widget.value
-                              ? c.ink
-                              : c.ink2,
-                          height: 1,
-                        ),
-                      ),
+                              ),
+                            )
+                          : AnimatedContainer(
+                              duration: reduce
+                                  ? Duration.zero
+                                  : CitroMotion.hover,
+                              curve: CitroMotion.easeColor,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _hover == i
+                                    ? c.surface2.withValues(alpha: .35)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                widget.items[i].$2,
+                                style: context.ui(
+                                  size: widget.dense
+                                      ? CitroType.label
+                                      : CitroType.body,
+                                  weight: CitroType.regular,
+                                  color: c.ink2,
+                                  height: 1,
+                                ),
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -212,13 +218,9 @@ class _WheelShell extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     final c = context.c;
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(CitroColors.radii.modal),
-        ),
-        border: Border(top: BorderSide(color: c.line)),
+    return CitroGlassPanel(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(CitroColors.radii.modal),
       ),
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: SizedBox(
@@ -409,7 +411,9 @@ class _TodoCalendarState extends State<_TodoCalendar> {
                       decoration: BoxDecoration(
                         // 选中日：accent → accent2 渐变圆 + 光晕；今天：淡描边。
                         color: selected ? c.accent : Colors.transparent,
-                        boxShadow: selected ? CitroColors.shadows.glow(c) : null,
+                        boxShadow: selected
+                            ? CitroColors.shadows.glow(c)
+                            : null,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: selected
@@ -644,30 +648,15 @@ class TodoCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Semantics(
-      button: true,
-      label: '关闭',
-      child: Pressable(
-        onTap: onTap,
-        scale: .9,
-        borderRadius: BorderRadius.circular(size / 2),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: c.bg2.withAlpha(c.dark ? 150 : 110),
-            shape: BoxShape.circle,
-            border: Border.all(color: c.line),
-          ),
-          child: Center(
-            child: AppIcon(
-              strokeSvg(AppIcons.close, width: 2),
-              size: size * .45,
-              color: c.inkSoft,
-            ),
-          ),
-        ),
+    return CitroGlassIconButton(
+      icon: AppIcon(
+        strokeSvg(AppIcons.close, width: 2),
+        size: size * .45,
+        color: c.inkSoft,
       ),
+      label: '关闭',
+      onTap: onTap,
+      size: size,
     );
   }
 }
@@ -960,4 +949,3 @@ class MiniBars extends StatelessWidget {
     );
   }
 }
-

@@ -11,6 +11,8 @@ import '../theme/tokens.dart';
 import 'game_common.dart';
 import 'game_random.dart';
 import 'game_ui.dart';
+import '../theme/glass.dart';
+import '../widgets/paper.dart';
 
 class GameSlidePage extends StatefulWidget {
   const GameSlidePage({super.key});
@@ -281,7 +283,9 @@ class GameSlideView extends StatelessWidget {
       // 按内容区宽度自适应：横屏扣掉左右侧栏、平板扣掉 rail 之后自动跟上。
       board: LayoutBuilder(
         builder: (context, constraints) {
-          final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
+          final w = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 360.0;
           final boardW = math.min(w * .94, 500.0);
           return SizedBox(
             width: boardW,
@@ -381,13 +385,10 @@ class GameSlideView extends StatelessWidget {
   Widget _overlay(BuildContext context) {
     final c = context.c;
     final id = GameIdentityScope.of(context);
-    return Container(
+    return CitroGlassPanel(
       margin: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: c.surface.withValues(alpha: 0.96),
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      ),
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
+      material: CitroGlassMaterial.regular,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -479,7 +480,9 @@ class _DiffTabs extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? GameIdentityScope.of(context).primary : Colors.transparent,
+            color: on
+                ? GameIdentityScope.of(context).primary
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(CitroColors.radii.button),
             border: Border.all(color: Colors.transparent),
           ),

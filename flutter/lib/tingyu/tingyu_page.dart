@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+    show kIsWeb, defaultTargetPlatform, TargetPlatform, ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality;
 
 import '../overlays/pomodoro_sheet.dart';
 import '../services/chime.dart';
@@ -21,6 +23,7 @@ import '../widgets/modal.dart';
 import '../widgets/paper.dart';
 import 'tingyu_controller.dart';
 import 'tingyu_models.dart';
+import '../theme/glass.dart';
 
 void _closeTingyu(BuildContext context) {
   final nav = Navigator.of(context);
@@ -86,22 +89,15 @@ class _TingyuPageState extends State<TingyuPage> {
                         centerTitle: false,
                         leadingWidth: 56,
                         leading: Center(
-                          child: GestureDetector(
-                            onTap: () => _closeTingyu(context),
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surface,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: theme.dividerColor),
-                              ),
-                              child: Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                size: 15,
-                                color: theme.colorScheme.onSurface,
-                              ),
+                          child: CitroGlassIconButton(
+                            icon: Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 15,
+                              color: theme.colorScheme.onSurface,
                             ),
+                            label: '返回',
+                            onTap: () => _closeTingyu(context),
+                            size: 34,
                           ),
                         ),
                         titleSpacing: 4,
@@ -119,10 +115,10 @@ class _TingyuPageState extends State<TingyuPage> {
                             compact: true,
                             onOpen: () => _homeKey.currentState?.openPage(1),
                           ),
-                          IconButton(
-                            tooltip: '呼吸练习',
-                            onPressed: () =>
-                                _homeKey.currentState?.openBreathe(),
+                          CitroGlassIconButton(
+                            label: '呼吸练习',
+                            onTap: () => _homeKey.currentState?.openBreathe(),
+                            size: 36,
                             icon: const Icon(
                               Icons.self_improvement_outlined,
                               size: 20,
@@ -227,8 +223,8 @@ class TingyuPomoTicker extends StatelessWidget {
               : Tooltip(
                   key: const ValueKey('pomo-ticker'),
                   message: '打开番茄钟',
-                  child: Material(
-                    color: p.soft,
+                  child: CitroGlassPanel(
+                    quality: GlassQuality.standard,
                     borderRadius: BorderRadius.circular(CitroColors.radii.chip),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(
@@ -312,6 +308,7 @@ class _TingyuPomodoroButtonState extends State<TingyuPomodoroButton> {
                 ),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
+                  curve: CitroMotion.easeOut,
                   width: 38,
                   height: 38,
                   alignment: Alignment.center,
@@ -321,7 +318,9 @@ class _TingyuPomodoroButtonState extends State<TingyuPomodoroButton> {
                     border: Border.all(color: ticking ? p.accent : p.border),
                   ),
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
+                    duration: CitroMotion.popover,
+                    switchInCurve: CitroMotion.easeOut,
+                    switchOutCurve: CitroMotion.exit,
                     transitionBuilder: (child, anim) =>
                         FadeTransition(opacity: anim, child: child),
                     child: ticking
@@ -425,6 +424,7 @@ class _TingyuTopClockState extends State<TingyuTopClock> {
       onExit: (_) => setState(() => _hover = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
+        curve: CitroMotion.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: _hover ? p.soft.withValues(alpha: .6) : Colors.transparent,
@@ -493,28 +493,8 @@ class _NookBackdrop extends StatelessWidget {
 
   const _NookBackdrop({required this.child});
 
-  static const scene = 'assets/tingyu/rain-nook.webp';
-
   @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: c.bg),
-        IgnorePointer(
-          child: RepaintBoundary(
-            child: CitroBlendImage(
-              asset: scene,
-              lowRes: true,
-              washMin: c.dark ? .52 : .26,
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => CitroBackground(child: child);
 }
 
 /// 听隅的内部调色板。
@@ -738,6 +718,62 @@ ThemeData buildNookTheme(CitroColors colors) {
   );
 }
 
+/// 首屏之外的玻璃区块：滚到附近前只占位，避免打开听隅时一次性构建
+/// 全部场景卡；一旦展开就保持挂载，回滚时不会消失。
+class _LazyBelowFold extends StatefulWidget {
+  final ValueListenable<double> scroll;
+  final double activateAt;
+  final double reserveHeight;
+  final WidgetBuilder builder;
+
+  const _LazyBelowFold({
+    required this.scroll,
+    required this.activateAt,
+    required this.reserveHeight,
+    required this.builder,
+  });
+
+  @override
+  State<_LazyBelowFold> createState() => _LazyBelowFoldState();
+}
+
+class _LazyBelowFoldState extends State<_LazyBelowFold> {
+  bool _built = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _built = widget.scroll.value >= widget.activateAt;
+    widget.scroll.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LazyBelowFold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scroll != widget.scroll) {
+      oldWidget.scroll.removeListener(_onScroll);
+      widget.scroll.addListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scroll.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_built || widget.scroll.value < widget.activateAt) return;
+    setState(() => _built = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_built) return widget.builder(context);
+    return SizedBox(height: widget.reserveHeight);
+  }
+}
+
 class NookHome extends StatefulWidget {
   final NookController controller;
   final bool landscapeHeader;
@@ -756,6 +792,7 @@ class _NookHomeState extends State<NookHome> {
   String category = '全部';
   String query = '';
   final search = TextEditingController();
+  final ValueNotifier<double> _scrollOffset = ValueNotifier(0);
   static const nav = ['此刻', '专注', '声音', '收藏', '设置'];
   static const navIcons = [
     Icons.grid_view_outlined,
@@ -789,6 +826,7 @@ class _NookHomeState extends State<NookHome> {
   void dispose() {
     // 保留钩子：离开听隅后，待办页的专注仍能自动播放/暂停混音。
     search.dispose();
+    _scrollOffset.dispose();
     super.dispose();
   }
 
@@ -1010,14 +1048,17 @@ class _NookHomeState extends State<NookHome> {
             ),
           ),
           const SizedBox(height: 24),
-          TextField(
-            controller: name,
-            autofocus: true,
-            maxLength: 24,
-            style: const TextStyle(fontSize: CitroType.bodyLg),
-            decoration: InputDecoration(
-              labelText: '混音名称',
-              errorText: validation,
+          glassField(
+            ctx,
+            TextField(
+              controller: name,
+              autofocus: true,
+              maxLength: 24,
+              style: const TextStyle(fontSize: CitroType.bodyLg),
+              decoration: InputDecoration(
+                labelText: '混音名称',
+                errorText: validation,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -1072,10 +1113,18 @@ class _NookHomeState extends State<NookHome> {
           const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
-              icon: const Icon(Icons.bookmark_add_outlined, size: 20),
-              label: Text(update ? '更新组合' : '保存组合'),
-              onPressed: () {
+            child: glassButton(
+              ctx,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.bookmark_add_outlined, size: 20),
+                  const SizedBox(width: 8),
+                  Text(update ? '更新组合' : '保存组合'),
+                ],
+              ),
+              onTap: () {
                 if (name.text.trim().isEmpty) {
                   setLocal(() => validation = '给这份混音起个名字。');
                   return;
@@ -1101,56 +1150,55 @@ class _NookHomeState extends State<NookHome> {
 
   Widget sheet(BuildContext ctx, String title, List<Widget> children) {
     final p = Palette.of(ctx);
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(CitroColors.radii.card),
-        ),
-      ),
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(ctx).height * .92,
       ),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(26, 16, 26, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.border,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: CitroType.heading,
-                        fontWeight: FontWeight.w700,
-                      ),
+      child: CitroGlassPanel(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.card),
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(26, 16, 26, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 32,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(CitroColors.radii.xs),
                     ),
                   ),
-                  IconButton(
-                    tooltip: '关闭面板',
-                    onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              ...children,
-            ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: CitroType.heading,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '关闭面板',
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),
@@ -1217,36 +1265,42 @@ class _NookHomeState extends State<NookHome> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: hourInput,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    style: const TextStyle(fontSize: CitroType.bodyLg),
-                    decoration: const InputDecoration(labelText: '小时'),
-                    onChanged: (v) => setLocal(() {
-                      hours = int.tryParse(v) ?? 0;
-                      validation = null;
-                    }),
+                  child: glassField(
+                    ctx,
+                    TextField(
+                      controller: hourInput,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(2),
+                      ],
+                      style: const TextStyle(fontSize: CitroType.bodyLg),
+                      decoration: const InputDecoration(labelText: '小时'),
+                      onChanged: (v) => setLocal(() {
+                        hours = int.tryParse(v) ?? 0;
+                        validation = null;
+                      }),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextField(
-                    controller: minuteInput,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    style: const TextStyle(fontSize: CitroType.bodyLg),
-                    decoration: const InputDecoration(labelText: '分钟'),
-                    onChanged: (v) => setLocal(() {
-                      minutes = int.tryParse(v) ?? 0;
-                      validation = null;
-                    }),
+                  child: glassField(
+                    ctx,
+                    TextField(
+                      controller: minuteInput,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(2),
+                      ],
+                      style: const TextStyle(fontSize: CitroType.bodyLg),
+                      decoration: const InputDecoration(labelText: '分钟'),
+                      onChanged: (v) => setLocal(() {
+                        minutes = int.tryParse(v) ?? 0;
+                        validation = null;
+                      }),
+                    ),
                   ),
                 ),
               ],
@@ -1318,8 +1372,13 @@ class _NookHomeState extends State<NookHome> {
             const SizedBox(height: 22),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                onPressed: () async {
+              child: glassButton(
+                ctx,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                onTap: () async {
                   final h = int.tryParse(hourInput.text) ?? 0;
                   final m = int.tryParse(minuteInput.text) ?? 0;
                   final value = h * 60 + m;
@@ -1351,12 +1410,14 @@ class _NookHomeState extends State<NookHome> {
                     );
                   }
                 },
-                child: Text(
-                  c.hasTimer
-                      ? '重新计时'
-                      : c.playing
-                      ? '开始计时'
-                      : '播放后开始',
+                child: Center(
+                  child: Text(
+                    c.hasTimer
+                        ? '重新计时'
+                        : c.playing
+                        ? '开始计时'
+                        : '播放后开始',
+                  ),
                 ),
               ),
             ),
@@ -1383,22 +1444,23 @@ class _NookHomeState extends State<NookHome> {
     bool selected,
     VoidCallback onTap, {
     bool enabled = true,
+    Color? selectedColor,
   }) {
     final p = Palette.of(ctx);
-    return OutlinedButton(
-      onPressed: enabled ? onTap : null,
-      // 与分类筛选同一套：灰色胶囊，选中为强调色实心。
-      style: OutlinedButton.styleFrom(
-        backgroundColor: selected ? p.accent : p.c.surface2,
-        side: BorderSide.none,
-        foregroundColor: selected ? p.onAccent : p.text,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: CitroType.body,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+    final selectionColor = selectedColor ?? p.accent;
+    return Semantics(
+      selected: selected,
+      child: glassButton(
+        ctx,
+        onTap: enabled ? onTap : null,
+        tint: selected ? selectionColor.withValues(alpha: .10) : null,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: CitroType.body,
+            color: selected ? selectionColor : p.text,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+          ),
         ),
       ),
     );
@@ -1419,10 +1481,9 @@ class _NookHomeState extends State<NookHome> {
             child: SizedBox(
               width: math.min(600, box.maxWidth),
               height: math.min(680, box.maxHeight),
-              child: Material(
-                color: p.surface,
+              child: CitroGlassPanel(
+                material: CitroGlassMaterial.clear,
                 borderRadius: BorderRadius.circular(CitroColors.radii.page),
-                clipBehavior: Clip.antiAlias,
                 child: MediaQuery.removePadding(
                   context: dialogContext,
                   removeTop: true,
@@ -1440,9 +1501,10 @@ class _NookHomeState extends State<NookHome> {
       transitionBuilder: (context, animation, _, child) => FadeTransition(
         opacity: animation,
         child: ScaleTransition(
-          scale: Tween<double>(begin: .96, end: 1).animate(
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-          ),
+          scale: Tween<double>(
+            begin: .96,
+            end: 1,
+          ).animate(animation.drive(CurveTween(curve: Curves.easeOutCubic))),
           child: child,
         ),
       ),
@@ -1505,13 +1567,12 @@ class _NookHomeState extends State<NookHome> {
                                     end: Offset.zero,
                                   ).animate(animation);
                                   // 旧页与新页各自独立图层，过渡时只合成不重绘整页。
+                                  // 只做位移：整页透明度会强制离屏合成，玻璃页每帧会
+                                  // 多一次全屏 saveLayer，首开/切页都会明显掉帧。
                                   return RepaintBoundary(
-                                    child: FadeTransition(
-                                      opacity: animation,
-                                      child: SlideTransition(
-                                        position: slide,
-                                        child: child,
-                                      ),
+                                    child: SlideTransition(
+                                      position: slide,
+                                      child: child,
                                     ),
                                   );
                                 },
@@ -1524,36 +1585,48 @@ class _NookHomeState extends State<NookHome> {
                                         key: ValueKey('nook-page-$page'),
                                         child: page == 3
                                             ? favoritesTab(context, desktop)
-                                            : SingleChildScrollView(
-                                                key: PageStorageKey(
-                                                  'page-$page',
-                                                ),
-                                                padding: EdgeInsets.fromLTRB(
-                                                  desktop ? 34 : 20,
-                                                  desktop ? 32 : 14,
-                                                  desktop ? 34 : 20,
-                                                  // 手机上浮动玻璃条 + 迷你播放器都要让开。
-                                                  desktop
-                                                      ? 34
-                                                      : (showMini ? 160 : 72),
-                                                ),
-                                                child: ConstrainedBox(
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                        maxWidth: 1050,
+                                            : NotificationListener<
+                                                ScrollNotification
+                                              >(
+                                                onNotification: (n) {
+                                                  _scrollOffset.value =
+                                                      n.metrics.pixels;
+                                                  return false;
+                                                },
+                                                child: SingleChildScrollView(
+                                                  key: PageStorageKey(
+                                                    'page-$page',
+                                                  ),
+                                                  padding: EdgeInsets.fromLTRB(
+                                                    desktop ? 34 : 20,
+                                                    desktop ? 32 : 14,
+                                                    desktop ? 34 : 20,
+                                                    // 手机上浮动玻璃条 + 迷你播放器都要让开。
+                                                    desktop
+                                                        ? 34
+                                                        : (showMini ? 160 : 72),
+                                                  ),
+                                                  child: ConstrainedBox(
+                                                    constraints:
+                                                        const BoxConstraints(
+                                                          maxWidth: 1050,
+                                                        ),
+                                                    child: switch (page) {
+                                                      1 => pomodoroPage(
+                                                        context,
+                                                        wide,
                                                       ),
-                                                  child: switch (page) {
-                                                    1 => pomodoroPage(
-                                                      context,
-                                                      wide,
-                                                    ),
-                                                    2 => libraryPage(context),
-                                                    4 => settingsPage(context),
-                                                    _ => homePage(
-                                                      context,
-                                                      wide,
-                                                    ),
-                                                  },
+                                                      2 => libraryPage(context),
+                                                      4 => settingsPage(
+                                                        context,
+                                                      ),
+                                                      _ => homePage(
+                                                        context,
+                                                        wide,
+                                                        _scrollOffset,
+                                                      ),
+                                                    },
+                                                  ),
                                                 ),
                                               ),
                                       ),
@@ -1619,12 +1692,8 @@ class _NookHomeState extends State<NookHome> {
                   ),
                 ),
                 if (wide)
-                  Container(
+                  CitroGlassPanel(
                     width: 300,
-                    decoration: BoxDecoration(
-                      color: p.surface,
-                      border: Border(left: BorderSide(color: p.border)),
-                    ),
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
                       child: mixContents(context),
@@ -1647,16 +1716,18 @@ class _NookHomeState extends State<NookHome> {
           if (!desktop) brand(context, compact: true),
           const Spacer(),
           TingyuPomoTicker(onOpen: () => openPage(1)),
-          IconButton(
-            tooltip: '呼吸练习',
-            onPressed: breathe,
-            style: IconButton.styleFrom(
-              foregroundColor: p.text,
-              minimumSize: const Size(38, 38),
-              padding: EdgeInsets.zero,
-              shape: const CircleBorder(),
+          Tooltip(
+            message: '呼吸练习',
+            child: CitroGlassIconButton(
+              label: '呼吸练习',
+              onTap: breathe,
+              size: 38,
+              icon: Icon(
+                Icons.self_improvement_outlined,
+                size: 20,
+                color: p.text,
+              ),
             ),
-            icon: const Icon(Icons.self_improvement_outlined, size: 20),
           ),
           const SizedBox(width: 4),
           Padding(
@@ -1730,32 +1801,23 @@ class _NookHomeState extends State<NookHome> {
 
   Widget sidebar(BuildContext context) {
     final p = Palette.of(context);
-    return Container(
+    // 侧栏是浮在场景图上的一层薄磨砂。
+    return CitroGlassSurface(
       width: 194,
-      decoration: BoxDecoration(
-        // 侧栏是浮在场景图上的一层薄磨砂。
-        color: p.c.glassThin,
-      ),
+      material: CitroGlassMaterial.regular,
       padding: const EdgeInsets.fromLTRB(22, 34, 18, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: () => _closeTingyu(context),
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: p.surface,
-                shape: BoxShape.circle,
-                border: Border.all(color: p.border),
-              ),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 15,
-                color: p.text,
-              ),
+          CitroGlassIconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 15,
+              color: p.text,
             ),
+            label: '返回',
+            onTap: () => _closeTingyu(context),
+            size: 34,
           ),
           const SizedBox(height: 20),
           brand(context),
@@ -1772,66 +1834,74 @@ class _NookHomeState extends State<NookHome> {
                 scale: .98,
                 child: Semantics(
                   selected: page == i,
-                  child: Material(
-                    color: page == i ? p.soft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.small,
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.small,
-                      ),
-                      onTap: () => setState(() => page = i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 16,
+                  child: Builder(
+                    builder: (context) {
+                      final item = InkWell(
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.small,
                         ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              navIcons[i],
-                              color: page == i ? p.accent : p.muted,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
-                                nav[i],
-                                style: TextStyle(
-                                  fontSize: CitroType.bodyLg,
-                                  fontWeight: page == i
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                  color: page == i ? p.accent : p.muted,
+                        onTap: () => setState(() => page = i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 16,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                navIcons[i],
+                                color: page == i ? p.accent : p.muted,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  nav[i],
+                                  style: TextStyle(
+                                    fontSize: CitroType.bodyLg,
+                                    fontWeight: page == i
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    color: page == i ? p.accent : p.muted,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (i == 1)
-                              ListenableBuilder(
-                                listenable: PomodoroState.instance,
-                                builder: (context, _) {
-                                  final pomo = PomodoroState.instance;
-                                  if (!pomo.active) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  return Text(
-                                    pomo.timeText,
-                                    style: TextStyle(
-                                      fontSize: CitroType.small,
-                                      fontWeight: FontWeight.w700,
-                                      color: p.accent,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                          ],
+                              if (i == 1)
+                                ListenableBuilder(
+                                  listenable: PomodoroState.instance,
+                                  builder: (context, _) {
+                                    final pomo = PomodoroState.instance;
+                                    if (!pomo.active) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Text(
+                                      pomo.timeText,
+                                      style: TextStyle(
+                                        fontSize: CitroType.small,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.accent,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                      return page == i
+                          ? CitroGlassPanel(
+                              quality: GlassQuality.standard,
+                              borderRadius: BorderRadius.circular(
+                                CitroColors.radii.small,
+                              ),
+
+                              child: item,
+                            )
+                          : item;
+                    },
                   ),
                 ),
               ),
@@ -1850,8 +1920,9 @@ class _NookHomeState extends State<NookHome> {
       button: true,
       excludeSemantics: true,
       label: '呼吸练习，1 分钟',
-      child: Material(
-        color: Colors.transparent,
+      child: CitroGlassPanel(
+        quality: GlassQuality.standard,
+        borderRadius: BorderRadius.circular(CitroColors.radii.small),
         child: InkWell(
           borderRadius: BorderRadius.circular(CitroColors.radii.small),
           hoverColor: p.accent.withValues(alpha: .06),
@@ -1871,15 +1942,13 @@ class _NookHomeState extends State<NookHome> {
                     ),
                   ),
                 ),
-                Container(
+                CitroGlassPanel(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 4,
                   ),
-                  decoration: BoxDecoration(
-                    color: p.soft,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-                  ),
+                  borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+
                   child: Text(
                     '1 分钟',
                     style: TextStyle(
@@ -1920,11 +1989,12 @@ class _NookHomeState extends State<NookHome> {
               : Padding(
                   key: const ValueKey('pomo-side'),
                   padding: const EdgeInsets.only(bottom: 4),
-                  child: Material(
-                    color: p.soft,
+                  child: CitroGlassPanel(
+                    quality: GlassQuality.standard,
                     borderRadius: BorderRadius.circular(
                       CitroColors.radii.inner,
                     ),
+
                     child: InkWell(
                       borderRadius: BorderRadius.circular(
                         CitroColors.radii.inner,
@@ -2171,158 +2241,156 @@ class _NookHomeState extends State<NookHome> {
     final p = Palette.of(context);
     final summary =
         '${state.focusMinutes} 分钟专注 · ${state.shortMinutes} 分钟短休 · 每 ${state.longEvery} 轮长休';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+    return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 580),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '节奏',
-                      style: TextStyle(
-                        fontSize: CitroType.title,
-                        fontWeight: FontWeight.w700,
+      child: CitroCard(
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '节奏',
+                        style: TextStyle(
+                          fontSize: CitroType.title,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        summary,
+                        style: TextStyle(
+                          fontSize: CitroType.caption,
+                          color: p.muted,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: '调节时长与间隔',
+                  onPressed: () => _openDurationSettings(context),
+                  icon: const Icon(Icons.tune_rounded, size: 20),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Divider(height: 28, color: p.border),
+            _pomoSwitch(
+              context,
+              icon: Icons.autorenew_rounded,
+              title: '自动开始下一阶段',
+              subtitle: '专注和休息自动衔接，适合不想被打断的节奏。',
+              value: state.autoStart,
+              onChanged: state.setAutoStart,
+            ),
+            _pomoSwitch(
+              context,
+              icon: Icons.headphones_outlined,
+              title: '专注时播放当前混音',
+              subtitle: c.tracks.isEmpty
+                  ? '当前还没有混音。'
+                  : '${c.tracks.length} 种声音，开始专注时自动播放。',
+              value: state.playWithFocus,
+              onChanged: state.setPlayWithFocus,
+            ),
+            _pomoSwitch(
+              context,
+              icon: Icons.pause_circle_outline_rounded,
+              title: '休息时暂停混音',
+              subtitle: '让耳朵也一起休息。',
+              value: state.pauseOnBreak,
+              onChanged: state.setPauseOnBreak,
+            ),
+            Divider(height: 30, color: p.border),
+            _pomoSwitch(
+              context,
+              icon: Icons.notifications_active_outlined,
+              title: '结束提示音',
+              subtitle: '一声轻轻的提示，不改变正在播放的声音。',
+              value: state.chime,
+              onChanged: state.setChime,
+            ),
+            if (state.chime) ...[
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  selectButton(
+                    context,
+                    '清铃',
+                    !state.chimeKindWood,
+                    () => state.setChimeKind('bell'),
+                  ),
+                  selectButton(
+                    context,
+                    '木鱼',
+                    state.chimeKindWood,
+                    () => state.setChimeKind('wood'),
+                  ),
+                  IconButton(
+                    tooltip: '试听提示音',
+                    onPressed: state.chimePreview,
+                    icon: const Icon(Icons.volume_up_outlined, size: 20),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(Icons.volume_down_outlined, size: 20, color: p.muted),
+                  Expanded(
+                    child: Slider(
+                      value: state.chimeVolume.toDouble(),
+                      max: 100,
+                      divisions: 20,
+                      label: '${state.chimeVolume}%',
+                      onChanged: (v) => state.setChimeVolume(v.round()),
+                      onChangeEnd: (_) => state.chimePreview(),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      summary,
+                  ),
+                  SizedBox(
+                    width: 38,
+                    child: Text(
+                      '${state.chimeVolume}%',
+                      textAlign: TextAlign.end,
                       style: TextStyle(
                         fontSize: CitroType.caption,
                         color: p.muted,
-                        height: 1.5,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: '调节时长与间隔',
-                onPressed: () => _openDurationSettings(context),
-                icon: const Icon(Icons.tune_rounded, size: 20),
+                  ),
+                ],
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Divider(height: 28, color: p.border),
-          _pomoSwitch(
-            context,
-            icon: Icons.autorenew_rounded,
-            title: '自动开始下一阶段',
-            subtitle: '专注和休息自动衔接，适合不想被打断的节奏。',
-            value: state.autoStart,
-            onChanged: state.setAutoStart,
-          ),
-          _pomoSwitch(
-            context,
-            icon: Icons.headphones_outlined,
-            title: '专注时播放当前混音',
-            subtitle: c.tracks.isEmpty
-                ? '当前还没有混音。'
-                : '${c.tracks.length} 种声音，开始专注时自动播放。',
-            value: state.playWithFocus,
-            onChanged: state.setPlayWithFocus,
-          ),
-          _pomoSwitch(
-            context,
-            icon: Icons.pause_circle_outline_rounded,
-            title: '休息时暂停混音',
-            subtitle: '让耳朵也一起休息。',
-            value: state.pauseOnBreak,
-            onChanged: state.setPauseOnBreak,
-          ),
-          Divider(height: 30, color: p.border),
-          _pomoSwitch(
-            context,
-            icon: Icons.notifications_active_outlined,
-            title: '结束提示音',
-            subtitle: '一声轻轻的提示，不改变正在播放的声音。',
-            value: state.chime,
-            onChanged: state.setChime,
-          ),
-          if (state.chime) ...[
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                selectButton(
-                  context,
-                  '清铃',
-                  !state.chimeKindWood,
-                  () => state.setChimeKind('bell'),
-                ),
-                selectButton(
-                  context,
-                  '木鱼',
-                  state.chimeKindWood,
-                  () => state.setChimeKind('wood'),
-                ),
-                IconButton(
-                  tooltip: '试听提示音',
-                  onPressed: state.chimePreview,
-                  icon: const Icon(Icons.volume_up_outlined, size: 20),
-                ),
-              ],
+            _pomoSwitch(
+              context,
+              icon: Icons.notifications_outlined,
+              title: '番茄钟通知',
+              subtitle: _notificationHint(state),
+              value: state.notify,
+              onChanged: state.setNotify,
             ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.volume_down_outlined, size: 20, color: p.muted),
-                Expanded(
-                  child: Slider(
-                    value: state.chimeVolume.toDouble(),
-                    max: 100,
-                    divisions: 20,
-                    label: '${state.chimeVolume}%',
-                    onChanged: (v) => state.setChimeVolume(v.round()),
-                    onChangeEnd: (_) => state.chimePreview(),
-                  ),
+            if (state.notificationPermission == 'denied')
+              Padding(
+                padding: const EdgeInsets.only(left: 34, top: 2),
+                child: Text(
+                  '系统通知被拒绝；可在系统设置中重新允许。',
+                  style: TextStyle(fontSize: CitroType.caption, color: p.muted),
                 ),
-                SizedBox(
-                  width: 38,
-                  child: Text(
-                    '${state.chimeVolume}%',
-                    textAlign: TextAlign.end,
-                    style: TextStyle(
-                      fontSize: CitroType.caption,
-                      color: p.muted,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          _pomoSwitch(
-            context,
-            icon: Icons.notifications_outlined,
-            title: '番茄钟通知',
-            subtitle: _notificationHint(state),
-            value: state.notify,
-            onChanged: state.setNotify,
-          ),
-          if (state.notificationPermission == 'denied')
-            Padding(
-              padding: const EdgeInsets.only(left: 34, top: 2),
-              child: Text(
-                '系统通知被拒绝；可在系统设置中重新允许。',
-                style: TextStyle(fontSize: CitroType.caption, color: p.muted),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -2470,7 +2538,7 @@ class _NookHomeState extends State<NookHome> {
                     alignment: Alignment.bottomCenter,
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOutCubic,
+                      curve: CitroMotion.easeOut,
                       width: 15,
                       height: height,
                       decoration: BoxDecoration(
@@ -2518,56 +2586,64 @@ class _NookHomeState extends State<NookHome> {
             child: SizedBox(
               width: math.min(560, box.maxWidth),
               height: math.min(560, box.maxHeight),
-              child: Material(
-                color: p.surface,
+              child: CitroGlassPanel(
                 borderRadius: BorderRadius.circular(CitroColors.radii.page),
-                clipBehavior: Clip.antiAlias,
-                child: SafeArea(
-                  child: ListenableBuilder(
-                    listenable: PomodoroState.instance,
-                    builder: (context, _) => Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      '时长与间隔',
-                                      style: TextStyle(
-                                        fontSize: CitroType.titleLg,
-                                        fontWeight: FontWeight.w700,
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(decoration: TextDecoration.none),
+                  child: SafeArea(
+                    child: ListenableBuilder(
+                      listenable: PomodoroState.instance,
+                      builder: (context, _) => Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '时长与间隔',
+                                        style: TextStyle(
+                                          fontSize: CitroType.titleLg,
+                                          fontWeight: FontWeight.w700,
+                                          color: p.text,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '只调整专注、休息和长休节奏。',
-                                      style: TextStyle(
-                                        fontSize: CitroType.caption,
-                                        color: p.muted,
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '只调整专注、休息和长休节奏。',
+                                        style: TextStyle(
+                                          fontSize: CitroType.caption,
+                                          color: p.muted,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: '关闭',
-                                onPressed: () => Navigator.of(context).pop(),
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                            ],
+                                IconButton(
+                                  tooltip: '关闭',
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                            child: _pomoDurationSettingsBody(context),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                12,
+                                20,
+                                24,
+                              ),
+                              child: _pomoDurationSettingsBody(context),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -2579,9 +2655,10 @@ class _NookHomeState extends State<NookHome> {
       transitionBuilder: (context, animation, _, child) => FadeTransition(
         opacity: animation,
         child: ScaleTransition(
-          scale: Tween<double>(begin: .96, end: 1).animate(
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-          ),
+          scale: Tween<double>(
+            begin: .96,
+            end: 1,
+          ).animate(animation.drive(CurveTween(curve: Curves.easeOutCubic))),
           child: child,
         ),
       ),
@@ -2637,11 +2714,12 @@ class _NookHomeState extends State<NookHome> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     '长休息间隔',
                     style: TextStyle(
                       fontSize: CitroType.body,
                       fontWeight: FontWeight.w700,
+                      color: p.text,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -2657,11 +2735,9 @@ class _NookHomeState extends State<NookHome> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              decoration: BoxDecoration(
-                color: p.subtle,
-                borderRadius: BorderRadius.circular(CitroColors.radii.small),
-              ),
+            CitroGlassPanel(
+              borderRadius: BorderRadius.circular(CitroColors.radii.small),
+
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -2674,10 +2750,11 @@ class _NookHomeState extends State<NookHome> {
                   ),
                   Text(
                     '${state.longEvery}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: CitroType.body,
                       fontWeight: FontWeight.w700,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: p.text,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   IconButton(
@@ -2704,15 +2781,17 @@ class _NookHomeState extends State<NookHome> {
     int current,
     bool locked,
   ) {
+    final p = Palette.of(context);
     final custom = !presets.contains(current);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: CitroType.body,
             fontWeight: FontWeight.w700,
+            color: p.text,
           ),
         ),
         const SizedBox(height: 10),
@@ -2727,6 +2806,7 @@ class _NookHomeState extends State<NookHome> {
                 current == minutes,
                 () => PomodoroState.instance.setDuration(target, minutes),
                 enabled: !locked,
+                selectedColor: p.text,
               ),
             selectButton(
               context,
@@ -2734,6 +2814,7 @@ class _NookHomeState extends State<NookHome> {
               custom,
               () => _editPomodoroDuration(context, target, current),
               enabled: !locked,
+              selectedColor: p.text,
             ),
           ],
         ),
@@ -2767,15 +2848,18 @@ class _NookHomeState extends State<NookHome> {
       context,
       builder: (ctx) => AlertDialog(
         title: Text('$name 时长'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(suffixText: '分钟'),
-          onSubmitted: (v) {
-            final value = int.tryParse(v.trim());
-            if (value != null) Navigator.of(ctx).pop(value);
-          },
+        content: glassField(
+          ctx,
+          TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(suffixText: '分钟'),
+            onSubmitted: (v) {
+              final value = int.tryParse(v.trim());
+              if (value != null) Navigator.of(ctx).pop(value);
+            },
+          ),
         ),
         actions: [
           TextButton(
@@ -2800,7 +2884,11 @@ class _NookHomeState extends State<NookHome> {
     PomodoroState.instance.setDuration(target, minutes);
   }
 
-  Widget homePage(BuildContext context, bool wide) {
+  Widget homePage(
+    BuildContext context,
+    bool wide,
+    ValueListenable<double> scroll,
+  ) {
     final p = Palette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2808,12 +2896,8 @@ class _NookHomeState extends State<NookHome> {
         pageHeading(context, '为现在，留一点安静。', '给自己，留一小片安静。'),
         // 「正在播放」卡：封面铺满上半张卡，混音名和状态压在封面底部的
         // 暗色渐变上（Apple Music 的排法）；下半张是磨砂底的播放控件。
-        Container(
-          decoration: BoxDecoration(
-            color: p.surface.withValues(alpha: p.dark ? .62 : .56),
-            borderRadius: BorderRadius.circular(CitroColors.radii.card + 4),
-            boxShadow: CitroColors.shadows.lg(p.c),
-          ),
+        CitroGlassPanel(
+          borderRadius: BorderRadius.circular(CitroColors.radii.card + 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2962,13 +3046,9 @@ class _NookHomeState extends State<NookHome> {
             ],
           ),
           const SizedBox(height: 14),
-          Container(
+          CitroCard(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(CitroColors.radii.card),
-            ),
-            child: mixContents(context, embedded: true),
+            child: mixContents(context, embedded: true, scroll: scroll),
           ),
         ],
         const SizedBox(height: 32),
@@ -3000,26 +3080,35 @@ class _NookHomeState extends State<NookHome> {
         LayoutBuilder(
           builder: (ctx, box) {
             final scale = MediaQuery.textScalerOf(ctx).scale(16) / 16;
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: box.maxWidth >= 590 ? 4 : 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                mainAxisExtent: 132.0 + math.max(0.0, scale - 1) * 80,
-              ),
-              itemCount: scenes.length,
-              // 色场：场景卡按主 / 浅 / 暖 / 深轮流上色。
-              itemBuilder: (ctx, i) => CitroFieldScope(
-                tone: const [
-                  FieldTone.primary,
-                  FieldTone.light,
-                  FieldTone.warm,
-                  FieldTone.deep,
-                ][i % 4],
-                child: Builder(
-                  builder: (fieldCtx) => sceneCard(fieldCtx, scenes[i]),
+            final extent = 132.0 + math.max(0.0, scale - 1) * 80;
+            final columns = box.maxWidth >= 590 ? 4 : 2;
+            final rows = (scenes.length + columns - 1) ~/ columns;
+            return _LazyBelowFold(
+              scroll: scroll,
+              activateAt: 420,
+              // 占位高度与真实网格一致，展开时不会让下方内容跳一下。
+              reserveHeight: rows * extent + (rows - 1) * 12,
+              builder: (ctx) => GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: extent,
+                ),
+                itemCount: scenes.length,
+                // 色场：场景卡按主 / 浅 / 暖 / 深轮流上色。
+                itemBuilder: (ctx, i) => CitroFieldScope(
+                  tone: const [
+                    FieldTone.primary,
+                    FieldTone.light,
+                    FieldTone.warm,
+                    FieldTone.deep,
+                  ][i % 4],
+                  child: Builder(
+                    builder: (fieldCtx) => sceneCard(fieldCtx, scenes[i]),
+                  ),
                 ),
               ),
             );
@@ -3051,12 +3140,16 @@ class _NookHomeState extends State<NookHome> {
 
   Widget heroActions(BuildContext context) {
     final timer = timerAction(context);
-    final save = OutlinedButton.icon(
-      onPressed: saveMix,
-      icon: const Icon(Icons.bookmark_border_rounded, size: 20),
-      label: const Text('保存'),
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+    final save = glassButton(
+      context,
+      onTap: saveMix,
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.bookmark_border_rounded, size: 20),
+          SizedBox(width: 8),
+          Text('保存'),
+        ],
       ),
     );
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
@@ -3093,30 +3186,102 @@ class _NookHomeState extends State<NookHome> {
   Widget timerAction(BuildContext context) {
     final p = Palette.of(context);
     final active = c.hasTimer || c.timerStatus == 'expired';
-    return OutlinedButton.icon(
-      onPressed: timerSheet,
-      icon: const Icon(Icons.timer_outlined, size: 20),
-      label: Text(
-        c.hasTimer
-            ? clockText(c.remaining)
-            : c.timerStatus == 'expired'
-            ? '已结束'
-            : '定时',
-        style: TextStyle(
-          fontSize: active ? 17 : 15,
-          fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-          fontFeatures: const [FontFeature.tabularFigures()],
+    return glassButton(
+      context,
+      onTap: timerSheet,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.timer_outlined,
+            size: 20,
+            color: active ? (p.dark ? p.c.accentInk : p.accent) : p.text,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            c.hasTimer
+                ? clockText(c.remaining)
+                : c.timerStatus == 'expired'
+                ? '已结束'
+                : '定时',
+            style: TextStyle(
+              fontSize: active ? 17 : 15,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+              color: active ? (p.dark ? p.c.accentInk : p.accent) : p.text,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget glassButton(
+    BuildContext context, {
+    required Widget child,
+    required VoidCallback? onTap,
+    Color? tint,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 12,
+    ),
+    BorderRadius? borderRadius,
+  }) {
+    borderRadius ??= BorderRadius.circular(CitroColors.radii.chip);
+    return Semantics(
+      button: true,
+      child: Opacity(
+        opacity: onTap == null ? .45 : 1,
+        child: Pressable(
+          onTap: onTap,
+          scale: .96,
+          hoverLift: 0,
+          hoverShadow: false,
+          borderRadius: borderRadius,
+          child: CitroGlassPanel(
+            borderRadius: borderRadius,
+            padding: padding,
+            tint: tint,
+            quality: GlassQuality.standard,
+            child: child,
+          ),
         ),
       ),
-      // 与「保存」同一种灰色胶囊；计时中改成强调色浅底 + 强调色字。
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        backgroundColor: active
-            ? p.accent.withValues(alpha: p.dark ? .22 : .14)
-            : p.c.surface2,
-        foregroundColor: active ? (p.dark ? p.c.accentInk : p.accent) : p.text,
-        side: BorderSide.none,
+    );
+  }
+
+  Widget glassField(BuildContext context, Widget child) {
+    final theme = Theme.of(context);
+    return CitroGlassPanel(
+      borderRadius: BorderRadius.circular(CitroColors.radii.small),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      quality: GlassQuality.standard,
+      child: Theme(
+        data: theme.copyWith(
+          inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+            filled: false,
+            fillColor: Colors.transparent,
+          ),
+        ),
+        child: child,
       ),
+    );
+  }
+
+  Widget glassChip(
+    BuildContext context, {
+    required Widget child,
+    Color? tint,
+    BorderRadius? borderRadius,
+  }) {
+    borderRadius ??= BorderRadius.circular(CitroColors.radii.xs);
+    return CitroGlassPanel(
+      borderRadius: borderRadius,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      quality: GlassQuality.standard,
+      tint: tint,
+      child: child,
     );
   }
 
@@ -3124,28 +3289,11 @@ class _NookHomeState extends State<NookHome> {
     final p = Palette.of(context);
     // 场景卡：磨砂底上叠一层场景自己的色调（浅色）/ 强调色（深色），
     // 亮边勾出卡片轮廓。
-    final tone = p.dark ? p.accent : scene.tint;
     final inField = CitroFieldScope.toneOf(context) != null;
-    return Material(
-      // 色场里是彩色玻璃：色块 80% 压在柔化场景图上。
-      color: inField
-          ? p.surface.withValues(alpha: .74)
-          : Color.alphaBlend(
-              tone.withValues(alpha: p.dark ? .14 : .45),
-              p.surface,
-            ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(
-          inField ? 26 : CitroColors.radii.card,
-        ),
-        side: inField
-            ? BorderSide(
-                color: Colors.white.withValues(alpha: p.dark ? .14 : .50),
-                width: .6,
-              )
-            : BorderSide.none,
+    return CitroGlassPanel(
+      borderRadius: BorderRadius.circular(
+        inField ? 26 : CitroColors.radii.card,
       ),
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => loadScene(scene),
         borderRadius: BorderRadius.circular(
@@ -3159,15 +3307,15 @@ class _NookHomeState extends State<NookHome> {
             children: [
               Row(
                 children: [
-                  Container(
+                  CitroGlassPanel(
                     width: 36,
                     height: 36,
-                    decoration: BoxDecoration(
-                      color: p.accent,
-                      borderRadius: BorderRadius.circular(10),
+                    quality: GlassQuality.standard,
+                    borderRadius: BorderRadius.circular(10),
+
+                    child: Center(
+                      child: Icon(scene.icon, color: p.onAccent, size: 20),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(scene.icon, color: p.onAccent, size: 20),
                   ),
                   const Spacer(),
                   Text(
@@ -3210,12 +3358,8 @@ class _NookHomeState extends State<NookHome> {
 
   Widget smallTag(BuildContext context, String text, {IconData? icon}) {
     final p = Palette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: p.subtle,
-        borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-      ),
+    return glassChip(
+      context,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -3236,56 +3380,75 @@ class _NookHomeState extends State<NookHome> {
     final p = Palette.of(context);
     final active = c.playing;
     final enabled = c.ready && !(c.busy && !active);
+    final compact = size < 52;
+    final width = compact ? 96.0 : 124.0;
     return Tooltip(
       message: active ? '暂停声音' : '播放声音',
       excludeFromSemantics: true,
-      child: Container(
-        width: size,
-        height: size,
-        // 播放钮带一圈强调色光晕，是整张卡的视觉落点。
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: p.accent.withValues(alpha: p.dark ? .38 : .42),
-                    blurRadius: size * .4,
-                    offset: Offset(0, size * .12),
-                    spreadRadius: -size * .06,
-                  ),
-                ]
-              : null,
-        ),
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            padding: EdgeInsets.zero,
-            shape: const CircleBorder(),
-            backgroundColor: p.accent,
-            foregroundColor: p.onAccent,
+      child: Semantics(
+        button: true,
+        label: active ? '暂停声音' : '播放声音',
+        child: Opacity(
+          opacity: enabled ? 1 : .45,
+          child: Pressable(
+            onTap: enabled ? () => act('toggle') : null,
+            scale: .94,
+            hoverLift: 0,
+            hoverShadow: false,
+            borderRadius: BorderRadius.circular(size / 2),
+            child: CitroGlassPanel(
+              width: width,
+              height: size,
+              quality: GlassQuality.standard,
+              borderRadius: BorderRadius.circular(size / 2),
+              tint: p.accent.withValues(alpha: .16),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: c.busy && !active
+                    ? const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            active
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            size: 20,
+                            color: p.accent,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              active ? '暂停' : '播放',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: CitroType.label,
+                                fontWeight: FontWeight.w700,
+                                color: p.accent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
           ),
-          onPressed: enabled ? () => act('toggle') : null,
-          child: c.busy && !active
-              ? Semantics(
-                  label: '正在准备播放',
-                  child: const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              : Semantics(
-                  label: active ? '暂停声音' : '播放声音',
-                  child: Icon(
-                    active ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: size * .52,
-                  ),
-                ),
         ),
       ),
     );
   }
 
-  Widget mixContents(BuildContext context, {bool embedded = false}) {
+  Widget mixContents(
+    BuildContext context, {
+    bool embedded = false,
+    ValueListenable<double>? scroll,
+  }) {
     final p = Palette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3342,13 +3505,38 @@ class _NookHomeState extends State<NookHome> {
               ),
             ),
           ),
-        ...c.tracks.map((t) => trackRow(context, t)),
+        // 前两行在首屏可见；其余行滚到附近再挂载。每行有三块玻璃，
+        // 一次性构建 6 行会让首帧多出 12 块玻璃的 shape/fill 成本。
+        ...c.tracks.take(2).map((t) => trackRow(context, t)),
+        if (c.tracks.length > 2)
+          if (scroll == null)
+            ...c.tracks.skip(2).map((t) => trackRow(context, t))
+          else
+            _LazyBelowFold(
+              scroll: scroll,
+              activateAt: 120,
+              reserveHeight:
+                  (c.tracks.length - 2) *
+                  106 *
+                  MediaQuery.textScalerOf(context).scale(1),
+              builder: (ctx) => Column(
+                children: [for (final t in c.tracks.skip(2)) trackRow(ctx, t)],
+              ),
+            ),
         SizedBox(
           width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: openLibrary,
-            icon: const Icon(Icons.add_rounded, size: 20),
-            label: const Text('添加声音'),
+          child: glassButton(
+            context,
+            onTap: openLibrary,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.add_rounded, size: 20),
+                SizedBox(width: 8),
+                Text('添加声音'),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -3382,53 +3570,56 @@ class _NookHomeState extends State<NookHome> {
         ),
         if (!embedded) ...[
           const SizedBox(height: 16),
-          Material(
-            color: p.soft,
-            borderRadius: BorderRadius.circular(CitroColors.radii.small),
-            child: InkWell(
+          Semantics(
+            button: true,
+            child: CitroGlassPanel(
               borderRadius: BorderRadius.circular(CitroColors.radii.small),
-              onTap: timerSheet,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.timer_outlined, size: 20, color: p.accent),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            c.hasTimer ? clockText(c.remaining) : '定时关闭',
-                            style: TextStyle(
-                              fontSize: CitroType.label,
-                              fontWeight: FontWeight.w700,
-                              color: p.accent,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          if (c.hasTimer)
+
+              child: InkWell(
+                borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                onTap: timerSheet,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.timer_outlined, size: 20, color: p.accent),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              '${endClockText(c.remaining)} 结束',
+                              c.hasTimer ? clockText(c.remaining) : '定时关闭',
                               style: TextStyle(
-                                fontSize: CitroType.caption,
+                                fontSize: CitroType.label,
+                                fontWeight: FontWeight.w700,
                                 color: p.accent,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
-                        ],
+                            if (c.hasTimer)
+                              Text(
+                                '${endClockText(c.remaining)} 结束',
+                                style: TextStyle(
+                                  fontSize: CitroType.caption,
+                                  color: p.accent,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: p.accent,
-                    ),
-                  ],
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: p.accent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -3436,10 +3627,18 @@ class _NookHomeState extends State<NookHome> {
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: saveMix,
-              icon: const Icon(Icons.bookmark_border_rounded, size: 18),
-              label: const Text('保存混音'),
+            child: glassButton(
+              context,
+              onTap: saveMix,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.bookmark_border_rounded, size: 18),
+                  SizedBox(width: 8),
+                  Text('保存混音'),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -3476,14 +3675,12 @@ class _NookHomeState extends State<NookHome> {
         children: [
           Row(
             children: [
-              Container(
+              CitroGlassPanel(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(
-                  color: p.subtle,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.small),
-                ),
-                child: Icon(sound.icon, size: 20, color: tint),
+                quality: GlassQuality.standard,
+                borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                child: Center(child: Icon(sound.icon, size: 20, color: tint)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -3497,29 +3694,30 @@ class _NookHomeState extends State<NookHome> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              TextButton(
-                onPressed: () => trackVolumeSheet(sound, value),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(52, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  foregroundColor: p.muted,
+              glassButton(
+                context,
+                onTap: () => trackVolumeSheet(sound, value),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
                 ),
                 child: Text(
                   '${value.round()}%',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: CitroType.label,
                     fontWeight: FontWeight.w400,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    color: p.muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: '移除${sound.name}',
-                onPressed: () => act('remove', {'id': sound.id}),
-                icon: const Icon(Icons.close_rounded, size: 18),
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  padding: EdgeInsets.zero,
+              Tooltip(
+                message: '移除${sound.name}',
+                child: CitroGlassIconButton(
+                  label: '移除${sound.name}',
+                  onTap: () => act('remove', {'id': sound.id}),
+                  size: 40,
+                  icon: const Icon(Icons.close_rounded, size: 18),
                 ),
               ),
             ],
@@ -3591,28 +3789,33 @@ class _NookHomeState extends State<NookHome> {
             const SizedBox(height: 8),
             Row(
               children: [
-                OutlinedButton(
-                  onPressed: () => unawaited(apply(current - 5)),
+                glassButton(
+                  context,
+                  onTap: () => unawaited(apply(current - 5)),
                   child: const Text('减 5'),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: TextField(
-                    controller: input,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(3),
-                    ],
-                    decoration: const InputDecoration(suffixText: '%'),
-                    onSubmitted: (v) =>
-                        unawaited(apply(int.tryParse(v) ?? current)),
+                  child: glassField(
+                    context,
+                    TextField(
+                      controller: input,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(3),
+                      ],
+                      decoration: const InputDecoration(suffixText: '%'),
+                      onSubmitted: (v) =>
+                          unawaited(apply(int.tryParse(v) ?? current)),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
-                OutlinedButton(
-                  onPressed: () => unawaited(apply(current + 5)),
+                glassButton(
+                  context,
+                  onTap: () => unawaited(apply(current + 5)),
                   child: const Text('加 5'),
                 ),
               ],
@@ -3620,13 +3823,18 @@ class _NookHomeState extends State<NookHome> {
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                onPressed: () {
+              child: glassButton(
+                context,
+                onTap: () {
                   final typed = int.tryParse(input.text);
                   if (typed != null) unawaited(apply(typed));
                   Navigator.pop(ctx);
                 },
-                child: const Text('完成'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: const Center(child: Text('完成')),
               ),
             ),
           ]);
@@ -3638,15 +3846,11 @@ class _NookHomeState extends State<NookHome> {
   Widget miniPlayer(BuildContext context) {
     final p = Palette.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 64),
-        child: Material(
-          color: p.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-            side: BorderSide(color: p.border),
-          ),
+        child: CitroGlassPanel(
+          borderRadius: BorderRadius.circular(32),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
             child: Row(
@@ -3741,25 +3945,28 @@ class _NookHomeState extends State<NookHome> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         pageHeading(context, '声音', '选几种声音，调成自己的环境。'),
-        TextField(
-          controller: search,
-          onTap: () => c.loadFullFont(),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search_rounded, size: 20),
-            hintText: '搜索雨声、森林、风铃…',
-            labelText: '搜索声音',
-            suffixIcon: query.isNotEmpty
-                ? IconButton(
-                    tooltip: '清除搜索',
-                    onPressed: () => setState(() {
-                      query = '';
-                      search.clear();
-                    }),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                  )
-                : null,
+        glassField(
+          context,
+          TextField(
+            controller: search,
+            onTap: () => c.loadFullFont(),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              hintText: '搜索雨声、森林、风铃…',
+              labelText: '搜索声音',
+              suffixIcon: query.isNotEmpty
+                  ? IconButton(
+                      tooltip: '清除搜索',
+                      onPressed: () => setState(() {
+                        query = '';
+                        search.clear();
+                      }),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    )
+                  : null,
+            ),
+            onChanged: (v) => setState(() => query = v.trim()),
           ),
-          onChanged: (v) => setState(() => query = v.trim()),
         ),
         const SizedBox(height: 20),
         SizedBox(
@@ -3774,29 +3981,22 @@ class _NookHomeState extends State<NookHome> {
                     for (final v in categories)
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(
-                            v,
-                            style: const TextStyle(fontSize: CitroType.label),
-                          ),
+                        child: Semantics(
                           selected: category == v,
-                          showCheckmark: false,
-                          // iOS 筛选胶囊：未选中是灰色填充，选中是强调色实心。
-                          selectedColor: p.accent,
-                          backgroundColor: p.c.surface2,
-                          labelStyle: TextStyle(
-                            color: category == v ? p.onAccent : p.text,
-                            fontWeight: category == v
-                                ? FontWeight.w700
-                                : FontWeight.w400,
+                          child: glassButton(
+                            context,
+                            onTap: () => setState(() => category = v),
+                            child: Text(
+                              v,
+                              style: TextStyle(
+                                fontSize: CitroType.label,
+                                color: category == v ? p.accent : p.text,
+                                fontWeight: category == v
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                              ),
+                            ),
                           ),
-                          side: BorderSide.none,
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          onSelected: (_) => setState(() => category = v),
                         ),
                       ),
                     const SizedBox(width: 26),
@@ -3809,12 +4009,9 @@ class _NookHomeState extends State<NookHome> {
         ),
         const SizedBox(height: 18),
         if (category == '本地') ...[
-          Container(
+          CitroGlassPanel(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: p.soft,
-              borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-            ),
+            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -3838,10 +4035,18 @@ class _NookHomeState extends State<NookHome> {
                 ),
                 if (c.supportsImport) ...[
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: c.busy ? null : importAudio,
-                    icon: const Icon(Icons.file_upload_outlined, size: 18),
-                    label: Text(c.busy ? '正在处理音频' : '导入本地音频'),
+                  glassButton(
+                    context,
+                    onTap: c.busy ? null : importAudio,
+
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.file_upload_outlined, size: 18),
+                        const SizedBox(width: 8),
+                        Text(c.busy ? '正在处理音频' : '导入本地音频'),
+                      ],
+                    ),
                   ),
                 ],
               ],
@@ -3858,8 +4063,9 @@ class _NookHomeState extends State<NookHome> {
           ),
           if (query.isNotEmpty)
             Center(
-              child: OutlinedButton(
-                onPressed: () => setState(() {
+              child: glassButton(
+                context,
+                onTap: () => setState(() {
                   query = '';
                   search.clear();
                 }),
@@ -3915,14 +4121,8 @@ class _NookHomeState extends State<NookHome> {
         : synthetic
         ? '合成音色'
         : '环境录音';
-    return Material(
-      color: selected ? Color.alphaBlend(p.soft, p.surface) : p.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-        side: BorderSide(
-          color: selected ? p.accent.withValues(alpha: .65) : p.border,
-        ),
-      ),
+    return CitroGlassPanel(
+      borderRadius: BorderRadius.circular(CitroColors.radii.inner),
       child: InkWell(
         borderRadius: BorderRadius.circular(CitroColors.radii.inner),
         onTap: () => soundDetailSheet(sound),
@@ -3933,16 +4133,16 @@ class _NookHomeState extends State<NookHome> {
             children: [
               Row(
                 children: [
-                  Container(
+                  CitroGlassPanel(
                     width: 44,
                     height: 44,
-                    decoration: BoxDecoration(
-                      color: p.subtle,
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.small,
-                      ),
+                    quality: GlassQuality.standard,
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.small,
                     ),
-                    child: Icon(sound.icon, size: 26, color: tint),
+                    child: Center(
+                      child: Icon(sound.icon, size: 26, color: tint),
+                    ),
                   ),
                   const Spacer(),
                   if (selected)
@@ -4059,14 +4259,11 @@ class _NookHomeState extends State<NookHome> {
         return sheet(ctx, '声音详情', [
           Row(
             children: [
-              Container(
+              CitroGlassPanel(
                 width: 72,
                 height: 72,
-                decoration: BoxDecoration(
-                  color: p.subtle,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.card),
-                ),
-                child: Icon(sound.icon, size: 40, color: tint),
+                borderRadius: BorderRadius.circular(CitroColors.radii.card),
+                child: Center(child: Icon(sound.icon, size: 40, color: tint)),
               ),
               const SizedBox(width: 18),
               Expanded(
@@ -4107,21 +4304,32 @@ class _NookHomeState extends State<NookHome> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => act(previewing ? 'stopPreview' : 'preview', {
+                child: glassButton(
+                  context,
+                  onTap: () => act(previewing ? 'stopPreview' : 'preview', {
                     'id': sound.id,
                   }),
-                  icon: Icon(
-                    previewing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                    size: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        previewing
+                            ? Icons.stop_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(previewing ? '停止试听' : '单独试听'),
+                    ],
                   ),
-                  label: Text(previewing ? '停止试听' : '单独试听'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton.icon(
-                  onPressed: () {
+                child: glassButton(
+                  context,
+
+                  onTap: () {
                     if (selected) {
                       Navigator.pop(ctx);
                       setState(() => page = 0);
@@ -4129,11 +4337,17 @@ class _NookHomeState extends State<NookHome> {
                     }
                     act('add', {'id': sound.id, 'volume': 45});
                   },
-                  icon: Icon(
-                    selected ? Icons.check_rounded : Icons.add_rounded,
-                    size: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        selected ? Icons.check_rounded : Icons.add_rounded,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(selected ? '已加入' : '加入混音'),
+                    ],
                   ),
-                  label: Text(selected ? '已加入' : '加入混音'),
                 ),
               ),
             ],
@@ -4172,11 +4386,12 @@ class _NookHomeState extends State<NookHome> {
       child: Center(
         child: Column(
           children: [
-            Container(
+            CitroGlassPanel(
               width: 80,
               height: 80,
-              decoration: BoxDecoration(color: p.soft, shape: BoxShape.circle),
-              child: Icon(icon, size: 36, color: p.accent),
+              borderRadius: BorderRadius.circular(40),
+
+              child: Center(child: Icon(icon, size: 36, color: p.accent)),
             ),
             const SizedBox(height: 24),
             Text(
@@ -4283,10 +4498,18 @@ class _NookHomeState extends State<NookHome> {
             Icons.bookmark_border_rounded,
           ),
           Center(
-            child: FilledButton.icon(
-              onPressed: openLibrary,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('去选声音'),
+            child: glassButton(
+              context,
+              onTap: openLibrary,
+
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_rounded, size: 18),
+                  SizedBox(width: 8),
+                  Text('去选声音'),
+                ],
+              ),
             ),
           ),
         ],
@@ -4313,15 +4536,8 @@ class _NookHomeState extends State<NookHome> {
               : '${tracks.length} 种声音${f['seconds'] is num ? ' · 建议 ${(f['seconds'] as num) ~/ 60} 分钟' : ''}';
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: Material(
-              color: p.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(CitroColors.radii.card),
-                side: BorderSide(
-                  color: current ? p.accent : p.border,
-                  width: current ? 1.4 : 1,
-                ),
-              ),
+            child: CitroGlassPanel(
+              borderRadius: BorderRadius.circular(CitroColors.radii.card),
               child: InkWell(
                 borderRadius: BorderRadius.circular(CitroColors.radii.card),
                 onTap: unavailable ? null : () => loadFavorite(f),
@@ -4332,26 +4548,27 @@ class _NookHomeState extends State<NookHome> {
                     children: [
                       Row(
                         children: [
-                          Container(
+                          CitroGlassPanel(
                             width: 48,
                             height: 48,
-                            decoration: BoxDecoration(
-                              color: p.subtle,
-                              borderRadius: BorderRadius.circular(
-                                CitroColors.radii.inner,
-                              ),
+                            quality: GlassQuality.standard,
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.inner,
                             ),
-                            child: Icon(
-                              tracks.isEmpty
-                                  ? Icons.spa_outlined
-                                  : c.sound(tracks.first['id']).icon,
-                              color: tracks.isEmpty
-                                  ? p.accent
-                                  : categoryColor(
-                                      c.sound(tracks.first['id']).category,
-                                      p.dark,
-                                    ),
-                              size: 26,
+
+                            child: Center(
+                              child: Icon(
+                                tracks.isEmpty
+                                    ? Icons.spa_outlined
+                                    : c.sound(tracks.first['id']).icon,
+                                color: tracks.isEmpty
+                                    ? p.accent
+                                    : categoryColor(
+                                        c.sound(tracks.first['id']).category,
+                                        p.dark,
+                                      ),
+                                size: 26,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -4431,17 +4648,8 @@ class _NookHomeState extends State<NookHome> {
                         runSpacing: 8,
                         children: [
                           for (final category in categories)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: p.subtle,
-                                borderRadius: BorderRadius.circular(
-                                  CitroColors.radii.xs,
-                                ),
-                              ),
+                            glassChip(
+                              context,
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -4466,10 +4674,18 @@ class _NookHomeState extends State<NookHome> {
                       const SizedBox(height: 16),
                       Align(
                         alignment: Alignment.centerRight,
-                        child: FilledButton.icon(
-                          onPressed: unavailable ? null : () => loadFavorite(f),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                          label: Text(unavailable ? '声音不可用' : '加载并播放'),
+                        child: glassButton(
+                          context,
+                          onTap: unavailable ? null : () => loadFavorite(f),
+
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.play_arrow_rounded, size: 20),
+                              const SizedBox(width: 8),
+                              Text(unavailable ? '声音不可用' : '加载并播放'),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -4495,14 +4711,17 @@ class _NookHomeState extends State<NookHome> {
             '重命名',
             style: TextStyle(fontSize: CitroType.titleLg),
           ),
-          content: TextField(
-            controller: input,
-            autofocus: true,
-            maxLength: 24,
-            style: const TextStyle(fontSize: CitroType.bodyLg),
-            decoration: InputDecoration(
-              labelText: '混音名称',
-              errorText: validation,
+          content: glassField(
+            ctx,
+            TextField(
+              controller: input,
+              autofocus: true,
+              maxLength: 24,
+              style: const TextStyle(fontSize: CitroType.bodyLg),
+              decoration: InputDecoration(
+                labelText: '混音名称',
+                errorText: validation,
+              ),
             ),
           ),
           actions: [
@@ -4733,14 +4952,9 @@ class _NookHomeState extends State<NookHome> {
     String title,
     List<Widget> children,
   ) {
-    final p = Palette.of(context);
-    return Container(
+    return CitroCard(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -4819,6 +5033,29 @@ class _BreathingPageState extends State<BreathingPage>
   bool running = true;
   bool done = false;
   bool _lastInhaling = true;
+  bool _suspended = false;
+
+  void _startTicker() {
+    ticker?.cancel();
+    ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _suspended) return;
+      if (!done && stopwatch.elapsed.inSeconds >= totalSeconds) {
+        stopwatch.stop();
+        animation.stop();
+        running = false;
+        done = true;
+        _stopTicker();
+        unawaited(Chime.done());
+        unawaited(Haptics.done());
+      }
+      setState(() {});
+    });
+  }
+
+  void _stopTicker() {
+    ticker?.cancel();
+    ticker = null;
+  }
 
   int get totalSeconds => minutes * 60;
   int get elapsedSeconds => stopwatch.elapsed.inSeconds.clamp(0, totalSeconds);
@@ -4859,18 +5096,28 @@ class _BreathingPageState extends State<BreathingPage>
     _lastInhaling = inhaling;
     animation.addListener(_onPhaseTick);
     stopwatch.start();
-    ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      if (!done && stopwatch.elapsed.inSeconds >= totalSeconds) {
+    _startTicker();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (!visible && !_suspended) {
+      _suspended = true;
+      _stopTicker();
+      if (running) {
         stopwatch.stop();
         animation.stop();
-        running = false;
-        done = true;
-        unawaited(Chime.done());
-        unawaited(Haptics.done());
       }
-      setState(() {});
-    });
+    } else if (visible && _suspended) {
+      _suspended = false;
+      if (running) {
+        stopwatch.start();
+        animation.repeat();
+        _startTicker();
+      }
+    }
   }
 
   void _onPhaseTick() {
@@ -4900,9 +5147,11 @@ class _BreathingPageState extends State<BreathingPage>
         _lastInhaling = inhaling;
         stopwatch.start();
         animation.repeat();
+        _startTicker();
       } else {
         stopwatch.stop();
         animation.stop();
+        _stopTicker();
       }
     });
   }
@@ -4916,8 +5165,10 @@ class _BreathingPageState extends State<BreathingPage>
       if (running) {
         stopwatch.start();
         animation.repeat();
+        _startTicker();
       } else {
         animation.stop();
+        _stopTicker();
       }
     });
   }
@@ -4936,13 +5187,14 @@ class _BreathingPageState extends State<BreathingPage>
       running = true;
       stopwatch.start();
       animation.repeat();
+      _startTicker();
     });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    ticker?.cancel();
+    _stopTicker();
     stopwatch.stop();
     animation.removeListener(_onPhaseTick);
     animation.dispose();
@@ -5020,8 +5272,6 @@ class _BreathingPageState extends State<BreathingPage>
                               icon: Icons.arrow_back_rounded,
                               tooltip: '返回',
                               color: p.text,
-                              surface: p.surface,
-                              border: p.border,
                               onTap: () => Navigator.pop(context),
                             ),
                             const SizedBox(width: 14),
@@ -5294,30 +5544,16 @@ class _BreathingPageState extends State<BreathingPage>
                           ),
                         ),
                         SizedBox(height: compact ? 10 : 22),
-                        Container(
+                        CitroGlassPanel(
+                          material: CitroGlassMaterial.clear,
                           padding: EdgeInsets.fromLTRB(
                             compact ? 12 : 18,
                             compact ? 12 : 18,
                             compact ? 12 : 18,
                             compact ? 12 : 18,
                           ),
-                          decoration: BoxDecoration(
-                            color: p.surface.withValues(alpha: .82),
-                            borderRadius: BorderRadius.circular(
-                              CitroColors.radii.card,
-                            ),
-                            border: Border.all(color: p.border),
-                            boxShadow: [
-                              BoxShadow(
-                                // 自定义大投影：黑色低透明在深浅色下都成立，
-                                // 浅色另加一层极淡的强调色，让白卡有方向感。
-                                color: p.dark
-                                    ? const Color(0x2E000000)
-                                    : p.accent.withValues(alpha: .05),
-                                blurRadius: 28,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.card,
                           ),
                           child: Column(
                             children: [
@@ -5350,10 +5586,7 @@ class _BreathingPageState extends State<BreathingPage>
                                       child: _BreathDurationButton(
                                         label: '${[1, 3, 5][i]} 分钟',
                                         selected: minutes == [1, 3, 5][i],
-                                        color: p.accent,
-                                        surface: p.surface,
-                                        border: p.border,
-                                        soft: p.soft,
+                                        color: p.text,
                                         textColor: p.muted,
                                         onTap: () =>
                                             chooseMinutes([1, 3, 5][i]),
@@ -5369,44 +5602,59 @@ class _BreathingPageState extends State<BreathingPage>
                                     icon: Icons.replay_rounded,
                                     tooltip: '重新开始本轮',
                                     color: p.muted,
-                                    surface: p.surface,
-                                    border: p.border,
                                     onTap: resetCycle,
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: SizedBox(
                                       height: compact ? 46 : 54,
-                                      child: FilledButton.icon(
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: p.accent,
-                                          foregroundColor: p.onAccent,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              16,
-                                            ),
+                                      child: CitroGlassPanel(
+                                        borderRadius: BorderRadius.circular(16),
+
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            16,
                                           ),
-                                        ),
-                                        onPressed: toggle,
-                                        icon: Icon(
-                                          done
-                                              ? Icons.refresh_rounded
-                                              : running
-                                              ? Icons.pause_rounded
-                                              : Icons.play_arrow_rounded,
-                                          size: 20,
-                                        ),
-                                        label: Text(
-                                          done
-                                              ? '再呼吸一会儿'
-                                              : running
-                                              ? '暂停引导'
-                                              : elapsedSeconds == 0
-                                              ? '开始呼吸'
-                                              : '继续引导',
-                                          style: const TextStyle(
-                                            fontSize: CitroType.bodyLg,
-                                            fontWeight: FontWeight.w700,
+                                          onTap: toggle,
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  done
+                                                      ? Icons.refresh_rounded
+                                                      : running
+                                                      ? Icons.pause_rounded
+                                                      : Icons
+                                                            .play_arrow_rounded,
+                                                  size: 20,
+                                                  color: p.text,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Flexible(
+                                                  child: Text(
+                                                    done
+                                                        ? '再呼吸一会儿'
+                                                        : running
+                                                        ? '暂停引导'
+                                                        : elapsedSeconds == 0
+                                                        ? '开始呼吸'
+                                                        : '继续引导',
+                                                    style: TextStyle(
+                                                      fontSize:
+                                                          CitroType.bodyLg,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: p.text,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -5445,39 +5693,34 @@ class _BreathGlassButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final Color color;
-  final Color surface;
-  final Color border;
   final VoidCallback onTap;
 
   const _BreathGlassButton({
     required this.icon,
     required this.tooltip,
     required this.color,
-    required this.surface,
-    required this.border,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return _NookPressScale(
-      scale: .92,
-      child: Tooltip(
-        message: tooltip,
-        child: Material(
-          color: surface.withValues(alpha: .72),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-            side: BorderSide(color: border),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-            onTap: onTap,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Icon(icon, size: 20, color: color),
-            ),
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Pressable(
+          onTap: onTap,
+          scale: .94,
+          hoverLift: 0,
+          hoverShadow: false,
+          borderRadius: BorderRadius.circular(24),
+          child: CitroGlassPanel(
+            material: CitroGlassMaterial.clear,
+            width: 48,
+            height: 48,
+            borderRadius: BorderRadius.circular(24),
+            child: Center(child: Icon(icon, size: 20, color: color)),
           ),
         ),
       ),
@@ -5489,9 +5732,6 @@ class _BreathDurationButton extends StatelessWidget {
   final String label;
   final bool selected;
   final Color color;
-  final Color surface;
-  final Color border;
-  final Color soft;
   final Color textColor;
   final VoidCallback onTap;
 
@@ -5499,9 +5739,6 @@ class _BreathDurationButton extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.color,
-    required this.surface,
-    required this.border,
-    required this.soft,
     required this.textColor,
     required this.onTap,
   });
@@ -5510,16 +5747,10 @@ class _BreathDurationButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return _NookPressScale(
       scale: .95,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: selected ? soft : surface.withValues(alpha: .6),
-          borderRadius: BorderRadius.circular(CitroColors.radii.small),
-          border: Border.all(color: selected ? color : border),
-        ),
-        child: Material(
-          color: Colors.transparent,
+      child: Semantics(
+        selected: selected,
+        child: CitroGlassPanel(
+          material: CitroGlassMaterial.clear,
           borderRadius: BorderRadius.circular(CitroColors.radii.small),
           child: InkWell(
             borderRadius: BorderRadius.circular(CitroColors.radii.small),

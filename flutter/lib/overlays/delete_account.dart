@@ -114,7 +114,11 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               '账号与登录信息 · 帖子 / 评论 / 图片 / 语音\n'
               '笔记 · 食谱 / 冰箱 / 购物清单 · 游戏成绩\n'
               '头像 · 星座绑定与相关缓存',
-              style: context.body(size: CitroType.small, color: c.ink2, height: 1.75),
+              style: context.body(
+                size: CitroType.small,
+                color: c.ink2,
+                height: 1.75,
+              ),
             ),
           ),
           const SizedBox(height: 12),

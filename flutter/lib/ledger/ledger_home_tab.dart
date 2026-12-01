@@ -234,19 +234,48 @@ class _LedgerHomeTabState extends State<LedgerHomeTab> {
               children: [
                 _monthRow(context, summary, plan),
                 const SizedBox(height: 10),
-                CitroFieldScope(tone: FieldTone.deep, child: Builder(builder: (context) => _overview(context, summary, plan))),
+                CitroFieldScope(
+                  tone: FieldTone.deep,
+                  child: Builder(
+                    builder: (context) => _overview(context, summary, plan),
+                  ),
+                ),
                 const SizedBox(height: 12),
-                CitroFieldScope(tone: FieldTone.primary, child: Builder(builder: (context) => _insightCard(context))),
+                CitroFieldScope(
+                  tone: FieldTone.primary,
+                  child: Builder(builder: (context) => _insightCard(context)),
+                ),
                 const SizedBox(height: 12),
-                CitroFieldScope(tone: FieldTone.light, child: Builder(builder: (context) => _chartCard(context, store, summary))),
+                CitroFieldScope(
+                  tone: FieldTone.light,
+                  child: Builder(
+                    builder: (context) => _chartCard(context, store, summary),
+                  ),
+                ),
                 const SizedBox(height: 12),
-                CitroFieldScope(tone: FieldTone.warm, child: Builder(builder: (context) => _categoryCard(context, store, summary))),
+                CitroFieldScope(
+                  tone: FieldTone.warm,
+                  child: Builder(
+                    builder: (context) =>
+                        _categoryCard(context, store, summary),
+                  ),
+                ),
                 if (store.categoryBudgets(month).isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  CitroFieldScope(tone: FieldTone.glass, child: Builder(builder: (context) => _budgetCategoryCard(context, store))),
+                  CitroFieldScope(
+                    tone: FieldTone.glass,
+                    child: Builder(
+                      builder: (context) => _budgetCategoryCard(context, store),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 12),
-                CitroFieldScope(tone: FieldTone.glass, child: Builder(builder: (context) => _recentCard(context, store))),
+                CitroFieldScope(
+                  tone: FieldTone.glass,
+                  child: Builder(
+                    builder: (context) => _recentCard(context, store),
+                  ),
+                ),
               ],
             );
           },
@@ -477,7 +506,9 @@ class _LedgerHomeTabState extends State<LedgerHomeTab> {
               ),
               const Spacer(),
               Pressable(
-                onTap: _insightLoading ? null : () => _refreshInsight(force: true),
+                onTap: _insightLoading
+                    ? null
+                    : () => _refreshInsight(force: true),
                 scale: .9,
                 hoverLift: 0,
                 borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
@@ -600,7 +631,9 @@ class _LedgerHomeTabState extends State<LedgerHomeTab> {
                               color: _range == item.$1
                                   ? c.accent.withAlpha(40)
                                   : Colors.transparent,
-                              borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                              borderRadius: BorderRadius.circular(
+                                CitroColors.radii.chip,
+                              ),
                             ),
                             child: Center(
                               child: Text(
@@ -732,7 +765,9 @@ class _LedgerHomeTabState extends State<LedgerHomeTab> {
                               height: 8,
                               decoration: BoxDecoration(
                                 color: segment.color,
-                                borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+                                borderRadius: BorderRadius.circular(
+                                  CitroColors.radii.xs,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -885,7 +920,10 @@ class _LedgerHomeTabState extends State<LedgerHomeTab> {
                 onTap: () => showLedgerEntrySheet(context, entry: entry),
               ),
               if (entry != recent.last)
-                CitroDivider(height: 1, color: c.line.withValues(alpha: c.line.a * (140) / 255)),
+                CitroDivider(
+                  height: 1,
+                  color: c.line.withValues(alpha: c.line.a * (140) / 255),
+                ),
             ],
         ],
       ),

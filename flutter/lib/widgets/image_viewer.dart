@@ -345,31 +345,12 @@ class _CircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
+    return CitroGlassIconButton(
+      icon: AppIcon(strokeSvg(icon, width: 2), size: 20, color: Colors.white),
       label: label,
-      child: Pressable(
-        onTap: onTap,
-        scale: .92,
-        hoverLift: 0,
-        hoverShadow: false,
-        borderRadius: BorderRadius.circular(99),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: Colors.white.withAlpha(30),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: AppIcon(
-              strokeSvg(icon, width: 2),
-              size: 20,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ),
+      onTap: onTap,
+      size: 44,
+      tint: const Color(0x66202026),
     );
   }
 }

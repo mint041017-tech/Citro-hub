@@ -100,12 +100,9 @@ class _ReportSheetState extends State<_ReportSheet> {
     final preview = (widget.preview ?? '').trim();
     return Padding(
       padding: EdgeInsets.only(bottom: inset),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.card)),
-          border: Border.all(color: c.line),
-          boxShadow: CitroColors.shadows.lg(c),
+      child: CitroGlassPanel(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.card),
         ),
         child: SafeArea(
           top: false,
@@ -134,18 +131,19 @@ class _ReportSheetState extends State<_ReportSheet> {
                         style: context.heading(size: 20, color: c.ink),
                       ),
                     ),
-                    GestureDetector(
-                      onTap: _sending
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: AppIcon(
-                          strokeSvg(AppIcons.close, width: 2.2),
-                          size: 18,
-                          color: c.inkSoft,
-                        ),
+                    CitroGlassIconButton(
+                      icon: AppIcon(
+                        strokeSvg(AppIcons.close, width: 2.2),
+                        size: 18,
+                        color: c.inkSoft,
                       ),
+                      label: '关闭',
+                      // 提交中不允许关闭：保持原来的禁用行为。
+                      onTap: () {
+                        if (_sending) return;
+                        Navigator.of(context).pop();
+                      },
+                      size: 32,
                     ),
                   ],
                 ),
@@ -155,7 +153,9 @@ class _ReportSheetState extends State<_ReportSheet> {
                     padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                     decoration: BoxDecoration(
                       color: c.surface2,
-                      borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.small,
+                      ),
                       border: Border.all(color: c.line),
                     ),
                     child: Text(
@@ -200,8 +200,12 @@ class _ReportSheetState extends State<_ReportSheet> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: _reason == reason ? c.accentLt.withAlpha(c.dark ? 70 : 170) : c.surface2,
-                            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                            color: _reason == reason
+                                ? c.accentLt.withAlpha(c.dark ? 70 : 170)
+                                : c.surface2,
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
+                            ),
                             border: Border.all(
                               color: _reason == reason ? c.accent : c.line2,
                             ),
@@ -239,11 +243,15 @@ class _ReportSheetState extends State<_ReportSheet> {
                     fillColor: c.surface2,
                     contentPadding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.small,
+                      ),
                       borderSide: BorderSide(color: c.line2),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.small,
+                      ),
                       borderSide: BorderSide(color: c.accent),
                     ),
                   ),

@@ -16,11 +16,7 @@ import '../utils/navigation.dart';
 import '../widgets/paper.dart';
 import 'game_common.dart' show showGameLeaderboard;
 import 'game_random.dart';
-import 'game_ui.dart'
-    show
-        GameActionButton,
-        GameIcons,
-        GameScaffold;
+import 'game_ui.dart' show GameActionButton, GameIcons, GameScaffold;
 import 'game_web_shell.dart';
 import 'gliquid_game.dart';
 import 'gliquid_physics.dart';
@@ -386,7 +382,8 @@ class _GameLiquidPageState extends State<GameLiquidNativePage>
               .skip(1)
               .take(3)
               .map(
-                (l) => LiquidGame.formatBlobValue(LiquidLevels.valueForLevel(l)),
+                (l) =>
+                    LiquidGame.formatBlobValue(LiquidLevels.valueForLevel(l)),
               )
               .join('·'),
         ),
@@ -399,7 +396,8 @@ class _GameLiquidPageState extends State<GameLiquidNativePage>
           GameActionButton(
             label: '排行榜',
             icon: GameIcons.trophy,
-            onTap: () => showGameLeaderboard(context, game: 'liquid', title: '咕噜果冻铺'),
+            onTap: () =>
+                showGameLeaderboard(context, game: 'liquid', title: '咕噜果冻铺'),
           ),
         ],
         boardGap: 12,
@@ -426,8 +424,11 @@ class _GameLiquidPageState extends State<GameLiquidNativePage>
                 onStart: _start,
                 onRestart: () => _restart(),
                 onHome: () => _restart(demo: true),
-                onRank: () =>
-                    showGameLeaderboard(context, game: 'liquid', title: '咕噜果冻铺'),
+                onRank: () => showGameLeaderboard(
+                  context,
+                  game: 'liquid',
+                  title: '咕噜果冻铺',
+                ),
                 onPointerDown: _onPointerDown,
                 onPointerMove: _onPointerMove,
                 onPointerUp: _onPointerUp,

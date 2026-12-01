@@ -46,7 +46,7 @@ class TodoHomeCard extends StatelessWidget {
             builder: (context, cons) {
               final compact = cons.maxHeight < 150 || cons.maxWidth < 230;
               if (compact) {
-                return _compact(context, tasks, done);
+                return _compact(context, tasks, done, cons.maxWidth);
               }
               final large = cons.maxHeight >= 250 || cons.maxWidth >= 420;
               return _full(context, tasks, done, open, large: large);
@@ -87,6 +87,7 @@ class TodoHomeCard extends StatelessWidget {
     BuildContext context,
     List<TodoTask> tasks,
     int done,
+    double width,
   ) {
     final c = context.c;
     final total = tasks.length;
@@ -94,99 +95,107 @@ class TodoHomeCard extends StatelessWidget {
     final rate = total == 0 ? 0.0 : done / total;
     final focus = PomodoroState.instance.todayMinutes;
     final streak = TodoStore.instance.streak;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.center,
+      child: SizedBox(
+        width: width,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppIcon(
-              strokeSvg(AppIcons.list, width: 2),
-              size: 15,
-              color: c.accentInk,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              '待办',
-              style: context.heading(
-                // 和记账卡标题同档（记账用 label+2 = 16）。
-                size: CitroType.bodyLg,
-                color: c.accentInk,
-                letterSpacing: .3,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              total == 0 ? '今天空着' : '完成 $done/$total',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.ui(size: CitroType.caption, color: c.inkSoft),
-            ),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    // 色场：大号粗数字是这块的视觉重心。
-                    CitroCountUp(
-                      remaining,
-                      style: context.heading(
-                        size: 46,
-                        color: c.ink,
-                        height: .95,
-                        letterSpacing: -2,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Text(
-                        total == 0 ? '件待办' : '件没做完',
-                        style: context.ui(
-                          size: CitroType.caption,
-                          color: c.inkSoft,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: CitroCountUp(
-                rate * 100,
-                format: (v) => '${v.round()}%',
-                style: context.ui(
-                  size: CitroType.caption,
-                  weight: CitroType.strong,
+            Row(
+              children: [
+                AppIcon(
+                  strokeSvg(AppIcons.list, width: 2),
+                  size: 15,
                   color: c.accentInk,
                 ),
+                const SizedBox(width: 5),
+                Text(
+                  '待办',
+                  style: context.heading(
+                    // 和记账卡标题同档（记账用 label+2 = 16）。
+                    size: CitroType.bodyLg,
+                    color: c.accentInk,
+                    letterSpacing: .3,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  total == 0 ? '今天空着' : '完成 $done/$total',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.ui(size: CitroType.caption, color: c.inkSoft),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        // 色场：大号粗数字是这块的视觉重心。
+                        CitroCountUp(
+                          remaining,
+                          style: context.heading(
+                            size: 46,
+                            color: c.ink,
+                            height: .95,
+                            letterSpacing: -2,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            total == 0 ? '件待办' : '件没做完',
+                            style: context.ui(
+                              size: CitroType.caption,
+                              color: c.inkSoft,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: CitroCountUp(
+                    rate * 100,
+                    format: (v) => '${v.round()}%',
+                    style: context.ui(
+                      size: CitroType.caption,
+                      weight: CitroType.strong,
+                      color: c.accentInk,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            _progress(context, rate),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '专注 $focus 分 · 连续 $streak 天',
+                maxLines: 1,
+                style: context.ui(size: CitroType.caption, color: c.inkSoft),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 3),
-        _progress(context, rate),
-        const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            '专注 $focus 分 · 连续 $streak 天',
-            maxLines: 1,
-            style: context.ui(size: CitroType.caption, color: c.inkSoft),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -259,7 +268,7 @@ class TodoHomeCard extends StatelessWidget {
                     CitroCountUp(
                       remaining,
                       style: context.heading(
-                        size: large ? 72 : 52,
+                        size: large ? 72 : 40,
                         color: c.ink,
                         height: .92,
                         letterSpacing: large ? -4 : -3,
@@ -324,7 +333,7 @@ class TodoHomeCard extends StatelessWidget {
                   ),
                 );
               }
-              final rowHeight = large ? 21.0 : 18.0;
+              final rowHeight = large ? 20.0 : 18.0;
               final maxRows = (cons.maxHeight / rowHeight).floor();
               final count = maxRows.clamp(1, open.length);
               return Column(
@@ -424,7 +433,7 @@ class TodoHomeCard extends StatelessWidget {
     final c = context.c;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           // 指标块：一层很淡的强调色玻璃，随背景主题色变。
           color: c.accent.withValues(alpha: c.dark ? .16 : .10),

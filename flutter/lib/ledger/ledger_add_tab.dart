@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../services/media.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/tokens.dart';
 import '../widgets/modal.dart';
 import '../widgets/paper.dart';
@@ -322,108 +323,114 @@ class _LedgerAddTabState extends State<LedgerAddTab> {
       builder: (context, _) {
         final categories = store.categoriesFor(_kind);
         final c = context.c;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LedgerKindToggle(
-                            value: _kind,
-                            onChanged: _switchKind,
+        return CitroGlassPanel(
+          material: CitroGlassMaterial.clear,
+          readableText: true,
+          margin: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+          borderRadius: BorderRadius.circular(CitroColors.radii.page),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: LedgerKindToggle(
+                              value: _kind,
+                              onChanged: _switchKind,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Tooltip(
-                          message: '分类管理',
-                          child: Semantics(
-                            button: true,
-                            label: '分类管理',
-                            child: Pressable(
-                              onTap: () => showLedgerCategorySheet(context),
-                              scale: .92,
-                              hoverLift: 0,
-                              borderRadius: BorderRadius.circular(
-                                CitroColors.radii.avatar,
-                              ),
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: c.accentLt,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: c.accent.withAlpha(110),
-                                  ),
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message: '分类管理',
+                            child: Semantics(
+                              button: true,
+                              label: '分类管理',
+                              child: Pressable(
+                                onTap: () => showLedgerCategorySheet(context),
+                                scale: .92,
+                                hoverLift: 0,
+                                borderRadius: BorderRadius.circular(
+                                  CitroColors.radii.avatar,
                                 ),
-                                child: Center(
-                                  child: AppIcon(
-                                    strokeSvg(AppIcons.menu, width: 2),
-                                    size: 18,
-                                    color: c.accentInk,
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: c.accentLt,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: c.accent.withAlpha(110),
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: AppIcon(
+                                      strokeSvg(AppIcons.menu, width: 2),
+                                      size: 18,
+                                      color: c.accentInk,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _amountCard(context),
-                    const SizedBox(height: 10),
-                    _quickAmounts(context),
-                    const SizedBox(height: 12),
-                    LedgerSectionTitle(
-                      title: '分类',
-                      hint: _kind == LedgerKind.expense ? '这笔钱花在哪' : '这笔钱从哪来',
-                    ),
-                    const SizedBox(height: 8),
-                    LedgerCategoryPicker(
-                      categories: categories,
-                      selectedId: _categoryId,
-                      onSelected: (category) =>
-                          setState(() => _categoryId = category.id),
-                    ),
-                    const SizedBox(height: 12),
-                    _dateCard(context),
-                    const SizedBox(height: 12),
-                    CitroField(
-                      label: '备注',
-                      hint: '例如：和同事吃午饭',
-                      controller: _note,
-                      maxLength: 40,
-                    ),
-                    const SizedBox(height: 12),
-                    _scanCard(context),
-                    const SizedBox(height: 12),
-                    if (_lastSavedCents != null) ...[
-                      _savedBanner(context),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _amountCard(context),
                       const SizedBox(height: 10),
-                    ],
-                    AccentButton(text: '记下来', height: 52, onTap: _save),
-                    const SizedBox(height: 8),
-                    Center(
-                      child: Text(
-                        '截图识别与 cici 代记账都会先生成草稿，确认后才写入账本',
-                        textAlign: TextAlign.center,
-                        style: context.lui(
-                          size: CitroType.small,
-                          color: c.inkSoft,
+                      _quickAmounts(context),
+                      const SizedBox(height: 8),
+                      LedgerSectionTitle(
+                        title: '分类',
+                        hint: _kind == LedgerKind.expense ? '这笔钱花在哪' : '这笔钱从哪来',
+                      ),
+                      const SizedBox(height: 8),
+                      LedgerCategoryPicker(
+                        categories: categories,
+                        selectedId: _categoryId,
+                        onSelected: (category) =>
+                            setState(() => _categoryId = category.id),
+                      ),
+                      const SizedBox(height: 8),
+                      _dateCard(context),
+                      const SizedBox(height: 8),
+                      CitroField(
+                        label: '备注',
+                        hint: '例如：和同事吃午饭',
+                        controller: _note,
+                        maxLength: 40,
+                      ),
+                      const SizedBox(height: 8),
+                      _scanCard(context),
+                      const SizedBox(height: 8),
+                      if (_lastSavedCents != null) ...[
+                        _savedBanner(context),
+                        const SizedBox(height: 10),
+                      ],
+                      AccentButton(text: '记下来', height: 52, onTap: _save),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          '截图识别与 cici 代记账都会先生成草稿，确认后才写入账本',
+                          textAlign: TextAlign.center,
+                          style: context.lui(
+                            size: CitroType.small,
+                            color: c.inkSoft,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

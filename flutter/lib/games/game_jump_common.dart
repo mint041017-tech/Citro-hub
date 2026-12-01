@@ -5,6 +5,8 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'game_identity.dart';
 import 'game_ui.dart';
+import '../theme/glass.dart';
+import '../widgets/paper.dart';
 
 // ---------------------------------------------------------------------------
 // 帧心跳（Ticker 驱动 + 节流时间戳 + 画布重绘计数器）
@@ -144,12 +146,9 @@ class GameEndOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface.withValues(alpha: 0.96),
-        border: Border.all(color: identity.primary.withAlpha(70)),
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      ),
+    return CitroGlassPanel(
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
+      material: CitroGlassMaterial.regular,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

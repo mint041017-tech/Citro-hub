@@ -77,58 +77,82 @@ class _CalendarPageState extends State<CalendarPage> {
     final top = width < 700 ? 8.0 : AppSpacing.pageTop(width);
     return CitroBackground(
       child: Scaffold(
-      // 沉浸式：页面底交给外层 CitroBackground（背景图 + 罩面）。
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            side,
-            top,
-            side + CitroDesktopShell.windowControlsInset,
-            0,
-          ),
-          child: Column(
-            children: [
-              _header(context),
-              const SizedBox(height: 10),
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: CalendarStore.instance,
-                  builder: (context, _) {
-                    if (!wide) {
-                      return _scroll(
-                        Column(
-                          children: [
-                            CitroFieldScope(tone: FieldTone.light, child: Builder(builder: (context) => _monthCard(context))),
-                            const SizedBox(height: 12),
-                            CitroFieldScope(tone: FieldTone.deep, child: Builder(builder: (context) => _marksCard(context))),
-                          ],
-                        ),
+        // 沉浸式：页面底交给外层 CitroBackground（背景图 + 罩面）。
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              side,
+              top,
+              side + CitroDesktopShell.windowControlsInset,
+              0,
+            ),
+            child: Column(
+              children: [
+                _header(context),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: ListenableBuilder(
+                    listenable: CalendarStore.instance,
+                    builder: (context, _) {
+                      if (!wide) {
+                        return _scroll(
+                          Column(
+                            children: [
+                              CitroFieldScope(
+                                tone: FieldTone.light,
+                                child: Builder(
+                                  builder: (context) => _monthCard(context),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              CitroFieldScope(
+                                tone: FieldTone.deep,
+                                child: Builder(
+                                  builder: (context) => _marksCard(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 6,
+                            child: _scroll(
+                              CitroFieldScope(
+                                tone: FieldTone.light,
+                                child: Builder(
+                                  builder: (context) => _monthCard(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            flex: 5,
+                            child: _scroll(
+                              CitroFieldScope(
+                                tone: FieldTone.deep,
+                                child: Builder(
+                                  builder: (context) => _marksCard(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       );
-                    }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 6,
-                          child: _scroll(CitroFieldScope(tone: FieldTone.light, child: Builder(builder: (context) => _monthCard(context)))),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          flex: 5,
-                          child: _scroll(CitroFieldScope(tone: FieldTone.deep, child: Builder(builder: (context) => _marksCard(context)))),
-                        ),
-                      ],
-                    );
-                  },
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 
@@ -158,14 +182,10 @@ class _CalendarPageState extends State<CalendarPage> {
           Pressable(
             onTap: _goToday,
             scale: .94,
-            child: Container(
+            child: CitroGlassPanel(
               height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: c.surface2,
-                borderRadius: BorderRadius.circular(CitroColors.radii.small),
-                border: Border.all(color: c.line2),
-              ),
+              borderRadius: BorderRadius.circular(999),
               child: Center(
                 child: Text(
                   '回到今天',
@@ -197,27 +217,16 @@ class _CalendarPageState extends State<CalendarPage> {
     bool filled = false,
   }) {
     final c = context.c;
-    final button = Pressable(
-      onTap: onTap,
-      scale: .92,
-      borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: filled ? c.accent : c.surface2,
-          shape: BoxShape.circle,
-          border: Border.all(color: filled ? c.accent2 : c.line),
-          boxShadow: CitroColors.shadows.card(c),
-        ),
-        child: Center(
-          child: AppIcon(
-            strokeSvg(icon, width: 2.2),
-            size: 18,
-            color: filled ? c.onAccent : c.ink2,
-          ),
-        ),
+    final button = CitroGlassIconButton(
+      icon: AppIcon(
+        strokeSvg(icon, width: 2.2),
+        size: 18,
+        color: filled ? c.accent : c.ink2,
       ),
+      label: tooltip ?? '日历操作',
+      onTap: onTap,
+      size: 38,
+      tint: filled ? c.accent.withValues(alpha: .16) : null,
     );
     if (tooltip == null) return button;
     return Tooltip(message: tooltip, child: button);
@@ -464,7 +473,9 @@ class _CalendarPageState extends State<CalendarPage> {
                     overflow: TextOverflow.ellipsis,
                     style: context.body(
                       size: CitroType.micro,
-                      color: highlighted ? c.onAccent : (labelColor ?? c.inkSoft),
+                      color: highlighted
+                          ? c.onAccent
+                          : (labelColor ?? c.inkSoft),
                     ),
                   ),
                 ),
@@ -512,7 +523,10 @@ class _CalendarPageState extends State<CalendarPage> {
                     const SizedBox(width: 6),
                     Text(
                       CalendarDates.weekday(selected),
-                      style: context.body(size: CitroType.small, color: c.inkSoft),
+                      style: context.body(
+                        size: CitroType.small,
+                        color: c.inkSoft,
+                      ),
                     ),
                     if (selected == today)
                       Padding(
@@ -533,7 +547,10 @@ class _CalendarPageState extends State<CalendarPage> {
                     extras.join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.body(size: CitroType.caption, color: c.mintInk),
+                    style: context.body(
+                      size: CitroType.caption,
+                      color: c.mintInk,
+                    ),
                   ),
               ],
             ),
@@ -572,7 +589,10 @@ class _CalendarPageState extends State<CalendarPage> {
                 ? null
                 : Text(
                     '${marks.length} 个日子',
-                    style: context.body(size: CitroType.small, color: c.inkSoft),
+                    style: context.body(
+                      size: CitroType.small,
+                      color: c.inkSoft,
+                    ),
                   ),
           ),
           const SizedBox(height: 4),
@@ -694,7 +714,9 @@ class _MarkTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: color.withAlpha(28),
-                          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.chip,
+                          ),
                         ),
                         child: Text(
                           mark.kind.label,
@@ -713,14 +735,20 @@ class _MarkTile extends StatelessWidget {
                     '${mark.yearly ? ' · 每年' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.body(size: CitroType.small, color: c.inkSoft),
+                    style: context.body(
+                      size: CitroType.small,
+                      color: c.inkSoft,
+                    ),
                   ),
                   if (mark.note.isNotEmpty)
                     Text(
                       mark.note,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.body(size: CitroType.small, color: c.inkSoft),
+                      style: context.body(
+                        size: CitroType.small,
+                        color: c.inkSoft,
+                      ),
                     ),
                 ],
               ),
@@ -740,7 +768,10 @@ class _MarkTile extends StatelessWidget {
                 if (days != 0)
                   Text(
                     CalendarDates.unitFor(mark, today),
-                    style: context.body(size: CitroType.micro, color: c.inkSoft),
+                    style: context.body(
+                      size: CitroType.micro,
+                      color: c.inkSoft,
+                    ),
                   ),
                 if (years != null)
                   Text(
@@ -781,7 +812,10 @@ class _CalendarSyncBadge extends StatelessWidget {
       children: [
         dot,
         const SizedBox(width: 4),
-        Text(label, style: context.body(size: CitroType.micro, color: c.inkSoft)),
+        Text(
+          label,
+          style: context.body(size: CitroType.micro, color: c.inkSoft),
+        ),
       ],
     );
   }
@@ -870,7 +904,11 @@ class _MarkSheetState extends State<_MarkSheet> {
             const SizedBox(height: 8),
             Text(
               '删除后不会从云端恢复，但可以重新添加。',
-              style: ctx.body(size: CitroType.meta, color: ctx.c.inkSoft, height: 1.5),
+              style: ctx.body(
+                size: CitroType.meta,
+                color: ctx.c.inkSoft,
+                height: 1.5,
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -931,7 +969,10 @@ class _MarkSheetState extends State<_MarkSheet> {
                   Expanded(
                     child: Text(
                       widget.mark == null ? '记录一个日子' : '编辑这个日子',
-                      style: context.heading(size: CitroType.titleLg, color: c.ink),
+                      style: context.heading(
+                        size: CitroType.titleLg,
+                        color: c.ink,
+                      ),
                     ),
                   ),
                   if (widget.mark != null)

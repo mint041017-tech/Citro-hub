@@ -230,15 +230,11 @@ String canonicalPoemLine(String s) {
   }
   // 半句：词库里包含这串字的最短一句。按去掉标点的文本匹配，
   // 这样玩家横跨标点打过来（「明月光疑是」）也能接上。
-  final inner = kPoemLines
-      .where((p) => poemKey(p.line).contains(key))
-      .toList()
+  final inner = kPoemLines.where((p) => poemKey(p.line).contains(key)).toList()
     ..sort((a, b) => a.line.length.compareTo(b.line.length));
   if (inner.isNotEmpty) return inner.first.line;
   // 玩家多打了下半句：被某一整句包含，取最长的那条（最具体）。
-  final outer = kPoemLines
-      .where((p) => key.contains(poemKey(p.line)))
-      .toList()
+  final outer = kPoemLines.where((p) => key.contains(poemKey(p.line))).toList()
     ..sort((a, b) => b.line.length.compareTo(a.line.length));
   if (outer.isNotEmpty) return outer.first.line;
   return s;

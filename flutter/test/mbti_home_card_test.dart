@@ -54,7 +54,7 @@ void main() {
     expect(find.text('十二系亲密关系'), findsOneWidget);
 
     // 关闭：与听隅一致的退回路径，页面收起后卡片仍在。
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.bySemanticsLabel('关闭'));
     await _settle(tester);
     expect(find.text('十二系亲密关系'), findsNothing);
     expect(find.text('测试'), findsOneWidget);

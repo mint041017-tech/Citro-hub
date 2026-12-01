@@ -154,14 +154,10 @@ class _TodoPageState extends State<TodoPage>
       child: DefaultTextStyle.merge(
         // 明确清掉下划线/装饰，避免弹窗文字出现多余的线。
         style: const TextStyle(decoration: TextDecoration.none),
-        child: Container(
+        child: CitroGlassPanel(
           width: 340,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(CitroColors.radii.card),
-            border: Border.all(color: c.line2),
-          ),
+          borderRadius: BorderRadius.circular(CitroColors.radii.card),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,27 +368,15 @@ class _TodoPageState extends State<TodoPage>
       child: Row(
         children: [
           if (!wide) ...[
-            Pressable(
-              onTap: () => _back(context),
-              scale: .92,
-              borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.line),
-                  boxShadow: CitroColors.shadows.card(c),
-                ),
-                child: Center(
-                  child: AppIcon(
-                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                    size: 18,
-                    color: c.ink2,
-                  ),
-                ),
+            CitroGlassIconButton(
+              icon: AppIcon(
+                strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                size: 18,
+                color: c.ink2,
               ),
+              label: '返回',
+              onTap: () => _back(context),
+              size: 38,
             ),
           ],
           if (!wide) ...[
@@ -431,27 +415,18 @@ class _TodoPageState extends State<TodoPage>
             Pressable(
               onTap: () => _openCreate(context),
               scale: .94,
-              child: Container(
+              child: CitroGlassPanel(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.small),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.accent.withAlpha(40),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
+                borderRadius: BorderRadius.circular(999),
+                tint: c.accent.withValues(alpha: .16),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AppIcon(
                       strokeSvg(AppIcons.plus, width: 2.2),
                       size: 16,
-                      color: c.onAccent,
+                      color: c.accent,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -459,7 +434,7 @@ class _TodoPageState extends State<TodoPage>
                       style: context.ui(
                         size: CitroType.label,
                         weight: CitroType.strong,
-                        color: c.onAccent,
+                        color: c.accent,
                       ),
                     ),
                   ],
@@ -1483,24 +1458,31 @@ class _ScheduleViewState extends State<_ScheduleView> {
                 Pressable(
                   onTap: () => widget.onCreate(_selected),
                   scale: .95,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIcon(
-                        strokeSvg(AppIcons.plus, width: 2),
-                        size: 14,
-                        color: context.c.accentInk,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '加一条',
-                        style: context.ui(
-                          size: CitroType.caption,
-                          weight: CitroType.strong,
-                          color: context.c.accentInk,
+                  child: CitroGlassPanel(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIcon(
+                          strokeSvg(AppIcons.plus, width: 2),
+                          size: 14,
+                          color: context.c.accent,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          '加一条',
+                          style: context.ui(
+                            size: CitroType.caption,
+                            weight: CitroType.strong,
+                            color: context.c.accent,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -1812,27 +1794,36 @@ class _ScheduleViewState extends State<_ScheduleView> {
           if (week) _month = DateTime(_selected.year, _selected.month);
         });
       },
-      child: AnimatedContainer(
-        duration: CitroMotion.hover,
-        curve: CitroMotion.easeColor,
-        height: 26,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          // 选中段：accentLt 底 + accentInk 字 + 淡光晕，与全站选中态一致。
-          color: active ? c.accentLt : c.bg2.withAlpha(90),
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          border: Border.all(color: active ? c.accent : c.line),
-          boxShadow: active ? CitroColors.shadows.glow(c) : null,
-        ),
-        child: Text(
-          label,
-          style: context.ui(
-            size: CitroType.caption,
-            weight: active ? CitroType.strong : CitroType.regular,
-            color: active ? c.accentInk : c.ink2,
-          ),
-        ),
+      child: SizedBox(
+        height: 30,
+        child: active
+            ? CitroGlassPanel(
+                borderRadius: BorderRadius.circular(999),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Center(
+                  child: Text(
+                    label,
+                    style: context.ui(
+                      size: CitroType.caption,
+                      weight: CitroType.strong,
+                      color: c.ink,
+                    ),
+                  ),
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Center(
+                  child: Text(
+                    label,
+                    style: context.ui(
+                      size: CitroType.caption,
+                      weight: CitroType.regular,
+                      color: c.ink2,
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
     return Row(

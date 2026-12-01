@@ -25,7 +25,6 @@ class RefreshRate {
     _leases = 0;
   }
 
-
   static void acquire() {
     _leases++;
     if (_leases != 1) return;
@@ -71,9 +70,11 @@ class RefreshRate {
         final refresh = (m['refresh'] as num?)?.toDouble() ?? 0;
         final requested = (m['requested'] as num?)?.toDouble() ?? 0;
         final powerSave = m['powerSave'] == true;
-        debugPrint('[refresh] actual=${refresh.toStringAsFixed(1)}Hz '
-            'requested=${requested.toStringAsFixed(1)}Hz '
-            'powerSave=$powerSave modes=${m['supported']}');
+        debugPrint(
+          '[refresh] actual=${refresh.toStringAsFixed(1)}Hz '
+          'requested=${requested.toStringAsFixed(1)}Hz '
+          'powerSave=$powerSave modes=${m['supported']}',
+        );
         // 已经稳定落在申请值附近，不用继续轮询。
         if (requested > 0 && (refresh - requested).abs() < 3) return;
       } catch (_) {

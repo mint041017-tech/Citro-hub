@@ -15,6 +15,7 @@ import '../widgets/paper.dart';
 import '../widgets/shared_element.dart';
 import '../widgets/tablet_shell.dart';
 import 'web_scrapbook.dart';
+import '../theme/glass.dart';
 
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
@@ -217,13 +218,9 @@ class _GameCard extends StatelessWidget {
       scale: .98,
       borderRadius: shape,
       hoverShadow: false,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: shape,
-          boxShadow: CitroColors.shadows.card(c),
-        ),
+      child: CitroGlassPanel(
+        borderRadius: shape,
+        material: CitroGlassMaterial.regular,
         child: Column(
           children: [
             Expanded(
@@ -291,7 +288,6 @@ class _GameCard extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.symmetric(horizontal: large ? 12 : 10),
               decoration: BoxDecoration(
-                color: c.surface,
                 border: Border(
                   top: BorderSide(color: identity.primary.withAlpha(40)),
                 ),

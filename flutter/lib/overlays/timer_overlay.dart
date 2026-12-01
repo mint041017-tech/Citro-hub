@@ -108,7 +108,9 @@ class _TimerCapsuleOverlayState extends State<TimerCapsuleOverlay> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       color: bg,
-                      borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.chip,
+                      ),
                       border: Border.all(
                         color: c.accent.withAlpha(170),
                         width: 1.2,

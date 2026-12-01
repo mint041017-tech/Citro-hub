@@ -9,11 +9,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'liquid_board_metrics.dart';
 import 'game_common.dart' show showGameLeaderboard;
-import 'game_ui.dart'
-    show
-        GameActionButton,
-        GameIcons,
-        GameScaffold;
+import 'game_ui.dart' show GameActionButton, GameIcons, GameScaffold;
 import 'game_web_shell.dart';
 
 /// 咕噜果冻铺 Web 版：资源内联进单页 HTML。
@@ -197,7 +193,8 @@ class _GameLiquidPageState extends State<GameLiquidPage>
         GameActionButton(
           label: '排行榜',
           icon: GameIcons.trophy,
-          onTap: () => showGameLeaderboard(context, game: 'liquid', title: '咕噜果冻铺'),
+          onTap: () =>
+              showGameLeaderboard(context, game: 'liquid', title: '咕噜果冻铺'),
         ),
       ],
       boardGap: 12,

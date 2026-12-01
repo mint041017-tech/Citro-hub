@@ -76,8 +76,7 @@ class CheckinSync {
   static const _action = 'action';
   static const _reflection = 'reflection';
 
-  static String _key(String account) =>
-      'citro_checkin_outbox_v1_$account';
+  static String _key(String account) => 'citro_checkin_outbox_v1_$account';
 
   static List<CheckinSyncOp> load(String account) {
     try {
@@ -176,9 +175,7 @@ class CheckinSync {
     void Function(CheckinDayEntry latest)? onConflict,
   }) async {
     if (Api.token == null || Api.token!.isEmpty) {
-      return const CheckinSyncRun(
-        message: '已存本机，联网后再同步',
-      );
+      return const CheckinSyncRun(message: '已存本机，联网后再同步');
     }
     var ops = _sort(load(account));
     if (ops.isEmpty) return const CheckinSyncRun();
@@ -239,10 +236,7 @@ class CheckinSync {
             ops[0] = CheckinSyncOp(
               kind: op.kind,
               date: op.date,
-              payload: {
-                ...op.payload,
-                'rev': latest.rev,
-              },
+              payload: {...op.payload, 'rev': latest.rev},
               ts: DateTime.now().millisecondsSinceEpoch,
               conflict: true,
             );

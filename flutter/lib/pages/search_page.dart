@@ -33,16 +33,11 @@ class SearchPage extends StatelessWidget {
                       children: [
                         Pressable(
                           onTap: () => popOrHome(context),
-                          child: Container(
+                          child: CitroGlassPanel(
                             height: 40,
                             padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              borderRadius: BorderRadius.circular(
-                                CitroColors.radii.chip,
-                              ),
-                              border: Border.all(color: c.line),
-                              boxShadow: CitroColors.shadows.card(c),
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
                             ),
                             child: Row(
                               children: [

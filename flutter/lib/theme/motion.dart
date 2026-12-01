@@ -56,6 +56,9 @@ class CitroMotion {
   /// tooltip、小气泡。
   static const Duration popover = Duration(milliseconds: 180);
 
+  /// 启动页 → 主界面交接：品牌动画可以长，壳层交接要利落。
+  static const Duration boot = Duration(milliseconds: 420);
+
   /// 弹窗进场。窗口本身的位移/缩放略慢于内容，视觉更稳。
   static const Duration modal = Duration(milliseconds: 280);
   static const Duration modalReverse = Duration(milliseconds: 200);
@@ -87,8 +90,8 @@ class CitroMotion {
 
   /// 底部 Tab 切换的整宽横移：新旧两页并排一起滑过固定的背景。
   /// 触屏留一点惯性，桌面更利落。
-  static const Duration tabSlide = Duration(milliseconds: 340);
-  static const Duration tabSlideDesktop = Duration(milliseconds: 260);
+  static const Duration tabSlide = Duration(milliseconds: 260);
+  static const Duration tabSlideDesktop = Duration(milliseconds: 220);
 
   /// 横移曲线：起步快、收尾很长很软（iOS 页面滑动的手感），
   /// 两页始终首尾相接，不会出现空白或重叠。

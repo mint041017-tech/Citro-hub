@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_version.dart';
-import '../data/cards.dart';
 import '../overlays/auth_modal.dart';
 import '../overlays/blocked_users.dart';
 import '../overlays/delete_account.dart';
@@ -16,18 +16,17 @@ import '../overlays/update_dialog.dart';
 import '../services/api.dart';
 import '../services/models.dart';
 import '../services/notifications.dart';
-import '../services/orientation.dart';
 import '../services/platform.dart' as platform;
 import '../services/updater.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
+import '../theme/native.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
-import '../widgets/card_morph.dart';
 import '../widgets/modal.dart';
 import '../widgets/paper.dart';
 import '../widgets/shared_element.dart';
-import '../widgets/tablet_shell.dart';
 import 'legal_page.dart';
 
 /// 「我的」以左侧抽屉展示：四端统一。
@@ -55,11 +54,7 @@ Future<void> showMeSidebar(BuildContext context) {
           : CitroMotion.sheetReverse,
       pageBuilder: (ctx, _, _) => const _MeSidebar(),
       transitionsBuilder: (ctx, animation, secondary, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: CitroMotion.drawer,
-          reverseCurve: CitroMotion.exit,
-        );
+        final curved = animation.drive(CurveTween(curve: CitroMotion.drawer));
         if (reduce) return FadeTransition(opacity: curved, child: child);
         return SlideTransition(
           position: Tween<Offset>(
@@ -123,16 +118,12 @@ class _MeSidebarState extends State<_MeSidebar>
         ? math.min(420.0, media.size.width * .5)
         : media.size.width * .88;
     const radius = Radius.circular(28);
-    final panel = SizedBox(
-      width: _width,
-      height: media.size.height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: const BorderRadius.horizontal(right: radius),
-          boxShadow: CitroColors.shadows.lg(context.c),
-        ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.horizontal(right: radius),
+    final panel = CitroGlassGroup(
+      child: SizedBox(
+        width: _width,
+        height: media.size.height,
+        child: CitroGlass(
+          borderRadius: BorderRadius.all(radius),
           child: MediaQuery(
             // 面板就是「我的」的全部视口：宽度换成面板宽，右侧不再有安全区。
             data: media.copyWith(
@@ -246,6 +237,7 @@ class MePage extends StatelessWidget {
           const SizedBox(width: AppSpacing.x1),
           _CircleIconButton(
             icon: AppIcons.scan,
+            label: '扫码登录',
             strokeWidth: 2,
             onTap: () => showScanLogin(context),
           ),
@@ -254,6 +246,7 @@ class MePage extends StatelessWidget {
           const SizedBox(width: AppSpacing.x1),
           _CircleIconButton(
             icon: AppIcons.close,
+            label: '关闭设置',
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ],
@@ -314,6 +307,8 @@ class MePage extends StatelessWidget {
     return _GroupCard(
       children: [
         const _ThemeRow(),
+        const _RowDivider(),
+        const _GlassStyleRow(),
         const _RowDivider(),
         _SettingsSwitchRow(
           icon: AppIcons.bell,
@@ -388,10 +383,16 @@ class MePage extends StatelessWidget {
           _SettingsRow(
             icon: AppIcons.book,
             label: '账号注销说明',
-            onTap: () => launchUrl(
-              Uri.parse('/account-deletion.html'),
-              mode: LaunchMode.externalApplication,
-            ),
+            onTap: () async {
+              try {
+                await launchUrl(
+                  Uri.parse('https://chimu-claw.xyz/account-deletion.html'),
+                  mode: LaunchMode.externalApplication,
+                );
+              } catch (_) {
+                // 设备没有可用浏览器时静默失败。
+              }
+            },
           ),
         ],
       ],
@@ -513,7 +514,7 @@ class MePage extends StatelessWidget {
   }
 }
 
-/// 白色大圆角分组卡：组内行高一致，行间用缩进细线分隔。
+/// 液态玻璃分组卡：组内行高一致，行间用缩进细线分隔。
 class _GroupCard extends StatelessWidget {
   final List<Widget> children;
 
@@ -521,30 +522,12 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    // 在色场里（资料卡）：交给 CitroCard 画成彩色玻璃块。
-    if (CitroFieldScope.toneOf(context) != null) {
-      return CitroCard(
-        padding: EdgeInsets.zero,
-        clip: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      );
-    }
-    // iOS 分组列表：沿用全局玻璃表面，深色下保持半透明而不是白色实底。
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(CitroColors.radii.inner + 2),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(CitroColors.radii.inner + 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
+    return CitroCard(
+      padding: EdgeInsets.zero,
+      clip: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
     );
   }
@@ -563,8 +546,8 @@ class _RowDivider extends StatelessWidget {
   );
 }
 
-/// 设置行左侧的图标块：accentLt 圆角底 + accentInk 图标，随背景主题色变。
-/// 危险行（退出 / 注销）改用 dangerSoft + danger。
+/// 设置行左侧图标：无底色，仅保留语义色线性图标。
+/// 危险行（退出 / 注销）使用 danger，其余使用 accentInk。
 class _IconTile extends StatelessWidget {
   final String icon;
   final bool danger;
@@ -574,44 +557,30 @@ class _IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    // iOS 设置页的图标块：实心色底 + 白色线性图标，上亮下深一点点。
-    final base = danger ? c.danger : c.accent2;
-    return Container(
+    return SizedBox(
       width: 32,
       height: 32,
-      decoration: BoxDecoration(
-        color: base,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      alignment: Alignment.center,
-      child: AppIcon(
-        strokeSvg(icon, width: 2.2),
-        size: 18,
-        color: danger ? const Color(0xFFFFFFFF) : c.onAccent,
+      child: Center(
+        child: AppIcon(
+          strokeSvg(icon, width: 2.2),
+          size: 20,
+          color: danger ? c.danger : c.accentInk,
+        ),
       ),
     );
   }
 }
 
-/// 整行宽的组内细线，用于无图标的块（资料卡、收藏入口）之后。
-class _BlockDivider extends StatelessWidget {
-  const _BlockDivider();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: CitroDivider(color: context.c.line),
-  );
-}
-
-/// 圆形图标按钮：白底 + 1px 描边，标题栏右侧的关闭 / 扫一扫共用。
+/// 圆形图标按钮：与全站一致的液态玻璃底。
 class _CircleIconButton extends StatelessWidget {
   final String icon;
+  final String label;
   final double strokeWidth;
   final VoidCallback onTap;
 
   const _CircleIconButton({
     required this.icon,
+    required this.label,
     required this.onTap,
     this.strokeWidth = 2.2,
   });
@@ -619,22 +588,26 @@ class _CircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: c.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: c.line),
-          boxShadow: CitroColors.shadows.card(c),
-        ),
-        child: Center(
-          child: AppIcon(
-            strokeSvg(icon, width: strokeWidth),
-            size: 16,
-            color: c.ink2,
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: Pressable(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
+          child: CitroGlass(
+            width: AppSpacing.touch,
+            height: AppSpacing.touch,
+            borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
+            child: Center(
+              child: AppIcon(
+                strokeSvg(icon, width: strokeWidth),
+                size: 17,
+                color: c.ink2,
+              ),
+            ),
           ),
         ),
       ),
@@ -751,27 +724,6 @@ class _ProfileCellState extends State<_ProfileCell> {
                                 ),
                                 if (user != null) ...[
                                   const SizedBox(width: AppSpacing.x1),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: c.mintSoft,
-                                      borderRadius: BorderRadius.circular(
-                                        CitroColors.radii.chip,
-                                      ),
-                                      border: Border.all(color: c.mintLine),
-                                    ),
-                                    child: Text(
-                                      widget.state.loggedIn ? '云端同步' : '游客',
-                                      style: context.body(
-                                        size: CitroType.micro,
-                                        weight: CitroType.medium,
-                                        color: c.mintInk,
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ],
                             ),
@@ -798,48 +750,6 @@ class _ProfileCellState extends State<_ProfileCell> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.inner,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _heroStat(
-                            context,
-                            '连续打卡',
-                            '${widget.state.checkinStreak} 天',
-                          ),
-                        ),
-                        _heroDivider(c),
-                        Expanded(
-                          child: _heroStat(
-                            context,
-                            '卡面收藏',
-                            CardCatalog.all.isEmpty
-                                ? '—'
-                                : '${widget.state.cardOwnedCount}/${CardCatalog.all.length}',
-                          ),
-                        ),
-                        _heroDivider(c),
-                        Expanded(
-                          child: _heroStat(
-                            context,
-                            '抽卡机会',
-                            '${widget.state.cardCredits} 次',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -848,38 +758,6 @@ class _ProfileCellState extends State<_ProfileCell> {
       ),
     );
   }
-}
-
-Widget _heroDivider(CitroColors c) => Container(
-  width: 1,
-  height: 24,
-  margin: const EdgeInsets.symmetric(horizontal: 4),
-  color: c.line,
-);
-
-Widget _heroStat(BuildContext context, String label, String value) {
-  final c = context.c;
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      Text(
-        value,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.hand(
-          size: CitroType.titleLg,
-          weight: CitroType.strong,
-          color: c.ink,
-          height: 1.1,
-        ),
-      ),
-      const SizedBox(height: 2),
-      Text(
-        label,
-        style: context.body(size: CitroType.micro, color: c.inkSoft),
-      ),
-    ],
-  );
 }
 
 /// 通用设置行：24px 描边图标 + 标题 + 右侧灰字值 + 箭头。
@@ -1109,7 +987,7 @@ class _ThemeRow extends StatelessWidget {
     final c = context.c;
     final current = context.app.themeMode;
     return SizedBox(
-      height: 56,
+      height: 68,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
@@ -1131,7 +1009,7 @@ class _ThemeRow extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerRight,
                 child: SizedBox(
-                  width: 132,
+                  width: 144,
                   child: _ThemeSegments(
                     current: current,
                     onChanged: context.app.setThemeMode,
@@ -1146,7 +1024,95 @@ class _ThemeRow extends StatelessWidget {
   }
 }
 
-/// 三段式分段控件：surface2 容器 + 999 圆角；选中段 ink 底 + bg 字。
+/// 玻璃外观版本：色调 / 透明。
+class _GlassStyleRow extends StatelessWidget {
+  const _GlassStyleRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final current = context.app.glassVariant;
+    const variants = [CitroGlassVariant.tinted, CitroGlassVariant.transparent];
+    return SizedBox(
+      height: 68,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            const _IconTile(AppIcons.sparkle),
+            const SizedBox(width: 12),
+            Text(
+              '玻璃样式',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.body(
+                size: CitroType.bodyLg,
+                weight: CitroType.medium,
+                color: c.ink,
+              ),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: 150,
+                  child: GlassSegmentedControl(
+                    segments: const [
+                      GlassSegment(label: '色调'),
+                      GlassSegment(label: '透明'),
+                    ],
+                    selectedIndex: variants.indexOf(current),
+                    onSegmentSelected: (index) =>
+                        context.app.setGlassVariant(variants[index]),
+                    height: 44,
+                    borderRadius: 999,
+                    indicatorBorderRadius: 999,
+                    padding: const EdgeInsets.all(3),
+                    indicatorColor: c.controlKnob,
+                    selectedTextStyle: context.body(
+                      size: CitroType.label,
+                      weight: CitroType.strong,
+                      color: c.ink,
+                    ),
+                    unselectedTextStyle: context.body(
+                      size: CitroType.label,
+                      weight: CitroType.regular,
+                      color: c.inkSoft,
+                    ),
+                    indicatorJelly: IndicatorJellyPhysics.native,
+                    indicatorPinchStrength: .7,
+                    indicatorExpansion: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    indicatorSettings: LiquidGlassSettings.ios27Indicator
+                        .copyWith(
+                          thickness: 42,
+                          refractiveIndex: 1.32,
+                          rimLight: 1.25,
+                          chromaticAberration: .12,
+                          lightIntensity: .35,
+                          shadowElevation: 8,
+                        ),
+                    settings: CitroGlassStyle.of(
+                      CitroGlassMaterial.regular,
+                      dark: c.dark,
+                      variant: current,
+                    ).widgetSettings,
+                    useOwnLayer: true,
+                    quality: GlassQuality.premium,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 三段式胶囊分段控件：上游 Liquid Morph Engine 弹簧物理 + 抬高镜片。
 class _ThemeSegments extends StatelessWidget {
   final ThemeMode current;
   final ValueChanged<ThemeMode> onChanged;
@@ -1156,79 +1122,56 @@ class _ThemeSegments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final reduce = CitroMotion.reduced(context);
     final modes = _ThemeRow._modes;
     final currentIndex = modes.indexOf(current).clamp(0, modes.length - 1);
-    // iOS 分段控件：灰色轨道 + 白色浮起滑块，圆角矩形而不是胶囊。
-    return Container(
-      height: 34,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(9),
+    return GlassSegmentedControl(
+      segments: [
+        for (final mode in modes)
+          GlassSegment(
+            icon: AppIcon(
+              strokeSvg(_ThemeRow._icon(mode), width: 2),
+              size: 20,
+              color: mode == current ? c.ink : c.inkSoft,
+            ),
+            semanticLabel: _ThemeRow._label(mode),
+            tooltip: _ThemeRow._label(mode),
+          ),
+      ],
+      selectedIndex: currentIndex,
+      onSegmentSelected: (index) => onChanged(modes[index]),
+      height: 44,
+      borderRadius: 999,
+      indicatorBorderRadius: 999,
+      padding: const EdgeInsets.all(3),
+      indicatorColor: c.controlKnob,
+      indicatorJelly: IndicatorJellyPhysics.native,
+      indicatorPinchStrength: .7,
+      indicatorExpansion: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 6,
       ),
-      child: LayoutBuilder(
-        builder: (context, cons) {
-          final segW = cons.maxWidth / modes.length;
-          return Stack(
-            children: [
-              // 一枚滑块指示当前项：surface 浮起块 + accent 光晕，
-              // 图标用 accentInk，像系统分段控件，也跟随背景主题色。
-              AnimatedAlign(
-                duration: reduce ? Duration.zero : CitroMotion.indicator,
-                curve: CitroMotion.emphasized,
-                alignment: Alignment(
-                  -1 + 2 * currentIndex / (modes.length - 1),
-                  0,
-                ),
-                child: Container(
-                  width: segW,
-                  decoration: BoxDecoration(
-                    color: c.dark
-                        ? const Color(0xFF636366)
-                        : const Color(0xFFFFFFFF),
-                    borderRadius: BorderRadius.circular(7),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x1F000000),
-                        blurRadius: 8,
-                        offset: Offset(0, 3),
-                      ),
-                      BoxShadow(color: Color(0x0A000000), blurRadius: 1),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final mode in modes)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: mode == current,
-                        label: _ThemeRow._label(mode),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => onChanged(mode),
-                          child: SizedBox(
-                            height: 30,
-                            child: Center(
-                              child: AppIcon(
-                                strokeSvg(_ThemeRow._icon(mode), width: 2),
-                                size: 17,
-                                color: mode == current ? c.ink : c.inkSoft,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
+      indicatorSettings: LiquidGlassSettings.ios27Indicator.copyWith(
+        thickness: 42,
+        refractiveIndex: 1.32,
+        rimLight: 1.25,
+        chromaticAberration: .12,
+        lightIntensity: .35,
+        shadowElevation: 8,
+        shadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
+      settings: CitroGlassStyle.of(
+        CitroGlassMaterial.regular,
+        dark: c.dark,
+        variant: context.app.glassVariant,
+      ).widgetSettings,
+      useOwnLayer: true,
+      quality: GlassQuality.premium,
     );
   }
 }

@@ -70,7 +70,8 @@ void main() {
         tester.element(find.byType(MaterialApp)),
       );
     });
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/gsheep.png'),

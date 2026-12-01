@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -7,6 +9,7 @@ import 'pages/me_page.dart';
 import 'pages/res_page.dart';
 import 'pages/root_shell.dart';
 import 'theme/crisp_page_route.dart';
+import 'theme/glass.dart';
 import 'theme/motion.dart';
 import 'widgets/lazy_page.dart';
 
@@ -104,7 +107,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await todoLib.loadLibrary();
-          return todoLib.TodoPage(initialTab: tab);
+          return CitroGlassGroup(child: todoLib.TodoPage(initialTab: tab));
         },
       );
     }
@@ -121,7 +124,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await ledgerLib.loadLibrary();
-          return ledgerLib.LedgerPage(initialTab: tab);
+          return CitroGlassGroup(child: ledgerLib.LedgerPage(initialTab: tab));
         },
       );
     }
@@ -129,7 +132,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await calendarLib.loadLibrary();
-          return calendarLib.CalendarPage();
+          return CitroGlassGroup(child: calendarLib.CalendarPage());
         },
       );
     }
@@ -137,6 +140,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await mbtiLib.loadLibrary();
+          // 测试结果页有大量自定义 tint 玻璃，合并 layer 会丢掉单块染色。
           return mbtiLib.MbtiPage();
         },
       );
@@ -145,6 +149,8 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await testsHubLib.loadLibrary();
+          // 测试卡片使用自定义 tint，合并 layer 会统一成默认外观，
+          // 导致玻璃看起来“消失”；这里保持独立玻璃。
           return testsHubLib.TestsHubPage();
         },
       );
@@ -153,6 +159,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await keiLib.loadLibrary();
+          // 同上：关系测试页的玻璃卡是 tint 玻璃，不能合并成一层。
           return keiLib.KeiPage();
         },
       );
@@ -162,7 +169,9 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await checkinLib.loadLibrary();
-          return checkinLib.CheckinScrollPage(initialVolume: volume);
+          return CitroGlassGroup(
+            child: checkinLib.CheckinScrollPage(initialVolume: volume),
+          );
         },
       );
     }
@@ -170,18 +179,23 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await cookLib.loadLibrary();
-          return cookLib.CookPage();
+          return CitroGlassGroup(child: cookLib.CookPage());
         },
       );
     }
-    if (route == me) return const MePage();
+    if (route == me) {
+      return CitroGlassGroup(child: const MePage());
+    }
     // 资源库：非 Windows 直接开独立页；Windows 落进 RootShell 的第 5 个 Tab
     // （见 CitroRoutes.tabs 与 RootShell._pageAt）。
-    if (route == resources && !platform.isWindows) return const ResPage();
+    if (route == resources && !platform.isWindows) {
+      return CitroGlassGroup(child: const ResPage());
+    }
     if (route == play) {
       return CitroLazyPage(
         load: () async {
           await playLib.loadLibrary();
+          // 玩法抽签有大量自定义 tint 玻璃卡，合并 layer 会丢掉每块的染色。
           return playLib.PlayPage();
         },
       );
@@ -190,7 +204,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await searchLib.loadLibrary();
-          return searchLib.SearchPage();
+          return CitroGlassGroup(child: searchLib.SearchPage());
         },
       );
     }
@@ -198,7 +212,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await tingyuLib.loadLibrary();
-          return tingyuLib.TingyuPage();
+          return CitroGlassGroup(child: tingyuLib.TingyuPage());
         },
       );
     }

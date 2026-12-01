@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart' show compute, debugPrint, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show NetworkAssetBundle, rootBundle;
 import 'package:http/http.dart' as http;
@@ -11,6 +11,7 @@ import 'package:image/image.dart' as img;
 
 import '../data/cards.dart';
 import '../services/background_cache.dart';
+import '../services/home_background_store.dart';
 import '../state/app_state.dart';
 import '../theme/ambient_palette.dart';
 import '../theme/app_theme.dart';
@@ -40,6 +41,7 @@ class CitroBlendImage extends StatefulWidget {
     super.key,
     this.networkUrl,
     this.asset,
+    this.bytes,
     this.cover = false,
     this.ratio3x4 = false,
     this.lowRes = false,
@@ -70,6 +72,9 @@ class CitroBlendImage extends StatefulWidget {
 
   /// 包内资源路径（assets/card/...）；优先于 [networkUrl]。
   final String? asset;
+
+  /// 用户自定义背景的原始字节；非空时优先于 [asset] / [networkUrl]。
+  final Uint8List? bytes;
 
   /// 铺满整个容器（cover）而不是按屏宽缩到顶部（scaleDown）。
   ///
@@ -123,7 +128,9 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
   static double _lum(int r, int g, int b) {
     double ch(int v) {
       final x = v / 255;
-      return x <= .03928 ? x / 12.92 : math.pow((x + .055) / 1.055, 2.4).toDouble();
+      return x <= .03928
+          ? x / 12.92
+          : math.pow((x + .055) / 1.055, 2.4).toDouble();
     }
 
     return .2126 * ch(r) + .7152 * ch(g) + .0722 * ch(b);
@@ -157,8 +164,7 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
 
   /// 自适应罩面的透明度：至少 [min]；再往上加，直到「图 + 罩面」的合成
   /// 亮度落进可读区间——浅色模式暗部合成后亮度 ≥ 0.55，深色模式亮部
-  /// 合成后亮度 ≤ 0.08。这样灰字在任何背景图上都有足够对比度，
-  /// 明亮、低对比的图则保持通透。
+  /// 合成后亮度 ≤ 0.22。深色只比浅色略压暗，不再压到近黑。
   static double washAlpha(String key, Color wash, bool dark, double min) {
     final stats = _softStats[key];
     if (stats == null) return min;
@@ -169,7 +175,7 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
       final g = mix(a, wash.g * 255, probe.g * 255);
       final b = mix(a, wash.b * 255, probe.b * 255);
       final l = _lum(r, g, b);
-      if (dark ? l <= .08 : l >= .55) return a;
+      if (dark ? l <= .22 : l >= .55) return a;
     }
     return .96;
   }
@@ -182,9 +188,8 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
   static Future<Uint8List?> softFor(String key) {
     final hit = _softCache[key];
     if (hit != null) return Future.value(hit);
-    return _softInFlight[key] ??= _makeSoft(key).whenComplete(
-      () => _softInFlight.remove(key),
-    );
+    return _softInFlight[key] ??= _makeSoft(key)
+        .whenComplete(() => _softInFlight.remove(key));
   }
 
   static Future<Uint8List?> _makeSoft(String key) async {
@@ -293,17 +298,54 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
     if (widget.lowRes) return;
     if (oldWidget.networkUrl != widget.networkUrl ||
         oldWidget.asset != widget.asset ||
+        oldWidget.bytes != widget.bytes ||
         oldWidget.lowRes) {
       _future = _load();
     }
   }
 
   Future<_BgInfo> _load() {
+    final bytes = widget.bytes;
+    if (bytes != null) return infoForBytes(bytes);
     final key =
         widget.asset ??
         widget.networkUrl ??
         CitroTimeBackground.assetFor(DateTime.now());
     return ensureReady(key);
+  }
+
+  /// 自定义背景没有缓存键，直接从字节里解尺寸、底部色和主色。
+  /// 解码和取色都放到 isolate，避免选图/启动时卡住主 isolate。
+  static Future<_BgInfo> infoForBytes(Uint8List data) async {
+    final meta = await compute(_infoForBytesSync, data);
+    return _BgInfo(
+      'custom',
+      Size(meta[0], meta[1]),
+      Color(meta[2].toInt()),
+      Color(meta[3].toInt()),
+    );
+  }
+
+  /// 只返回可跨 isolate 的原始数值：宽、高、底部色、主色。
+  static List<double> _infoForBytesSync(Uint8List data) {
+    final decoded = img.decodeImage(data);
+    if (decoded == null) {
+      final base = CitroTimeBackground.baseColor().toARGB32().toDouble();
+      return [0, 0, base, base];
+    }
+    final bottom = _sampleBottom(decoded);
+    final accent =
+        extractAccentColor(decoded.width, decoded.height, (x, y) {
+          final p = decoded.getPixel(x, y);
+          return (p.r.toInt(), p.g.toInt(), p.b.toInt());
+        })?.toARGB32() ??
+        bottom.toARGB32();
+    return [
+      decoded.width.toDouble(),
+      decoded.height.toDouble(),
+      bottom.toARGB32().toDouble(),
+      accent.toDouble(),
+    ];
   }
 
   static Future<_BgInfo> _decode(String key) async {
@@ -343,14 +385,10 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
       if (decoded != null) {
         final bottom = _sampleBottom(decoded);
         final accent =
-            extractAccentColor(
-              decoded.width,
-              decoded.height,
-              (x, y) {
-                final p = decoded.getPixel(x, y);
-                return (p.r.toInt(), p.g.toInt(), p.b.toInt());
-              },
-            )?.toARGB32() ??
+            extractAccentColor(decoded.width, decoded.height, (x, y) {
+              final p = decoded.getPixel(x, y);
+              return (p.r.toInt(), p.g.toInt(), p.b.toInt());
+            })?.toARGB32() ??
             bottom.toARGB32();
         unawaited(
           BackgroundCache.writeMeta(
@@ -373,7 +411,12 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
         );
       }
     } catch (_) {}
-    return _BgInfo(key, Size.zero, CitroTimeBackground.baseColor(), CitroTimeBackground.baseColor());
+    return _BgInfo(
+      key,
+      Size.zero,
+      CitroTimeBackground.baseColor(),
+      CitroTimeBackground.baseColor(),
+    );
   }
 
   /// 网络图字节：先读磁盘缓存，没有再下载并写回。
@@ -400,10 +443,14 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
     // Web 上没有 dart:io 的 HttpClient（NetworkAssetBundle 会抛
     // Platform._version），走 http 包；字节缓存与解码逻辑保持一致。
     final bytes = kIsWeb
-        ? await http.readBytes(Uri.parse(url)).timeout(const Duration(seconds: 12))
-        : (await NetworkAssetBundle(
-            Uri.parse(url),
-          ).load(url).timeout(const Duration(seconds: 12))).buffer.asUint8List();
+        ? await http
+              .readBytes(Uri.parse(url))
+              .timeout(const Duration(seconds: 12))
+        : (await NetworkAssetBundle(Uri.parse(url))
+                  .load(url)
+                  .timeout(const Duration(seconds: 12)))
+              .buffer
+              .asUint8List();
     if (bytes.isEmpty) throw Exception('background image is empty');
     unawaited(BackgroundCache.writeBytes(url, bytes));
     return bytes;
@@ -431,6 +478,31 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
 
   Widget _softBuild(BuildContext context) {
     final c = context.c;
+    final custom = widget.bytes;
+    if (custom != null) {
+      final image = Image.memory(
+        custom,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        cacheWidth: 48,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.high,
+      );
+      final min = widget.washMin;
+      if (min == null) return ColoredBox(color: c.bg, child: image);
+      final wash = widget.washColor ?? c.bg;
+      return ColoredBox(
+        color: c.bg,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            image,
+            ColoredBox(color: wash.withValues(alpha: min)),
+          ],
+        ),
+      );
+    }
     final key =
         widget.asset ??
         widget.networkUrl ??
@@ -481,6 +553,7 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
         final size = info?.size ?? Size.zero;
         final url = widget.networkUrl;
         final asset = widget.asset;
+        final custom = widget.bytes;
         // 图按原始比例缩到屏宽（不放大），下边缘就是卡片区的起点。
         if (size != Size.zero) {
           final screenW = MediaQuery.sizeOf(context).width;
@@ -510,9 +583,20 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
         // 图没盖到的下方区域用奶米 #F9EDD7，和卡片区连成一整块。
         // 网络图优先用缓存字节上屏（MemoryImage），避免二次下载。
         final decodeW = widget.lowRes ? 40 : 512;
-        final quality = widget.lowRes ? FilterQuality.high : FilterQuality.medium;
+        final quality = widget.lowRes
+            ? FilterQuality.high
+            : FilterQuality.medium;
         Widget? placed;
-        if (asset != null) {
+        if (custom != null) {
+          placed = Image.memory(
+            custom,
+            fit: fit,
+            alignment: alignment,
+            cacheWidth: decodeW,
+            filterQuality: quality,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
+        } else if (asset != null) {
           placed = Image.asset(
             asset,
             fit: fit,
@@ -559,10 +643,7 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
         }
         return ColoredBox(
           color: context.c.bg,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [placed],
-          ),
+          child: Stack(fit: StackFit.expand, children: [placed]),
         );
       },
     );
@@ -685,13 +766,23 @@ class CitroAmbientBackground extends StatefulWidget {
   /// 让整页 golden 确定性复现。生产环境保持 null，行为不受影响。
   static String? debugTimeAsset;
 
+  /// 深色模式下所有无 scrim 背景图的统一压暗强度。
+  static const double darkBackdropDim = .35;
+
+  /// 浅色模式统一压暗：背景图本身偏亮，玻璃面板又几乎全透明，浅色主题
+  /// 需要一层很淡的暗罩把画面压下来，否则整页会发白发飘。
+  static const double lightBackdropDim = .07;
+
+  /// 有罩面的页面再补一层更轻的暗罩，避免“白罩 + 亮图”叠得更亮。
+  static const double lightScrimDim = .05;
+
   /// 浅色主题罩面：压白，深色文字读得清。
   static const Widget scrimLight = DecoratedBox(
     decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0x66FFFFFF), Color(0x1AFFFFFF), Color(0x4DFFFFFF)],
+        colors: [Color(0x40FFFFFF), Color(0x0DFFFFFF), Color(0x33FFFFFF)],
         stops: [0, .5, 1],
       ),
     ),
@@ -703,7 +794,7 @@ class CitroAmbientBackground extends StatefulWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0x80000000), Color(0x1A000000), Color(0x59000000)],
+        colors: [Color(0x40000000), Color(0x0A000000), Color(0x2E000000)],
         stops: [0, .5, 1],
       ),
     ),
@@ -724,6 +815,10 @@ class CitroAmbientBackground extends StatefulWidget {
   /// 这里只做转发，供首页等外部调用。
   static void cycle() => _CitroAmbientBackgroundState.cycle();
 
+  /// 长按首页背景：把用户选的图设为整页自定义背景。
+  static Future<void> setCustom(Uint8List bytes) =>
+      _CitroAmbientBackgroundState.setCustom(bytes);
+
   @override
   State<CitroAmbientBackground> createState() => _CitroAmbientBackgroundState();
 }
@@ -734,6 +829,10 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
 
   /// 可切换的背景列表：已收藏的卡面。一张都没有时退回时段背景图。
   static List<CardFace> _faces = const [];
+
+  /// 用户长按首页背景选的自定义图；非空时优先于所有内置背景。
+  static Uint8List? _customBytes;
+  static Future<void>? _customLoad;
 
   /// 当前背景在列表里的下标；-1 表示还没选过。
   static int _index = -1;
@@ -788,11 +887,64 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
     unawaited(_syncOwned());
   }
 
+  /// 用户自定义背景：启动时从 Application Support 读回。
+  static Future<void> ensureCustomLoaded() => _customLoad ??= _readCustom();
+
+  static Future<void> _readCustom() async {
+    try {
+      final bytes = await HomeBackgroundStore.read();
+      if (bytes == null || bytes.isEmpty) return;
+      _customBytes = bytes;
+      _revision.value++;
+      unawaited(_CitroBlendImageState.infoForBytes(bytes).then(_applyPalette));
+    } catch (_) {
+      // 读失败就当没有自定义背景，内置背景照常显示。
+    }
+  }
+
+  /// 长按首页背景选图后调用：压缩、立即上屏，并持久化到 Application Support。
+  static Future<void> setCustom(Uint8List raw) async {
+    final bytes = await compute(_compressBackground, raw);
+    _customBytes = bytes;
+    _revision.value++;
+    await HomeBackgroundStore.write(bytes);
+    _applyPalette(await _CitroBlendImageState.infoForBytes(bytes));
+  }
+
+  /// 大图解码、旋转、缩放、JPEG 编码都在后台 isolate 完成。
+  static Uint8List _compressBackground(Uint8List raw) {
+    final decoded = img.decodeImage(raw);
+    if (decoded == null) throw const FormatException('无法读取这张背景图');
+    final source = img.bakeOrientation(decoded);
+    final longest = math.max(source.width, source.height);
+    final resized = longest > 2000
+        ? img.copyResize(
+            source,
+            width: math.max(1, (source.width * 2000 / longest).round()),
+            height: math.max(1, (source.height * 2000 / longest).round()),
+            interpolation: img.Interpolation.linear,
+          )
+        : source;
+    return Uint8List.fromList(img.encodeJpg(resized, quality: 88));
+  }
+
+  /// 恢复内置背景。双击首页时会先退出自定义，再按原有逻辑循环换图。
+  static void clearCustom() {
+    if (_customBytes == null) return;
+    _customBytes = null;
+    _revision.value++;
+    unawaited(HomeBackgroundStore.clear());
+  }
+
   /// 双击首页背景：在背景图列表里循环切换。
   ///
   /// 列表是已收藏的卡面；一张都没有时退回时段背景图（清晨 / 白天 /
   /// 傍晚 / 夜晚）。切换的交叉淡化由 build 里的 [AnimatedSwitcher] 做。
   static void cycle() {
+    if (_customBytes != null) {
+      clearCustom();
+      return;
+    }
     if (!_listReady) return;
     if (_faces.isEmpty) {
       _timeAsset = _nextTimeAsset();
@@ -942,17 +1094,29 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
   static Future<void> prepare({BuildContext? context}) {
     final existing = _prepareFuture;
     if (existing != null) {
-      if (context != null) unawaited(existing.then((_) => precache(context)));
+      if (context != null) {
+        unawaited(
+          existing.then((_) {
+            if (context.mounted) precache(context);
+          }),
+        );
+      }
       return existing;
     }
     final future = _prepare();
     _prepareFuture = future;
-    if (context != null) return future.then((_) => precache(context));
+    if (context != null) {
+      return future.then((_) {
+        if (context.mounted) precache(context);
+      });
+    }
     return future;
   }
 
   static Future<void> _prepare() async {
     try {
+      await ensureCustomLoaded();
+      if (_customBytes != null) return;
       await _ensureList();
       final source = _source;
       // _applyOwned 在没有卡面时会固定一张时段背景图；这里的兜底
@@ -971,6 +1135,13 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
   /// 把当前背景提前塞进 Flutter 的 [ImageCache]，首帧不再现场解码。
   static void precache(BuildContext context) {
     if (!context.mounted) return;
+    final custom = _customBytes;
+    if (custom != null) {
+      unawaited(
+        precacheImage(MemoryImage(custom), context, onError: (_, _) {}),
+      );
+      return;
+    }
     final source = _source;
     unawaited(
       precacheImage(
@@ -989,6 +1160,7 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
   }
 
   Future<void> _pick() async {
+    await ensureCustomLoaded();
     await CardCatalog.ensureLoaded();
     if (!mounted) return;
     _applyOwned();
@@ -1019,6 +1191,7 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
   }
 
   Future<void> _prefetchCurrent() async {
+    if (_customBytes != null) return;
     final source = _source;
     final asset = source.$1;
     final url = source.$2;
@@ -1027,11 +1200,7 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
     _applyPalette(info);
     if (!mounted) return;
     unawaited(
-      precacheImage(
-        _providerFor(asset, url),
-        context,
-        onError: (_, _) {},
-      ),
+      precacheImage(_providerFor(asset, url), context, onError: (_, _) {}),
     );
   }
 
@@ -1045,10 +1214,14 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
   static final Map<int, ui.ImageFilter> _blurCache = {};
   static ui.ImageFilter _blurFilter(double sigma) {
     final q = ((sigma / 2).round() * 2).clamp(2, 32);
-    return _blurCache[q] ??= ui.ImageFilter.blur(sigmaX: q.toDouble(), sigmaY: q.toDouble());
+    return _blurCache[q] ??= ui.ImageFilter.blur(
+      sigmaX: q.toDouble(),
+      sigmaY: q.toDouble(),
+    );
   }
 
   Future<void> _prefetchNext() async {
+    if (_customBytes != null) return;
     final source = _nextSource;
     final asset = source.$1;
     final url = source.$2;
@@ -1070,10 +1243,16 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
   Widget build(BuildContext context) {
     // 卡面原图已打包进包内，优先用本地资源；否则退回网络图 / 时段背景。
     final source = _source;
+    final custom = _customBytes;
     final blend = CitroBlendImage(
-      key: ValueKey('${source.$1 ?? ''}|${source.$2 ?? ''}'),
-      asset: source.$1,
-      networkUrl: source.$2,
+      key: ValueKey(
+        custom != null
+            ? 'custom|${custom.length}|${custom.hashCode}'
+            : '${source.$1 ?? ''}|${source.$2 ?? ''}',
+      ),
+      bytes: custom,
+      asset: custom == null ? source.$1 : null,
+      networkUrl: custom == null ? source.$2 : null,
       cover: widget.cover,
       ratio3x4: widget.ratio3x4,
       lowRes: widget.lowRes,
@@ -1088,6 +1267,16 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
         duration: CitroMotion.guard(context, _bgFade),
         switchInCurve: CitroMotion.curveFor(context, CitroMotion.easeInOut),
         switchOutCurve: CitroMotion.curveFor(context, CitroMotion.easeInOut),
+        // 只做淡入淡出叠化，不要缩放：旧底片和新底片同尺寸交叉淡化。
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
+        layoutBuilder: (currentChild, previousChildren) => Stack(
+          fit: StackFit.expand,
+          children: [
+            ...previousChildren,
+            if (currentChild != null) currentChild,
+          ],
+        ),
         child: blend,
       );
     }
@@ -1102,11 +1291,38 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
         child: image,
       );
     }
-    if (!widget.scrim) return image;
+    final isDark = Theme.maybeBrightnessOf(context) == Brightness.dark;
+    if (!widget.scrim) {
+      // 首页卡片底、其他页面沉浸背景都走这里：深色统一压暗一档。
+      // 必须用 Stack 把黑色放在图片上面；ColoredBox(child: image) 会把
+      // 颜色画在图片后面，被不透明图片完全盖住。
+      if (!isDark) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            image,
+            ColoredBox(
+              color: Colors.black.withAlpha(
+                (CitroAmbientBackground.lightBackdropDim * 255).round(),
+              ),
+            ),
+          ],
+        );
+      }
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          image,
+          ColoredBox(
+            color: Colors.black.withAlpha(
+              (CitroAmbientBackground.darkBackdropDim * 255).round(),
+            ),
+          ),
+        ],
+      );
+    }
     final useDark =
         widget.darkScrim || Theme.maybeBrightnessOf(context) == Brightness.dark;
-    // 「压暗」只看真实主题：只有深色模式才加，浅色模式背景图保持原样。
-    final isDark = Theme.maybeBrightnessOf(context) == Brightness.dark;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -1114,6 +1330,12 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
         useDark
             ? CitroAmbientBackground.scrimDark
             : CitroAmbientBackground.scrimLight,
+        if (!useDark)
+          ColoredBox(
+            color: Colors.black.withAlpha(
+              (CitroAmbientBackground.lightScrimDim * 255).round(),
+            ),
+          ),
         if (widget.dim > 0 && isDark)
           ColoredBox(color: Colors.black.withAlpha((widget.dim * 255).round())),
       ],

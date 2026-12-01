@@ -49,9 +49,29 @@ Widget _artFor(GameIdentity id) {
   return switch (id.key) {
     'g2048' => _art2048(id),
     'gmem' => _artMem(id),
-    'gsudoku' => _artGrid(id, _sudokuMask, const ['5', '3', '', '', '7', '', '', '', '']),
+    'gsudoku' => _artGrid(id, _sudokuMask, const [
+      '5',
+      '3',
+      '',
+      '',
+      '7',
+      '',
+      '',
+      '',
+      '',
+    ]),
     'gnono' => _artGrid(id, _nonoMask, null),
-    'gslide' => _artGrid(id, _slideMask, const ['1', '2', '3', '4', '5', '6', '7', '8', '']),
+    'gslide' => _artGrid(id, _slideMask, const [
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '',
+    ]),
     'gsnake' => _artSnake(id),
     'gsheep' => _artSheep(id),
     'gjump' => _artJump(id),
@@ -82,7 +102,11 @@ Widget _tile(
       color: bg,
       borderRadius: BorderRadius.circular(radius),
       boxShadow: const [
-        BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 3)),
+        BoxShadow(
+          color: Color(0x14000000),
+          blurRadius: 6,
+          offset: Offset(0, 3),
+        ),
       ],
     ),
     alignment: Alignment.center,
@@ -126,11 +150,27 @@ Widget _artMem(GameIdentity id) {
       children: [
         Positioned(
           left: 8,
-          child: _tile('橘', id.primary, id.onPrimary, w: 26, h: 34, radius: 8, fontSize: 13),
+          child: _tile(
+            '橘',
+            id.primary,
+            id.onPrimary,
+            w: 26,
+            h: 34,
+            radius: 8,
+            fontSize: 13,
+          ),
         ),
         Positioned(
           right: 8,
-          child: _tile('福', id.soft, id.deep, w: 26, h: 34, radius: 8, fontSize: 13),
+          child: _tile(
+            '福',
+            id.soft,
+            id.deep,
+            w: 26,
+            h: 34,
+            radius: 8,
+            fontSize: 13,
+          ),
         ),
       ],
     ),
@@ -257,18 +297,30 @@ Widget _block(GameIdentity id, double w, double h, {bool hot = false}) {
       color: hot ? id.primary : id.soft,
       borderRadius: BorderRadius.circular(8),
       boxShadow: const [
-        BoxShadow(color: Color(0x14000000), blurRadius: 4, offset: Offset(0, 2)),
+        BoxShadow(
+          color: Color(0x14000000),
+          blurRadius: 4,
+          offset: Offset(0, 2),
+        ),
       ],
     ),
   );
 }
 
 Widget _ball(GameIdentity id, double s) {
-  return Container(width: s, height: s, decoration: BoxDecoration(color: id.deep, shape: BoxShape.circle));
+  return Container(
+    width: s,
+    height: s,
+    decoration: BoxDecoration(color: id.deep, shape: BoxShape.circle),
+  );
 }
 
 Widget _artPeng(GameIdentity id) {
-  return SizedBox(width: 50, height: 50, child: CustomPaint(painter: _RingPainter(id.primary, id.deep)));
+  return SizedBox(
+    width: 50,
+    height: 50,
+    child: CustomPaint(painter: _RingPainter(id.primary, id.deep)),
+  );
 }
 
 class _RingPainter extends CustomPainter {
@@ -313,7 +365,11 @@ class _RingPainter extends CustomPainter {
 }
 
 Widget _artBrake(GameIdentity id) {
-  return SizedBox(width: 56, height: 46, child: CustomPaint(painter: _SpeedoPainter(id)));
+  return SizedBox(
+    width: 56,
+    height: 46,
+    child: CustomPaint(painter: _SpeedoPainter(id)),
+  );
 }
 
 class _SpeedoPainter extends CustomPainter {
@@ -450,10 +506,17 @@ class _LiquidJarPainter extends CustomPainter {
       ..lineTo(rect.right, rect.bottom)
       ..lineTo(rect.left, rect.bottom)
       ..close();
-    canvas.drawPath(wave, Paint()..color = Color.lerp(id.soft, id.primary, .5)!);
+    canvas.drawPath(
+      wave,
+      Paint()..color = Color.lerp(id.soft, id.primary, .5)!,
+    );
 
     final jelly = id.primary;
-    canvas.drawCircle(Offset(rect.right - 13, rect.bottom - 16), 10.5, Paint()..color = jelly);
+    canvas.drawCircle(
+      Offset(rect.right - 13, rect.bottom - 16),
+      10.5,
+      Paint()..color = jelly,
+    );
     canvas.drawCircle(
       Offset(rect.right - 13, rect.bottom - 16),
       10.5,
@@ -462,8 +525,16 @@ class _LiquidJarPainter extends CustomPainter {
         ..strokeWidth = 1.2
         ..color = id.deep,
     );
-    canvas.drawCircle(Offset(rect.right - 16.5, rect.bottom - 19), 1.6, Paint()..color = id.ink);
-    canvas.drawCircle(Offset(rect.right - 9.5, rect.bottom - 19), 1.6, Paint()..color = id.ink);
+    canvas.drawCircle(
+      Offset(rect.right - 16.5, rect.bottom - 19),
+      1.6,
+      Paint()..color = id.ink,
+    );
+    canvas.drawCircle(
+      Offset(rect.right - 9.5, rect.bottom - 19),
+      1.6,
+      Paint()..color = id.ink,
+    );
 
     final candy = id.secondary ?? id.deep;
     final yellow = Offset(rect.left + 15, rect.bottom - 22);
@@ -518,7 +589,8 @@ class _LiquidJarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LiquidJarPainter oldDelegate) => oldDelegate.id != id;
+  bool shouldRepaint(covariant _LiquidJarPainter oldDelegate) =>
+      oldDelegate.id != id;
 }
 
 /// 青玉水墨小卡：铃渡的沉浸式深色水面是这款游戏的品牌资产，
@@ -646,5 +718,6 @@ class _KnockwaterArtPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _KnockwaterArtPainter oldDelegate) => oldDelegate.id != id;
+  bool shouldRepaint(covariant _KnockwaterArtPainter oldDelegate) =>
+      oldDelegate.id != id;
 }

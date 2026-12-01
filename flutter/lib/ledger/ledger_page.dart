@@ -199,27 +199,15 @@ class _LedgerPageState extends State<LedgerPage>
       child: Row(
         children: [
           if (!wide) ...[
-            Pressable(
-              onTap: () => _back(context),
-              scale: .92,
-              borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.line),
-                  boxShadow: CitroColors.shadows.card(c),
-                ),
-                child: Center(
-                  child: AppIcon(
-                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                    size: 18,
-                    color: c.ink2,
-                  ),
-                ),
+            CitroGlassIconButton(
+              icon: AppIcon(
+                strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                size: 18,
+                color: c.ink2,
               ),
+              label: '返回',
+              onTap: () => _back(context),
+              size: 38,
             ),
             const SizedBox(width: 10),
           ],

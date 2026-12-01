@@ -22,7 +22,7 @@ class CitroCoverFlight {
     required Rect to,
     required Widget child,
     Duration duration = CitroMotion.cardOpen,
-    Curve curve = Curves.easeOutCubic,
+    Curve curve = CitroMotion.easeOut,
 
     /// 起飞前再解析一次精确落点：新页面刚插入时布局还没稳定，
     /// 先让替身停在起点，等布局完成再把终点定到卡片此刻的位置。

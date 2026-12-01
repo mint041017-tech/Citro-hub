@@ -8,6 +8,7 @@ import '../mbti/home_card.dart';
 import '../overlays/card_collection.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
 import '../widgets/home_entries.dart';
@@ -326,10 +327,7 @@ class _WebGameCard extends StatelessWidget {
         borderRadius: radius,
         child: CitroGlass(
           borderRadius: radius,
-          tint: c.surface,
-          borderColor: Colors.white.withValues(alpha: c.dark ? .12 : .42),
-          highlight: true,
-          shadow: CitroColors.shadows.sm(c),
+          material: CitroGlassMaterial.regular,
           padding: const EdgeInsets.all(6),
           child: LayoutBuilder(
             builder: (context, constraints) {

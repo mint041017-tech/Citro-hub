@@ -51,10 +51,8 @@ typedef CiciChatErrorClassifier = String Function(Object error);
 ///
 /// UI 刷新（setState）与滚动跟随仍由调用方负责；状态机只改数据，不碰 BuildContext。
 class CiciChatSession {
-  CiciChatSession({
-    List<CiciChatMessage>? messages,
-    this.historyLimit = 12,
-  }) : messages = messages ?? [];
+  CiciChatSession({List<CiciChatMessage>? messages, this.historyLimit = 12})
+    : messages = messages ?? [];
 
   /// 当前会话消息列表。浮层场景需要在两套历史之间切换，调用方在使用前重绑。
   List<CiciChatMessage> messages;
@@ -234,7 +232,8 @@ class CiciPendingIndicator extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           label,
-          style: labelStyle ??
+          style:
+              labelStyle ??
               context.body(size: CitroType.meta, color: c.inkSoft),
         ),
       ],
@@ -294,18 +293,17 @@ class CiciImagePreview extends StatelessWidget {
     return Row(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(radius ?? CitroColors.radii.small),
-          child: CiciLocalImage(
-            dataUrl: dataUrl,
-            width: size,
-            height: size,
+          borderRadius: BorderRadius.circular(
+            radius ?? CitroColors.radii.small,
           ),
+          child: CiciLocalImage(dataUrl: dataUrl, width: size, height: size),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             label,
-            style: labelStyle ??
+            style:
+                labelStyle ??
                 context.body(size: CitroType.caption, color: c.inkSoft),
           ),
         ),
@@ -371,28 +369,28 @@ class CiciDesktopComposer extends StatelessWidget {
       bool active = false,
       VoidCallback? onTap,
       Widget? child,
-    }) =>
-        Pressable(
-          onTap: onTap,
-          scale: .94,
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: active ? c.accent.withAlpha(36) : c.surface2,
-              shape: BoxShape.circle,
-              border: Border.all(color: active ? c.accent : c.line2),
-            ),
-            child: Center(
-              child: child ??
-                  AppIcon(
-                    strokeSvg(icon, width: 2),
-                    size: 18,
-                    color: active ? c.accent2 : c.accentInk,
-                  ),
-            ),
-          ),
-        );
+    }) => Pressable(
+      onTap: onTap,
+      scale: .94,
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: active ? c.accent.withAlpha(36) : c.surface2,
+          shape: BoxShape.circle,
+          border: Border.all(color: active ? c.accent : c.line2),
+        ),
+        child: Center(
+          child:
+              child ??
+              AppIcon(
+                strokeSvg(icon, width: 2),
+                size: 18,
+                color: active ? c.accent2 : c.accentInk,
+              ),
+        ),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -446,7 +444,9 @@ class CiciDesktopComposer extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: c.surface2,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.small,
+                    ),
                     border: Border.all(color: c.line),
                   ),
                   child: TextField(
@@ -473,7 +473,9 @@ class CiciDesktopComposer extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: sending ? c.line2 : c.accent,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.small,
+                    ),
                   ),
                   child: Center(
                     child: AppIcon(

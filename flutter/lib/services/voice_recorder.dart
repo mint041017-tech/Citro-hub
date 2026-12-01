@@ -102,14 +102,14 @@ class VoiceRecorder {
         onError: (Object error) => _lastError = '$error',
         cancelOnError: false,
       );
-      _amp = _rec
-          .onAmplitudeChanged(const Duration(milliseconds: 120))
-          .listen((a) {
-            if (session != _sessionId) return;
-            final v = ((a.current + 60) / 6).clamp(0, 10).toDouble();
-            _lastLevel = v;
-            onLevel?.call(v);
-          });
+      _amp = _rec.onAmplitudeChanged(const Duration(milliseconds: 120)).listen((
+        a,
+      ) {
+        if (session != _sessionId) return;
+        final v = ((a.current + 60) / 6).clamp(0, 10).toDouble();
+        _lastLevel = v;
+        onLevel?.call(v);
+      });
       _chunkTimer = Timer.periodic(chunk, (_) => _flush(onText));
       return true;
     } on TimeoutException {
@@ -212,9 +212,10 @@ class VoiceRecorder {
   static Future<bool> hasPermission() async {
     try {
       // 预热也要有上限：权限弹窗被系统吞掉时，这个 Future 不能永远挂着。
-      final ok = await _rec
-          .hasPermission()
-          .timeout(startTimeout, onTimeout: () => false);
+      final ok = await _rec.hasPermission().timeout(
+        startTimeout,
+        onTimeout: () => false,
+      );
       _permissionOk = ok;
       return ok;
     } catch (_) {

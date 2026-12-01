@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "3.6.0",
-    "build_number": "3600",
-    "build_id": "317065abdf2885411dac250ca3ddede4",
-    "file": "Citro-web-3.6.0.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-web-3.6.0.zip",
-    "size": 45719460,
-    "sha256": "e5c177a0c687f2bafbc6d1e07277aa6e1b8438b1df95d5d8ac0fe583907490be",
-    "published_at": "2026-11-28T07:02:39Z",
+    "version": "3.7.0",
+    "build_number": "3700",
+    "build_id": "c931decbb137560409833be3dd6befa3",
+    "file": "Citro-web-3.7.0.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-web-3.7.0.zip",
+    "size": 45936575,
+    "sha256": "2b273ce613bbc0935e3315dccde9d33168e182dbe835f7dcc12e2c59e33e2e21",
+    "published_at": "2026-12-01T01:51:43Z",
     "notes": "3.6.0：依恋测试接入 CiCi 个性化分析与结果长图分享；MBTI 测评接入作答效度审计与答题节奏记录；全局毛玻璃视觉调校，保持浅色通透度并单独提升深色玻璃通透感。"
 }

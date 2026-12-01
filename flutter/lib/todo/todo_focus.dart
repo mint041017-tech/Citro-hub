@@ -78,27 +78,15 @@ class TodoFocusPage extends StatelessWidget {
                       child: Row(
                         children: [
                           if (!wide && !embedded) ...[
-                            Pressable(
-                              onTap: back,
-                              scale: .92,
-                              borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                              child: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: c.surface2,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: c.line),
-                                  boxShadow: CitroColors.shadows.card(c),
-                                ),
-                                child: Center(
-                                  child: AppIcon(
-                                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                                    size: 18,
-                                    color: c.ink2,
-                                  ),
-                                ),
+                            CitroGlassIconButton(
+                              icon: AppIcon(
+                                strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                                size: 18,
+                                color: c.ink2,
                               ),
+                              label: '返回',
+                              onTap: back,
+                              size: 38,
                             ),
                             const SizedBox(width: 12),
                           ],
@@ -142,7 +130,9 @@ class TodoFocusPage extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: c.accent.withAlpha(30),
-                                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                                  borderRadius: BorderRadius.circular(
+                                    CitroColors.radii.chip,
+                                  ),
                                 ),
                                 child: Text(
                                   '今日 ${state.todayMinutes} 分钟',
@@ -183,9 +173,21 @@ class TodoFocusPage extends StatelessWidget {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    CitroFieldScope(tone: FieldTone.glass, child: Builder(builder: (context) => _settingsCard(context))),
+                                    CitroFieldScope(
+                                      tone: FieldTone.glass,
+                                      child: Builder(
+                                        builder: (context) =>
+                                            _settingsCard(context),
+                                      ),
+                                    ),
                                     const SizedBox(height: 16),
-                                    CitroFieldScope(tone: FieldTone.primary, child: Builder(builder: (context) => _doingCard(context))),
+                                    CitroFieldScope(
+                                      tone: FieldTone.primary,
+                                      child: Builder(
+                                        builder: (context) =>
+                                            _doingCard(context),
+                                      ),
+                                    ),
                                   ],
                                 );
                                 if (box.maxWidth >= 720) {
@@ -201,7 +203,13 @@ class TodoFocusPage extends StatelessWidget {
                                         ],
                                       ),
                                       const SizedBox(height: 18),
-                                      CitroFieldScope(tone: FieldTone.deep, child: Builder(builder: (context) => _statsCard(context))),
+                                      CitroFieldScope(
+                                        tone: FieldTone.deep,
+                                        child: Builder(
+                                          builder: (context) =>
+                                              _statsCard(context),
+                                        ),
+                                      ),
                                     ],
                                   );
                                 }
@@ -211,7 +219,13 @@ class TodoFocusPage extends StatelessWidget {
                                     const SizedBox(height: 18),
                                     side,
                                     const SizedBox(height: 18),
-                                    CitroFieldScope(tone: FieldTone.deep, child: Builder(builder: (context) => _statsCard(context))),
+                                    CitroFieldScope(
+                                      tone: FieldTone.deep,
+                                      child: Builder(
+                                        builder: (context) =>
+                                            _statsCard(context),
+                                      ),
+                                    ),
                                   ],
                                 );
                               },
@@ -234,10 +248,10 @@ class TodoFocusPage extends StatelessWidget {
         builder: (context) {
           return CitroBackground(
             child: Scaffold(
-            // 沉浸式：页面底交给外层 CitroBackground（背景图 + 罩面）。
-            backgroundColor: Colors.transparent,
-            body: content,
-          ),
+              // 沉浸式：页面底交给外层 CitroBackground（背景图 + 罩面）。
+              backgroundColor: Colors.transparent,
+              body: content,
+            ),
           );
         },
       ),
@@ -291,7 +305,9 @@ class TodoFocusPage extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: c.surface2,
-                        borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.small,
+                        ),
                         border: Border.all(color: c.line),
                       ),
                       child: Text(
@@ -667,99 +683,99 @@ class _MixPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .7,
       ),
-      padding: EdgeInsets.fromLTRB(
-        18,
-        12,
-        18,
-        MediaQuery.paddingOf(context).bottom + 14,
-      ),
-      decoration: BoxDecoration(
-        color: c.surface,
+      child: CitroGlassPanel(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          12,
+          18,
+          MediaQuery.paddingOf(context).bottom + 14,
+        ),
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(CitroColors.radii.modal),
         ),
-        border: Border(top: BorderSide(color: c.line2)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: c.line2,
-                borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: c.line2,
+                  borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            '切换混音',
-            style: context.ui(
-              size: CitroType.title,
-              weight: CitroType.strong,
-              color: c.ink,
+            const SizedBox(height: 14),
+            Text(
+              '切换混音',
+              style: context.ui(
+                size: CitroType.title,
+                weight: CitroType.strong,
+                color: c.ink,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '选一个声音作为当前混音，专注开始时自动播放。',
-            style: context.ui(size: CitroType.caption, color: c.inkSoft),
-          ),
-          const SizedBox(height: 10),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final s in sounds.take(14))
-                  Pressable(
-                    onTap: () => Navigator.of(context).pop(s),
-                    scale: .995,
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 11,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.surface2,
-                        borderRadius: BorderRadius.circular(CitroColors.radii.small),
-                        border: Border.all(color: c.line),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(s.icon, size: 17, color: c.accentInk),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              s.name,
-                              style: context.ui(
-                                size: CitroType.body,
-                                color: c.ink,
+            const SizedBox(height: 4),
+            Text(
+              '选一个声音作为当前混音，专注开始时自动播放。',
+              style: context.ui(size: CitroType.caption, color: c.inkSoft),
+            ),
+            const SizedBox(height: 10),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final s in sounds.take(14))
+                    Pressable(
+                      onTap: () => Navigator.of(context).pop(s),
+                      scale: .995,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.surface2,
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.small,
+                          ),
+                          border: Border.all(color: c.line),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(s.icon, size: 17, color: c.accentInk),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                s.name,
+                                style: context.ui(
+                                  size: CitroType.body,
+                                  color: c.ink,
+                                ),
                               ),
                             ),
-                          ),
-                          Text(
-                            s.category,
-                            style: context.ui(
-                              size: CitroType.caption,
-                              color: c.inkSoft,
+                            Text(
+                              s.category,
+                              style: context.ui(
+                                size: CitroType.caption,
+                                color: c.inkSoft,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -953,7 +969,9 @@ class _DurationDialogState extends State<_DurationDialog> {
         height: 30,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: onTap == null ? c.surface2.withValues(alpha: c.surface2.a * (120) / 255) : c.surface2,
+          color: onTap == null
+              ? c.surface2.withValues(alpha: c.surface2.a * (120) / 255)
+              : c.surface2,
           borderRadius: BorderRadius.circular(CitroColors.radii.xs),
           border: Border.all(color: c.line),
         ),

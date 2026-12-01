@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../widgets/desktop_shell.dart';
 
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality;
 
 import '../overlays/auth_modal.dart';
 import '../overlays/cook_editor.dart';
@@ -271,13 +273,12 @@ class _CookPageState extends State<CookPage> {
   }
 
   /// 列表封面、详情封面和飞行替身共用这一份画法，接缝才看不出来。
+  ///
+  /// 封面槽不吃底色：它要么被照片盖住，要么直接透出外层的玻璃卡片，
+  /// 再叠一层实心灰只会把卡面糊住。
   Widget _coverArt(Recipe r, {double radius = 12}) {
-    final c = context.c;
     return Container(
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(radius),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius)),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         fit: StackFit.expand,
@@ -493,6 +494,60 @@ class _CookPageState extends State<CookPage> {
     if (minutes != null) CookTimer.instance.start('自定义计时', minutes);
   }
 
+  // —— 轻玻璃小件 ——
+  // 独立浮在页面背景上的控件走真正的玻璃（standard 档，别用 premium 的重折射）；
+  // 已经嵌在玻璃卡片里的次级控件只换成半透明材质，玻璃套玻璃既不好看也贵。
+  Widget _glassChip({
+    required Widget child,
+    double? width,
+    double? height,
+    EdgeInsetsGeometry? padding,
+    BorderRadius? borderRadius,
+    Color? tint,
+  }) {
+    return CitroGlassPanel(
+      width: width,
+      height: height,
+      padding: padding,
+      borderRadius:
+          borderRadius ?? BorderRadius.circular(CitroColors.radii.chip),
+      quality: GlassQuality.standard,
+      tint: tint,
+      child: child,
+    );
+  }
+
+  /// 可点玻璃件：保留按压反馈与 44 逻辑像素命中区，尺寸由调用处决定。
+  Widget _glassButton({
+    required Widget child,
+    required VoidCallback onTap,
+    String? label,
+    double? width,
+    double? height,
+    EdgeInsetsGeometry? padding,
+    BorderRadius? borderRadius,
+    Color? tint,
+  }) {
+    final br = borderRadius ?? BorderRadius.circular(CitroColors.radii.chip);
+    final body = Pressable(
+      onTap: onTap,
+      scale: .96,
+      hoverLift: 0,
+      hoverShadow: false,
+      borderRadius: br,
+      child: _glassChip(
+        width: width,
+        height: height,
+        padding: padding,
+        borderRadius: br,
+        tint: tint,
+        child: child,
+      ),
+    );
+    if (label == null) return body;
+    return Semantics(button: true, label: label, child: body);
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
@@ -544,16 +599,10 @@ class _CookPageState extends State<CookPage> {
               return FadeTransition(
                 opacity: anim,
                 child: SlideTransition(
-                  position:
-                      Tween<Offset>(
-                        begin: Offset(d * 0.05, 0),
-                        end: Offset.zero,
-                      ).animate(
-                        CurvedAnimation(
-                          parent: anim,
-                          curve: Curves.easeOutCubic,
-                        ),
-                      ),
+                  position: Tween<Offset>(
+                    begin: Offset(d * 0.05, 0),
+                    end: Offset.zero,
+                  ).animate(anim.drive(CurveTween(curve: Curves.easeOutCubic))),
                   child: child,
                 ),
               );
@@ -709,10 +758,8 @@ class _CookPageState extends State<CookPage> {
 
   Widget _sideNav(BuildContext context) {
     final c = context.c;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(right: BorderSide(color: c.line)),
-      ),
+    return CitroGlassPanel(
+      borderRadius: BorderRadius.zero,
       padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -721,7 +768,13 @@ class _CookPageState extends State<CookPage> {
             padding: const EdgeInsets.fromLTRB(6, 0, 6, 18),
             child: Row(
               children: [
-                Pressable(
+                CitroGlassIconButton(
+                  icon: AppIcon(
+                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                    size: 16,
+                    color: c.ink2,
+                  ),
+                  label: '返回',
                   onTap: () {
                     if (detail != null) {
                       _closeDetail();
@@ -729,25 +782,7 @@ class _CookPageState extends State<CookPage> {
                       popOrHome(context);
                     }
                   },
-                  scale: .92,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.line),
-                      boxShadow: CitroColors.shadows.sm(c),
-                    ),
-                    child: Center(
-                      child: AppIcon(
-                        strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                        size: 16,
-                        color: c.ink2,
-                      ),
-                    ),
-                  ),
+                  size: 34,
                 ),
                 const SizedBox(width: 8),
                 ClipRRect(
@@ -825,7 +860,8 @@ class _CookPageState extends State<CookPage> {
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: active ? c.ink : Colors.transparent,
+          // 侧栏本身是玻璃面板：选中态用一层 ink 薄着色，不再压一块实心黑。
+          color: active ? c.ink.withValues(alpha: .12) : Colors.transparent,
           borderRadius: BorderRadius.circular(CitroColors.radii.inner),
         ),
         child: Row(
@@ -833,7 +869,7 @@ class _CookPageState extends State<CookPage> {
             AppIcon(
               strokeSvg(icon, width: 2),
               size: 18,
-              color: active ? c.bg : c.inkSoft,
+              color: active ? c.ink : c.inkSoft,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -842,7 +878,7 @@ class _CookPageState extends State<CookPage> {
                 style: context.body(
                   size: CitroType.label,
                   weight: CitroType.strong,
-                  color: active ? c.bg : c.ink2,
+                  color: active ? c.ink : c.ink2,
                 ),
               ),
             ),
@@ -889,7 +925,13 @@ class _CookPageState extends State<CookPage> {
       child: Row(
         children: [
           if (!duo && !tablet) ...[
-            Pressable(
+            CitroGlassIconButton(
+              icon: AppIcon(
+                strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                size: 16,
+                color: c.ink2,
+              ),
+              label: '返回',
               onTap: () {
                 if (isDetail) {
                   _closeDetail();
@@ -897,23 +939,7 @@ class _CookPageState extends State<CookPage> {
                   popOrHome(context);
                 }
               },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.line),
-                  boxShadow: CitroColors.shadows.sm(c),
-                ),
-                child: Center(
-                  child: AppIcon(
-                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                    size: 16,
-                    color: c.ink2,
-                  ),
-                ),
-              ),
+              size: 36,
             ),
             const SizedBox(width: 10),
           ],
@@ -938,24 +964,18 @@ class _CookPageState extends State<CookPage> {
             ),
           ),
           if (logged && !isDetail && (tab == 'recipes' || tab == 'square'))
-            Pressable(
+            _glassButton(
               onTap: _newRecipe,
-              child: Container(
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: c.ink,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                  boxShadow: CitroColors.shadows.sm(c),
-                ),
-                child: Center(
-                  child: Text(
-                    '＋ 新食谱',
-                    style: context.body(
-                      size: CitroType.caption,
-                      weight: CitroType.strong,
-                      color: c.bg,
-                    ),
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              tint: c.ink.withValues(alpha: .18),
+              child: Center(
+                child: Text(
+                  '＋ 新食谱',
+                  style: context.body(
+                    size: CitroType.caption,
+                    weight: CitroType.strong,
+                    color: c.ink,
                   ),
                 ),
               ),
@@ -982,14 +1002,10 @@ class _CookPageState extends State<CookPage> {
         if (tab == 'recipes' || tab == 'square')
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Container(
+            child: CitroGlassPanel(
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: c.surface2,
-                borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                border: Border.all(color: c.line2),
-              ),
+              borderRadius: BorderRadius.circular(CitroColors.radii.chip),
               child: Row(
                 children: [
                   AppIcon(
@@ -1040,43 +1056,39 @@ class _CookPageState extends State<CookPage> {
     final on = cat == value;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
-      child: GestureDetector(
+      child: _glassButton(
         onTap: () => setState(() => cat = value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: on ? c.ink : c.surface2,
-            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-            border: Border.all(color: on ? c.ink : c.line2),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        tint: on ? c.ink.withValues(alpha: .16) : null,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: context.body(
+                size: CitroType.small,
+                weight: CitroType.strong,
+                color: on ? c.ink : c.inkSoft,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: on
+                    ? c.ink.withValues(alpha: .10)
+                    : c.ink.withValues(alpha: .05),
+                borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+              ),
+              child: Text(
+                '$count',
                 style: context.body(
-                  size: CitroType.small,
-                  weight: CitroType.strong,
-                  color: on ? c.bg : c.inkSoft,
+                  size: CitroType.micro,
+                  color: on ? c.ink : c.inkSoft,
                 ),
               ),
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: on ? c.bg.withAlpha(28) : c.line,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                ),
-                child: Text(
-                  '$count',
-                  style: context.body(
-                    size: CitroType.micro,
-                    color: on ? c.bg : c.inkSoft,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1088,16 +1100,13 @@ class _CookPageState extends State<CookPage> {
       padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
       child: Column(
         children: [
-          Container(
+          _glassChip(
             width: 96,
             height: 96,
-            decoration: BoxDecoration(
-              // logo 是深色图形：深色主题下垫一块浅色底，避免融进暗色背景。
-              color: c.dark ? c.ink : c.surface2,
-              borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-              boxShadow: CitroColors.shadows.sm(c),
-            ),
             padding: const EdgeInsets.all(12),
+            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
+            // logo 是深色图形：玻璃底按 App 图标那样染成近白，两个主题都能看清。
+            tint: Colors.white.withValues(alpha: c.dark ? .90 : .86),
             child: Image.asset('assets/images/logo.webp', cacheWidth: 240),
           ),
           const SizedBox(height: 18),
@@ -1145,13 +1154,11 @@ class _CookPageState extends State<CookPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          _glassChip(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(
-              color: c.dangerSoft,
-              shape: BoxShape.circle,
-            ),
+            borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
+            tint: c.danger.withValues(alpha: .16),
             child: Center(
               child: AppIcon(
                 strokeSvg(AppIcons.info, width: 1.8),
@@ -1291,13 +1298,9 @@ class _CookPageState extends State<CookPage> {
                   _deleteRecipe(r);
                 }
               : null,
-          child: Container(
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(CitroColors.radii.card),
-              boxShadow: CitroColors.shadows.card(c),
-            ),
-            clipBehavior: Clip.antiAlias,
+          child: CitroCard(
+            padding: EdgeInsets.zero,
+            clip: Clip.antiAlias,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1310,7 +1313,7 @@ class _CookPageState extends State<CookPage> {
                       margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        color: c.surface2,
+                        // 封面槽透明：照片铺满，无图时 emoji 直接坐在卡片玻璃上。
                         borderRadius: BorderRadius.circular(
                           CitroColors.radii.small,
                         ),
@@ -1349,24 +1352,14 @@ class _CookPageState extends State<CookPage> {
                             top: 6,
                             child: square
                                 ? _ownerPill(context, r)
-                                : Container(
+                                : _glassChip(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
                                       vertical: 3,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: r.visibility == 'public'
-                                          ? c.ink
-                                          : c.surface2,
-                                      borderRadius: BorderRadius.circular(
-                                        CitroColors.radii.chip,
-                                      ),
-                                      border: Border.all(
-                                        color: r.visibility == 'public'
-                                            ? c.ink
-                                            : c.line,
-                                      ),
-                                    ),
+                                    tint: r.visibility == 'public'
+                                        ? c.accent.withValues(alpha: .22)
+                                        : null,
                                     child: Text(
                                       r.visibility == 'public' ? '公开' : '私密',
                                       maxLines: 1,
@@ -1374,7 +1367,7 @@ class _CookPageState extends State<CookPage> {
                                       style: context.body(
                                         size: CitroType.micro,
                                         color: r.visibility == 'public'
-                                            ? c.bg
+                                            ? c.accentInk
                                             : c.inkSoft,
                                       ),
                                     ),
@@ -1440,7 +1433,7 @@ class _CookPageState extends State<CookPage> {
         : (_app?.user?.name ?? '匿名');
     final av = r.ownerAv ?? '';
     Widget fallback() => Container(
-      color: c.surface2,
+      // 头像缺图时留透明，字母坐在玻璃胶囊上，不再垫一块灰。
       alignment: Alignment.center,
       child: Text(
         name.isEmpty ? '?' : name.characters.first,
@@ -1451,41 +1444,40 @@ class _CookPageState extends State<CookPage> {
         ),
       ),
     );
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
-      padding: const EdgeInsets.fromLTRB(3, 2, 8, 2),
-      decoration: BoxDecoration(
-        color: c.surface.withValues(alpha: c.surface.a * (240) / 255),
+      child: CitroGlassPanel(
+        padding: const EdgeInsets.fromLTRB(3, 2, 8, 2),
         borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-        border: Border.all(color: c.line),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ClipOval(
-            child: SizedBox(
-              width: 17,
-              height: 17,
-              child: av.isNotEmpty
-                  ? AppImage(
-                      Api.imageUrl(av),
-                      fit: BoxFit.cover,
-                      cacheWidth: 54,
-                      errorBuilder: (_, __, ___) => fallback(),
-                    )
-                  : fallback(),
+        quality: GlassQuality.standard,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipOval(
+              child: SizedBox(
+                width: 17,
+                height: 17,
+                child: av.isNotEmpty
+                    ? AppImage(
+                        Api.imageUrl(av),
+                        fit: BoxFit.cover,
+                        cacheWidth: 54,
+                        errorBuilder: (_, __, ___) => fallback(),
+                      )
+                    : fallback(),
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.body(size: CitroType.micro, color: c.ink2),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.body(size: CitroType.micro, color: c.ink2),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1548,13 +1540,8 @@ class _CookPageState extends State<CookPage> {
     final c = context.c;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
-      child: Container(
+      child: CitroCard(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(CitroColors.radii.card),
-          boxShadow: CitroColors.shadows.card(c),
-        ),
         child: LayoutBuilder(
           builder: (context, constraints) {
             // 横屏/宽屏：封面在左、内容在右并排，避免窄栏里一长条。
@@ -1686,36 +1673,29 @@ class _CookPageState extends State<CookPage> {
                 children: [
                   _sectionTitle(context, '食材'),
                   const Spacer(),
-                  GestureDetector(
+                  _glassButton(
                     onTap: () => _addIngredientsToShopping(r),
-                    child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: c.ink,
-                        borderRadius: BorderRadius.circular(
-                          CitroColors.radii.chip,
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    tint: c.ink.withValues(alpha: .18),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIcon(
+                          strokeSvg(AppIcons.cart, width: 2),
+                          size: 13,
+                          color: c.ink,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppIcon(
-                            strokeSvg(AppIcons.cart, width: 2),
-                            size: 13,
-                            color: c.bg,
+                        const SizedBox(width: 4),
+                        Text(
+                          '加入购物清单',
+                          style: context.body(
+                            size: CitroType.small,
+                            weight: CitroType.strong,
+                            color: c.ink,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '加入购物清单',
-                            style: context.body(
-                              size: CitroType.small,
-                              weight: CitroType.strong,
-                              color: c.bg,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -1729,16 +1709,13 @@ class _CookPageState extends State<CookPage> {
                   const Spacer(),
                   GestureDetector(
                     onTap: _customTimer,
-                    child: Container(
+                    child: CitroGlassPanel(
                       height: 32,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: c.surface2,
-                        borderRadius: BorderRadius.circular(
-                          CitroColors.radii.chip,
-                        ),
-                        border: Border.all(color: c.line),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.chip,
                       ),
+                      quality: GlassQuality.standard,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -1803,7 +1780,7 @@ class _CookPageState extends State<CookPage> {
                   ),
                   const Spacer(),
                   if (r.mine)
-                    GestureDetector(
+                    _glassButton(
                       onTap: () async {
                         final updated = await showDiaryDialog(context, r);
                         if (updated != null && mounted) {
@@ -1819,23 +1796,16 @@ class _CookPageState extends State<CookPage> {
                           });
                         }
                       },
-                      child: Container(
-                        height: 32,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: c.ink,
-                          borderRadius: BorderRadius.circular(
-                            CitroColors.radii.chip,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            '＋ 记一笔',
-                            style: context.body(
-                              size: CitroType.caption,
-                              weight: CitroType.strong,
-                              color: c.bg,
-                            ),
+                      height: 32,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      tint: c.ink.withValues(alpha: .18),
+                      child: Center(
+                        child: Text(
+                          '＋ 记一笔',
+                          style: context.body(
+                            size: CitroType.caption,
+                            weight: CitroType.strong,
+                            color: c.ink,
                           ),
                         ),
                       ),
@@ -1927,17 +1897,13 @@ class _CookPageState extends State<CookPage> {
     bool danger = false,
   }) {
     final c = context.c;
-    return GestureDetector(
+    // 详情页操作：删除给一层 danger 着色，编辑保持无色玻璃。
+    return _glassButton(
       onTap: onTap,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: danger ? c.dangerSoft : c.surface2,
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          border: Border.all(color: danger ? c.danger : c.line2),
-        ),
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      tint: danger ? c.danger.withValues(alpha: .16) : null,
+      child: Center(
         child: Text(
           label,
           style: context.body(
@@ -2060,12 +2026,13 @@ class _CookPageState extends State<CookPage> {
 
   Widget _pill(BuildContext context, String text, {Color? color}) {
     final c = context.c;
+    // 卡内信息小标签：无底色，只靠细边勾轮廓；带语义色的保持原色薄着色。
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color ?? c.surface2,
+        color: color,
         borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-        border: Border.all(color: c.line),
+        border: Border.all(color: color == null ? c.line2 : c.line),
       ),
       child: Text(
         text,
@@ -2096,10 +2063,11 @@ class _CookPageState extends State<CookPage> {
       child: Column(
         children: [
           for (final e in groups.entries) ...[
-            Container(
+            CitroGlassPanel(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-              color: c.surface2,
+              borderRadius: BorderRadius.circular(CitroColors.radii.small),
+              quality: GlassQuality.standard,
               child: Text(
                 names[e.key] ?? '主料',
                 style: context.body(
@@ -2150,9 +2118,9 @@ class _CookPageState extends State<CookPage> {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: c.ink,
+              // 序号圆：卡内小件，用 ink 薄着色代替实心黑点。
+              color: c.ink.withValues(alpha: .12),
               shape: BoxShape.circle,
-              boxShadow: CitroColors.shadows.sm(c),
             ),
             child: Center(
               child: Text(
@@ -2160,7 +2128,7 @@ class _CookPageState extends State<CookPage> {
                 style: context.body(
                   size: CitroType.micro,
                   weight: CitroType.strong,
-                  color: c.bg,
+                  color: c.ink,
                 ),
               ),
             ),
@@ -2202,10 +2170,8 @@ class _CookPageState extends State<CookPage> {
                                   ),
                               transitionsBuilder:
                                   (ctx, animation, secondary, child) {
-                                    final curved = CurvedAnimation(
-                                      parent: animation,
-                                      curve: CitroMotion.easeOut,
-                                      reverseCurve: CitroMotion.exit,
+                                    final curved = animation.drive(
+                                      CurveTween(curve: CitroMotion.easeOut),
                                     );
                                     return FadeTransition(
                                       opacity: curved,
@@ -2225,14 +2191,11 @@ class _CookPageState extends State<CookPage> {
                             Api.imageUrl(step.img),
                             fit: BoxFit.cover,
                             cacheWidth: 280,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: c.surface2,
-                              child: Center(
-                                child: AppIcon(
-                                  strokeSvg(AppIcons.image, width: 1.8),
-                                  size: 22,
-                                  color: c.inkSoft,
-                                ),
+                            errorBuilder: (_, __, ___) => Center(
+                              child: AppIcon(
+                                strokeSvg(AppIcons.image, width: 1.8),
+                                size: 22,
+                                color: c.inkSoft,
                               ),
                             ),
                           ),
@@ -2294,13 +2257,9 @@ class _CookPageState extends State<CookPage> {
   Widget _diaryTile(BuildContext context, CookDiary d) {
     final c = context.c;
     final rating = d.rating.clamp(0, 5);
-    return Container(
+    return CitroCard(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2343,18 +2302,14 @@ class _CookPageState extends State<CookPage> {
   }
 
   Widget _findView(BuildContext context) {
-    final c = context.c;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: Container(
+          child: CitroGlassPanel(
             padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: c.surface2,
-              borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-              border: Border.all(color: c.line2),
-            ),
+            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+            quality: GlassQuality.standard,
             child: Row(
               children: [
                 _seg(context, '我的冰箱 ${fridge.length}', 'fridge'),
@@ -2387,7 +2342,8 @@ class _CookPageState extends State<CookPage> {
           duration: const Duration(milliseconds: 160),
           height: 36,
           decoration: BoxDecoration(
-            color: on ? c.ink : Colors.transparent,
+            // 分段控件坐在玻璃胶囊里：选中态用 ink 薄着色，不压实心块。
+            color: on ? c.ink.withValues(alpha: .14) : Colors.transparent,
             borderRadius: BorderRadius.circular(CitroColors.radii.chip),
           ),
           child: Center(
@@ -2396,7 +2352,7 @@ class _CookPageState extends State<CookPage> {
               style: context.body(
                 size: CitroType.caption,
                 weight: CitroType.strong,
-                color: on ? c.bg : c.inkSoft,
+                color: on ? c.ink : c.inkSoft,
               ),
             ),
           ),
@@ -2441,13 +2397,10 @@ class _CookPageState extends State<CookPage> {
         ),
         const SizedBox(height: 6),
         if (dishSel.isEmpty)
-          Container(
+          CitroGlassPanel(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: c.surface2,
-              borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-              border: Border.all(color: c.line),
-            ),
+            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
+            quality: GlassQuality.standard,
             child: Text(
               '还没选食材 —— 从冰箱挑，或在下面直接手打',
               style: context.body(size: CitroType.small, color: c.inkSoft),
@@ -2459,18 +2412,18 @@ class _CookPageState extends State<CookPage> {
             runSpacing: 6,
             children: [
               for (final name in dishSel)
-                Container(
+                _glassChip(
                   padding: const EdgeInsets.fromLTRB(10, 5, 5, 5),
-                  decoration: BoxDecoration(
-                    color: c.ink,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                  ),
+                  tint: c.ink.withValues(alpha: .16),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         name,
-                        style: context.body(size: CitroType.small, color: c.bg),
+                        style: context.body(
+                          size: CitroType.small,
+                          color: c.ink,
+                        ),
                       ),
                       const SizedBox(width: 3),
                       GestureDetector(
@@ -2480,7 +2433,7 @@ class _CookPageState extends State<CookPage> {
                           child: AppIcon(
                             strokeSvg(AppIcons.close, width: 2.2),
                             size: 11,
-                            color: c.bg,
+                            color: c.ink,
                           ),
                         ),
                       ),
@@ -2494,14 +2447,11 @@ class _CookPageState extends State<CookPage> {
           children: [
             GestureDetector(
               onTap: _pickDishFromLibrary,
-              child: Container(
+              child: CitroGlassPanel(
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                  border: Border.all(color: c.line2),
-                ),
+                borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                quality: GlassQuality.standard,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2544,7 +2494,7 @@ class _CookPageState extends State<CookPage> {
             runSpacing: 6,
             children: [
               for (final it in fridge)
-                GestureDetector(
+                _glassButton(
                   onTap: () => setState(() {
                     if (dishSel.contains(it.name)) {
                       dishSel.remove(it.name);
@@ -2552,27 +2502,19 @@ class _CookPageState extends State<CookPage> {
                       dishSel.add(it.name);
                     }
                   }),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: dishSel.contains(it.name) ? c.ink : c.surface2,
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.chip,
-                      ),
-                      border: Border.all(
-                        color: dishSel.contains(it.name) ? c.ink : c.line2,
-                      ),
-                    ),
-                    child: Text(
-                      it.name,
-                      style: context.body(
-                        size: CitroType.small,
-                        weight: CitroType.strong,
-                        color: dishSel.contains(it.name) ? c.bg : c.ink2,
-                      ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  tint: dishSel.contains(it.name)
+                      ? c.ink.withValues(alpha: .16)
+                      : null,
+                  child: Text(
+                    it.name,
+                    style: context.body(
+                      size: CitroType.small,
+                      weight: CitroType.strong,
+                      color: dishSel.contains(it.name) ? c.ink : c.ink2,
                     ),
                   ),
                 ),
@@ -2582,14 +2524,11 @@ class _CookPageState extends State<CookPage> {
         Row(
           children: [
             Expanded(
-              child: Container(
+              child: CitroGlassPanel(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                  border: Border.all(color: c.line2),
-                ),
+                borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                quality: GlassQuality.standard,
                 child: TextField(
                   controller: findInput,
                   onSubmitted: (_) => _addDishInput(),
@@ -2607,23 +2546,18 @@ class _CookPageState extends State<CookPage> {
               ),
             ),
             const SizedBox(width: 6),
-            GestureDetector(
+            _glassButton(
               onTap: _addDishInput,
-              child: Container(
-                height: 40,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                decoration: BoxDecoration(
-                  color: c.ink,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                ),
-                child: Center(
-                  child: Text(
-                    '加入',
-                    style: context.body(
-                      size: CitroType.caption,
-                      weight: CitroType.strong,
-                      color: c.bg,
-                    ),
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              tint: c.ink.withValues(alpha: .18),
+              child: Center(
+                child: Text(
+                  '加入',
+                  style: context.body(
+                    size: CitroType.caption,
+                    weight: CitroType.strong,
+                    color: c.ink,
                   ),
                 ),
               ),
@@ -2790,14 +2724,9 @@ class _CookPageState extends State<CookPage> {
     final r = m.recipe;
     return GestureDetector(
       onTap: () => _openDetail(r, m.mine ? 'mine' : 'square'),
-      child: Container(
+      child: CitroCard(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-          boxShadow: CitroColors.shadows.sm(c),
-        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2810,7 +2739,8 @@ class _CookPageState extends State<CookPage> {
                   fit: StackFit.expand,
                   children: [
                     Container(
-                      color: c.surface2,
+                      // 缩略图占位透明：无图时 emoji 直接坐在玻璃卡上。
+                      color: Colors.transparent,
                       child: Center(
                         child: Text(
                           r.emoji.isEmpty ? '🍳' : r.emoji,
@@ -2922,13 +2852,10 @@ class _CookPageState extends State<CookPage> {
                 padding: const EdgeInsets.symmetric(vertical: 50),
                 child: Column(
                   children: [
-                    Container(
+                    CitroGlassPanel(
                       width: 72,
                       height: 72,
-                      decoration: BoxDecoration(
-                        color: c.surface2,
-                        shape: BoxShape.circle,
-                      ),
+                      borderRadius: BorderRadius.circular(999),
                       child: Center(
                         child: AppIcon(
                           strokeSvg(AppIcons.cart, width: 1.8),
@@ -2950,18 +2877,11 @@ class _CookPageState extends State<CookPage> {
               )
             else
               for (final it in fridge)
-                Container(
+                CitroCard(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.inner,
-                    ),
-                    boxShadow: CitroColors.shadows.sm(c),
                   ),
                   child: Row(
                     children: [
@@ -3040,7 +2960,8 @@ class _CookPageState extends State<CookPage> {
         Positioned(
           right: 16,
           bottom: 78,
-          child: GestureDetector(
+          child: _glassButton(
+            label: '添加食材',
             onTap: () async {
               final item = await showFridgeDialog(context, null);
               if (item != null && mounted) {
@@ -3048,20 +2969,15 @@ class _CookPageState extends State<CookPage> {
                 _saveFridge();
               }
             },
-            child: Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: c.accent2,
-                shape: BoxShape.circle,
-                boxShadow: CitroColors.shadows.glow(c),
-              ),
-              child: Center(
-                child: AppIcon(
-                  strokeSvg(AppIcons.plus, width: 2.4),
-                  size: 22,
-                  color: c.onAccent,
-                ),
+            width: 54,
+            height: 54,
+            borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
+            tint: c.accent.withValues(alpha: .24),
+            child: Center(
+              child: AppIcon(
+                strokeSvg(AppIcons.plus, width: 2.4),
+                size: 22,
+                color: c.accentInk,
               ),
             ),
           ),
@@ -3074,7 +2990,9 @@ class _CookPageState extends State<CookPage> {
     final c = context.c;
     // 底部输入条要让开浮在上面的玻璃 Tab 栏（56 高 + 8 边距 + 安全区），
     // 否则「添加」按钮正好被 Tab 栏盖住。
-    final clearBottom = MediaQuery.paddingOf(context).bottom + 64;
+    // 底部输入条与悬浮 Tab 栏同宽（左右各 8），并留出一段呼吸间距，
+    // 不再贴着胶囊顶边。
+    final clearBottom = MediaQuery.paddingOf(context).bottom + 86;
     return Padding(
       padding: EdgeInsets.only(bottom: clearBottom),
       child: Column(
@@ -3084,18 +3002,11 @@ class _CookPageState extends State<CookPage> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               children: [
                 for (final it in shopping)
-                  Container(
+                  CitroCard(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.inner,
-                      ),
-                      boxShadow: CitroColors.shadows.sm(c),
                     ),
                     child: Row(
                       children: [
@@ -3108,7 +3019,10 @@ class _CookPageState extends State<CookPage> {
                             width: 22,
                             height: 22,
                             decoration: BoxDecoration(
-                              color: it.done ? c.ink : Colors.transparent,
+                              // 勾选框本体：勾上时只加一层 ink 薄着色，保留细边。
+                              color: it.done
+                                  ? c.ink.withValues(alpha: .16)
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(
                                 CitroColors.radii.small,
                               ),
@@ -3117,7 +3031,7 @@ class _CookPageState extends State<CookPage> {
                               ),
                             ),
                             child: it.done
-                                ? Icon(Icons.check, size: 15, color: c.bg)
+                                ? Icon(Icons.check, size: 15, color: c.ink)
                                 : null,
                           ),
                         ),
@@ -3147,9 +3061,11 @@ class _CookPageState extends State<CookPage> {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: c.dangerSoft,
+                              color: c.danger.withValues(alpha: .10),
                               shape: BoxShape.circle,
-                              border: Border.all(color: c.danger),
+                              border: Border.all(
+                                color: c.danger.withValues(alpha: .55),
+                              ),
                             ),
                             child: Center(
                               child: AppIcon(
@@ -3168,13 +3084,13 @@ class _CookPageState extends State<CookPage> {
                     padding: const EdgeInsets.symmetric(vertical: 50),
                     child: Column(
                       children: [
-                        Container(
+                        _glassChip(
                           width: 72,
                           height: 72,
-                          decoration: BoxDecoration(
-                            color: c.surface2,
-                            shape: BoxShape.circle,
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.avatar,
                           ),
+                          tint: c.accent.withValues(alpha: .12),
                           child: Center(
                             child: AppIcon(
                               strokeSvg(AppIcons.cart, width: 1.8),
@@ -3197,12 +3113,10 @@ class _CookPageState extends State<CookPage> {
               ],
             ),
           ),
-          Container(
+          CitroGlassPanel(
+            margin: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            borderRadius: BorderRadius.circular(24),
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-            decoration: BoxDecoration(
-              color: c.surface,
-              border: Border(top: BorderSide(color: c.line)),
-            ),
             child: Row(
               children: [
                 Expanded(
@@ -3210,7 +3124,8 @@ class _CookPageState extends State<CookPage> {
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: c.surface2,
+                      // 嵌在底部玻璃条里的输入井：本身透明，只用细边勾形。
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(
                         CitroColors.radii.chip,
                       ),
@@ -3223,6 +3138,9 @@ class _CookPageState extends State<CookPage> {
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         isDense: true,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
                         // 文字在 44 高的胶囊里垂直居中，不偏上 / 偏下。
                         contentPadding: const EdgeInsets.symmetric(
                           vertical: 12,
@@ -3237,21 +3155,30 @@ class _CookPageState extends State<CookPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: _addShopping,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: c.ink,
-                      shape: BoxShape.circle,
-                      boxShadow: CitroColors.shadows.sm(c),
+                Semantics(
+                  button: true,
+                  label: '加入购物清单',
+                  child: Pressable(
+                    onTap: _addShopping,
+                    scale: .94,
+                    hoverLift: 0,
+                    hoverShadow: false,
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.avatar,
                     ),
-                    child: Center(
-                      child: AppIcon(
-                        strokeSvg(AppIcons.plus, width: 2.2),
-                        size: 20,
-                        color: c.bg,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: c.ink.withValues(alpha: .16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: AppIcon(
+                          strokeSvg(AppIcons.plus, width: 2.2),
+                          size: 20,
+                          color: c.ink,
+                        ),
                       ),
                     ),
                   ),
@@ -3344,11 +3271,14 @@ class _IngredientCheckState extends State<_IngredientCheck> {
             width: 18,
             height: 18,
             decoration: BoxDecoration(
-              color: checked ? c.ink : Colors.transparent,
+              // 勾选框本体不做玻璃：只用 ink 薄着色标出已勾。
+              color: checked
+                  ? c.ink.withValues(alpha: .16)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(CitroColors.radii.xs),
               border: Border.all(color: checked ? c.ink : c.line2),
             ),
-            child: checked ? Icon(Icons.check, size: 12, color: c.bg) : null,
+            child: checked ? Icon(Icons.check, size: 12, color: c.ink) : null,
           ),
           const SizedBox(width: 8),
           Text(

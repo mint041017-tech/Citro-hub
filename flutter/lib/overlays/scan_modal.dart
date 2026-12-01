@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../services/api.dart';
@@ -110,7 +110,11 @@ class _ScanDialogState extends State<_ScanDialog> {
           Text(
             '扫描电脑端登录二维码，确认后电脑立即登录',
             textAlign: TextAlign.center,
-            style: context.body(size: CitroType.small, color: c.inkSoft, height: 1.45),
+            style: context.body(
+              size: CitroType.small,
+              color: c.inkSoft,
+              height: 1.45,
+            ),
           ),
           const SizedBox(height: 14),
           ClipRRect(
@@ -148,9 +152,13 @@ class _ScanDialogState extends State<_ScanDialog> {
                         width: 208,
                         height: 208,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(CitroColors.radii.inner),
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.inner,
+                          ),
                           border: Border.all(
-                            color: c.surface.withValues(alpha: c.surface.a * (230) / 255),
+                            color: c.surface.withValues(
+                              alpha: c.surface.a * (230) / 255,
+                            ),
                             width: 2,
                           ),
                         ),

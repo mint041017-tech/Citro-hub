@@ -29,7 +29,10 @@ class Prefs {
       _sp.setStringList(key, value);
 
   /// 注销账号时清理本机上的账号相关数据；主题、通知、天气城市等设备偏好保留。
-  static Future<void> clearAccountData() async {
+  ///
+  /// [shouldStop] 在每次删除前检查，用于 401 清理期间用户已重新登录时
+  /// 立刻中断，避免把新会话的 token/数据删掉。
+  static Future<void> clearAccountData({bool Function()? shouldStop}) async {
     const keys = <String>[
       PrefKeys.token,
       PrefKeys.authUser,
@@ -51,15 +54,22 @@ class Prefs {
       PrefKeys.cardPostDay,
       PrefKeys.cardRecipeDay,
       PrefKeys.cardChatDay,
+      PrefKeys.cardsIndexCache,
       PrefKeys.cardOwner,
       PrefKeys.ledger,
+      PrefKeys.todo,
+      PrefKeys.calendarMarks,
+      PrefKeys.blockedUsers,
+      PrefKeys.ciciPersona,
       'citro_mbti_history_v1',
       'citro_mbti_owner_v1',
     ];
     for (final key in keys) {
+      if (shouldStop?.call() ?? false) return;
       await _sp.remove(key);
     }
     for (final key in _sp.getKeys().toList()) {
+      if (shouldStop?.call() ?? false) return;
       if (key.startsWith('citro_checkin_days_v1_') ||
           key.startsWith('citro_checkin_outbox_v1_') ||
           key.startsWith('citro_checkin_ui_v1_') ||
@@ -76,6 +86,7 @@ class Prefs {
 
 class PrefKeys {
   static const theme = 'cm-theme-mode';
+  static const glassVariant = 'citro_glass_variant';
   static const token = 'chimu_auth_token';
   static const authUser = 'chimu_auth_user';
   static const gid = 'citro_gid';

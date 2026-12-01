@@ -24,11 +24,7 @@ Future<void> showCardCollection(BuildContext context) {
     transitionDuration: CitroMotion.modal,
     pageBuilder: (_, __, ___) => const SizedBox.shrink(),
     transitionBuilder: (ctx, anim, _, __) {
-      final curved = CurvedAnimation(
-        parent: anim,
-        curve: CitroMotion.easeOut,
-        reverseCurve: CitroMotion.exit,
-      );
+      final curved = anim.drive(CurveTween(curve: CitroMotion.easeOut));
       return FadeTransition(
         opacity: curved,
         child: ScaleTransition(
@@ -120,25 +116,15 @@ class _CardCollectionDialogState extends State<_CardCollectionDialog> {
             padding: EdgeInsets.fromLTRB(padding, 12, padding, 8),
             child: Row(
               children: [
-                Pressable(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.line),
-                      boxShadow: CitroColors.shadows.card(c),
-                    ),
-                    child: Center(
-                      child: AppIcon(
-                        strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                        size: 16,
-                        color: c.ink2,
-                      ),
-                    ),
+                CitroGlassIconButton(
+                  icon: AppIcon(
+                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                    size: 16,
+                    color: c.ink2,
                   ),
+                  label: '返回',
+                  onTap: () => Navigator.of(context).maybePop(),
+                  size: 36,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -240,7 +226,11 @@ class _CardCollectionDialogState extends State<_CardCollectionDialog> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: CitroDivider(color: c.line2.withValues(alpha: c.line2.a * (140) / 255))),
+                  Expanded(
+                    child: CitroDivider(
+                      color: c.line2.withValues(alpha: c.line2.a * (140) / 255),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -355,7 +345,11 @@ class _CardTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: c.scrim,
                       shape: BoxShape.circle,
-                      border: Border.all(color: c.surface.withValues(alpha: c.surface.a * (160) / 255)),
+                      border: Border.all(
+                        color: c.surface.withValues(
+                          alpha: c.surface.a * (160) / 255,
+                        ),
+                      ),
                     ),
                     child: Center(
                       child: Icon(
@@ -467,24 +461,16 @@ class _CardZoom extends StatelessWidget {
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 8,
                 right: 14,
-                child: Pressable(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: c.scrim,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.surface.withValues(alpha: c.surface.a * (140) / 255)),
-                    ),
-                    child: Center(
-                      child: AppIcon(
-                        strokeSvg(AppIcons.close, width: 2),
-                        size: 18,
-                        color: c.surface,
-                      ),
-                    ),
+                child: CitroGlassIconButton(
+                  icon: AppIcon(
+                    strokeSvg(AppIcons.close, width: 2),
+                    size: 18,
+                    color: c.surface,
                   ),
+                  label: '关闭',
+                  onTap: () => Navigator.of(context).maybePop(),
+                  size: 36,
+                  tint: c.scrim,
                 ),
               ),
               Positioned(
@@ -495,7 +481,9 @@ class _CardZoom extends StatelessWidget {
                   style: context.body(
                     size: CitroType.small,
                     weight: CitroType.medium,
-                    color: c.surface.withValues(alpha: c.surface.a * (230) / 255),
+                    color: c.surface.withValues(
+                      alpha: c.surface.a * (230) / 255,
+                    ),
                     letterSpacing: 1.2,
                   ),
                 ),
@@ -548,58 +536,64 @@ class CardCollectionEntry extends StatelessWidget {
                   if (!tiny) _EntryArrow(size: 26),
                 ],
               ),
-          const Spacer(),
-          if (total == 0)
-            Text(
-              '正在整理卡面…',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.body(size: CitroType.small, color: c.inkSoft),
-            )
-          else ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
+              const Spacer(),
+              if (total == 0)
                 Text(
-                  '${unlocked.length}',
-                  style: context.hand(
-                    size: 28,
-                    weight: CitroType.strong,
-                    color: c.ink,
-                    height: 1,
+                  '正在整理卡面…',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.body(size: CitroType.small, color: c.inkSoft),
+                )
+              else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '${unlocked.length}',
+                      style: context.hand(
+                        size: 28,
+                        weight: CitroType.strong,
+                        color: c.ink,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '/ $total',
+                      style: context.body(
+                        size: CitroType.meta,
+                        color: c.inkSoft,
+                      ),
+                    ),
+                  ],
+                ),
+                // 两行高的卡：间距压到 4，给 web 端字体行高差留出余量，
+                // 否则底部会溢出 1~2px。
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 5,
+                    backgroundColor: c.surface2,
+                    valueColor: AlwaysStoppedAnimation(c.accent),
                   ),
                 ),
-                const SizedBox(width: 3),
-                Text(
-                  '/ $total',
-                  style: context.body(size: CitroType.meta, color: c.inkSoft),
-                ),
+                // 底部说明只在放得下时出现：两行高的卡在 Web 字体行高下会溢出 1~3px。
+                if (constraints.maxHeight >= 112) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '抽到才会点亮',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.body(
+                      size: CitroType.micro,
+                      color: c.inkSoft,
+                    ),
+                  ),
+                ],
               ],
-            ),
-            // 两行高的卡：间距压到 4，给 web 端字体行高差留出余量，
-            // 否则底部会溢出 1~2px。
-            const SizedBox(height: 4),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 5,
-                backgroundColor: c.surface2,
-                valueColor: AlwaysStoppedAnimation(c.accent),
-              ),
-            ),
-            // 底部说明只在放得下时出现：两行高的卡在 Web 字体行高下会溢出 1~3px。
-            if (constraints.maxHeight >= 112) ...[
-              const SizedBox(height: 4),
-              Text(
-                '抽到才会点亮',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.body(size: CitroType.micro, color: c.inkSoft),
-              ),
-            ],
-          ],
             ],
           );
         },

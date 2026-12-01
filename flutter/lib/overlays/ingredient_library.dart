@@ -82,13 +82,10 @@ class _IngredientLibrarySheetState extends State<_IngredientLibrarySheet> {
     }
     return Padding(
       padding: EdgeInsets.only(bottom: insets),
-      child: Container(
+      child: CitroGlassPanel(
         height: height,
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(CitroColors.radii.modal),
-          ),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.modal),
         ),
         child: SafeArea(
           top: false,
@@ -283,7 +280,9 @@ class _IngredientLibrarySheetState extends State<_IngredientLibrarySheet> {
                                       height: 14,
                                       decoration: BoxDecoration(
                                         color: c.accent,
-                                        borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+                                        borderRadius: BorderRadius.circular(
+                                          CitroColors.radii.xs,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -338,7 +337,9 @@ class _IngredientLibrarySheetState extends State<_IngredientLibrarySheet> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: c.surface2,
-                            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
+                            ),
                             border: Border.all(color: c.line2),
                           ),
                           child: Text(
@@ -376,24 +377,15 @@ class _IngredientLibrarySheetState extends State<_IngredientLibrarySheet> {
   }
 
   Widget _roundClose(CitroColors c) {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).pop(),
-      child: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: c.surface2,
-          shape: BoxShape.circle,
-          border: Border.all(color: c.line2),
-        ),
-        child: Center(
-          child: AppIcon(
-            strokeSvg(AppIcons.close, width: 2.2),
-            size: 20,
-            color: c.inkSoft,
-          ),
-        ),
+    return CitroGlassIconButton(
+      icon: AppIcon(
+        strokeSvg(AppIcons.close, width: 2.2),
+        size: 20,
+        color: c.inkSoft,
       ),
+      label: '关闭',
+      onTap: () => Navigator.of(context).pop(),
+      size: 42,
     );
   }
 

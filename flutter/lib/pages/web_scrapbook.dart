@@ -42,10 +42,7 @@ class WebDesktopPaper extends StatelessWidget {
               boxShadow: CitroColors.shadows.card(c),
             ),
             clipBehavior: Clip.antiAlias,
-            child: CitroBackground(
-              color: c.surface,
-              child: child,
-            ),
+            child: CitroBackground(color: c.surface, child: child),
           ),
         ),
       ),
@@ -228,10 +225,7 @@ class _HeaderAvatar extends StatelessWidget {
                   )
                 : Text(
                     user.name[0],
-                    style: context.heading(
-                      size: CitroType.meta,
-                      color: c.ink,
-                    ),
+                    style: context.heading(size: CitroType.meta, color: c.ink),
                   ),
           ),
         ),
@@ -399,10 +393,7 @@ class WebThemeMenu extends StatelessWidget {
           children: [
             Text(
               '主题',
-              style: context.body(
-                size: CitroType.meta,
-                color: c.inkSoft,
-              ),
+              style: context.body(size: CitroType.meta, color: c.inkSoft),
             ),
             const SizedBox(width: AppSpacing.x1),
             AppIcon(strokeSvg(icon), size: 22, color: c.accentInk),
@@ -556,7 +547,10 @@ class WebSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: context.heading(size: size, color: context.c.ink));
+    return Text(
+      text,
+      style: context.heading(size: size, color: context.c.ink),
+    );
   }
 }
 
@@ -575,14 +569,10 @@ class WebHomeBackPill extends StatelessWidget {
       hoverShadow: false,
       hoverColor: c.surface2,
       borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-      child: Container(
+      child: CitroGlassPanel(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          border: Border.all(color: c.line),
-        ),
+        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

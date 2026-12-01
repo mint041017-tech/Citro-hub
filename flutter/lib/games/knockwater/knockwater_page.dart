@@ -868,13 +868,13 @@ class _KnockwaterPageState extends State<KnockwaterPage>
     final contentH = area.maxHeight.isFinite
         ? area.maxHeight
         : wide
-            ? page.maxHeight - safe.top - 20 - chromeInset
-            : page.maxHeight -
-                GameMetrics.headHeight -
-                _liveBarHeight -
-                safe.bottom -
-                8 -
-                chromeInset;
+        ? page.maxHeight - safe.top - 20 - chromeInset
+        : page.maxHeight -
+              GameMetrics.headHeight -
+              _liveBarHeight -
+              safe.bottom -
+              8 -
+              chromeInset;
     final capH = math.min(900.0, math.max(260.0, contentH));
     final width = math.min(
       contentW,
@@ -1710,7 +1710,9 @@ class _KnockwaterPageState extends State<KnockwaterPage>
                       height: (compact ? 34 : 42) * s,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.small,
+                        ),
                         border: Border.all(color: kGold.withValues(alpha: 0.5)),
                       ),
                       child: Text(
@@ -2645,12 +2647,9 @@ class _LevelRow {
   final List<int> levels;
   final bool last;
 
-  const _LevelRow.chapter(
-    this.chapter,
-    this.count, {
-    this.expanded = true,
-  }) : levels = const <int>[],
-       last = false;
+  const _LevelRow.chapter(this.chapter, this.count, {this.expanded = true})
+    : levels = const <int>[],
+      last = false;
 
   const _LevelRow.levels(this.levels, {required this.last})
     : chapter = null,

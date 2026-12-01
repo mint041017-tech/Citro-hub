@@ -20,10 +20,14 @@ Future<void> openCitroPage(
   final normalized = normalizeWebUrl(url);
   if (normalized == null) return;
   if (download || isDownloadLink(normalized)) {
-    await launchUrl(
-      Uri.parse(normalized),
-      mode: LaunchMode.externalApplication,
-    );
+    try {
+      await launchUrl(
+        Uri.parse(normalized),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // 设备没有可用浏览器/下载器时静默失败，别把异常抛到 UI。
+    }
     return;
   }
 
