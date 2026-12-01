@@ -92,13 +92,13 @@ class CitroTabletSidebar extends StatelessWidget {
     return SafeArea(
       right: false,
       child: Padding(
-        // 悬浮侧栏：logo 放在标签栏外；标签栏只装导航 + 账号，高度跟着内容走，
-        // 不会被拉到整窗高度（也就不会高过内容区的大图）。
+        // 悬浮侧栏：logo 在标签栏外；标签栏撑满内容区高度（顶边和右边大图齐平，
+        // 底边也对齐），导航在上、账号在下，整体就是一张和图片等高的卡。
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.x1 + 4,
           AppSpacing.x1 + 4,
           0,
-          AppSpacing.x1 + 4,
+          AppSpacing.x2 + 4,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -106,7 +106,7 @@ class CitroTabletSidebar extends StatelessWidget {
             Pressable(
               onTap: () => onChanged(0),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 6, 10),
+                padding: const EdgeInsets.fromLTRB(12, 4, 6, 8),
                 child: Row(
                   children: [
                     ClipRRect(
@@ -146,139 +146,139 @@ class CitroTabletSidebar extends StatelessWidget {
                 ),
               ),
             ),
-            CitroFloatingGlass(
-              // 标签栏和普通卡片用同一个圆角 token，永远不会跑偏。
-              borderRadius: BorderRadius.circular(CitroColors.radii.card),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SidebarNav(
-                    index: index,
-                    items: [
+            Expanded(
+              child: CitroFloatingGlass(
+                // 标签栏和普通卡片用同一个圆角 token，永远不会跑偏。
+                borderRadius: BorderRadius.circular(CitroColors.radii.card),
+                padding: const EdgeInsets.all(AppSpacing.x1 + 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SidebarNav(
+                      index: index,
+                      items: [
+                        _SidebarItem(
+                          label: '首页',
+                          icon: AppIcons.home,
+                          active: index == 0,
+                          showHighlight: false,
+                          onTap: () => onChanged(0),
+                        ),
+                        _SidebarItem(
+                          label: '计划',
+                          icon: AppIcons.calendar,
+                          active: index == 1,
+                          showHighlight: false,
+                          onTap: () => onChanged(1),
+                        ),
+                        _SidebarItem(
+                          label: '游戏',
+                          icon: AppIcons.games,
+                          active: index == 2,
+                          showHighlight: false,
+                          onTap: () => onChanged(2),
+                        ),
+                        _SidebarItem(
+                          label: '社区',
+                          icon: AppIcons.community,
+                          active: index == 3,
+                          showHighlight: false,
+                          badge: app.unread,
+                          onTap: () => onChanged(3),
+                        ),
+                      ],
+                    ),
+                    if (showLibrary)
                       _SidebarItem(
-                        label: '首页',
-                        icon: AppIcons.home,
-                        active: index == 0,
+                        label: '资源库',
+                        icon: AppIcons.library,
+                        active: index == 4,
                         showHighlight: false,
-                        onTap: () => onChanged(0),
+                        onTap: () => onChanged(4),
                       ),
-                      _SidebarItem(
-                        label: '计划',
-                        icon: AppIcons.calendar,
-                        active: index == 1,
-                        showHighlight: false,
-                        onTap: () => onChanged(1),
-                      ),
-                      _SidebarItem(
-                        label: '游戏',
-                        icon: AppIcons.games,
-                        active: index == 2,
-                        showHighlight: false,
-                        onTap: () => onChanged(2),
-                      ),
-                      _SidebarItem(
-                        label: '社区',
-                        icon: AppIcons.community,
-                        active: index == 3,
-                        showHighlight: false,
-                        badge: app.unread,
-                        onTap: () => onChanged(3),
-                      ),
-                    ],
-                  ),
-                  if (showLibrary)
                     _SidebarItem(
-                      label: '资源库',
-                      icon: AppIcons.library,
-                      active: index == 4,
-                      showHighlight: false,
-                      onTap: () => onChanged(4),
+                      label: '全站搜索',
+                      icon: AppIcons.search,
+                      active: false,
+                      onTap: () => Navigator.of(context).pushNamed('/search'),
                     ),
-                  _SidebarItem(
-                    label: '全站搜索',
-                    icon: AppIcons.search,
-                    active: false,
-                    onTap: () => Navigator.of(context).pushNamed('/search'),
-                  ),
-                  const SizedBox(height: AppSpacing.x1),
-                  _SidebarItem(
-                    label: 'CiCi',
-                    icon: AppIcons.sparkle,
-                    active: false,
-                    onTap: () => showAiChat(context),
-                  ),
-                  // 账号和导航在同一张卡里，不做分割。
-                  const SizedBox(height: AppSpacing.x1 + 2),
-                  Pressable(
-                    onTap: () => openMePage(context),
-                    child: CitroGlassPanel(
-                      padding: const EdgeInsets.all(AppSpacing.x1 + 4),
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.card,
-                      ),
-                      child: Row(
-                        children: [
-                          CitroHero(
-                            tag: CitroHero.tagOf('profile', 'me'),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                CitroColors.radii.inner,
-                              ),
-                              child: SizedBox(
-                                width: 38,
-                                height: 38,
-                                child: avatarUrl.isEmpty
-                                    ? avatarFallback()
-                                    : AppImage(
-                                        avatarUrl,
-                                        fit: BoxFit.cover,
-                                        cacheWidth: 114,
-                                        placeholder: avatarFallback(),
-                                        errorBuilder: (_, _, _) =>
-                                            avatarFallback(
-                                              background: c.surface,
-                                            ),
-                                      ),
+                    const SizedBox(height: AppSpacing.x1),
+                    _SidebarItem(
+                      label: 'CiCi',
+                      icon: AppIcons.sparkle,
+                      active: false,
+                      onTap: () => showAiChat(context),
+                    ),
+                    const Spacer(),
+                    Pressable(
+                      onTap: () => openMePage(context),
+                      child: CitroGlassPanel(
+                        padding: const EdgeInsets.all(AppSpacing.x1 + 4),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.inner,
+                        ),
+                        child: Row(
+                          children: [
+                            CitroHero(
+                              tag: CitroHero.tagOf('profile', 'me'),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  CitroColors.radii.inner,
+                                ),
+                                child: SizedBox(
+                                  width: 38,
+                                  height: 38,
+                                  child: avatarUrl.isEmpty
+                                      ? avatarFallback()
+                                      : AppImage(
+                                          avatarUrl,
+                                          fit: BoxFit.cover,
+                                          cacheWidth: 114,
+                                          placeholder: avatarFallback(),
+                                          errorBuilder: (_, _, _) =>
+                                              avatarFallback(
+                                                background: c.surface,
+                                              ),
+                                        ),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  app.loggedIn ? app.displayName : '游客漫游中',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.heading(
-                                    size: 14,
-                                    color: c.ink,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    app.loggedIn ? app.displayName : '游客漫游中',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.heading(
+                                      size: 14,
+                                      color: c.ink,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  app.loggedIn ? '账号已同步' : '登录后同步社区与排行',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.body(
-                                    size: 11,
-                                    color: c.inkSoft,
-                                    height: 1.45,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    app.loggedIn ? '账号已同步' : '登录后同步社区与排行',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.body(
+                                      size: 11,
+                                      color: c.inkSoft,
+                                      height: 1.45,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            const Spacer(),
           ],
         ),
       ),

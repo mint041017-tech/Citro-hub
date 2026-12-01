@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 /// 设计令牌 —— nosh 风格重设计（2026-11）。
 ///
@@ -315,7 +315,7 @@ class AppRadii {
   const AppRadii();
 
   /// 唯一圆角。
-  static const double radius = 40;
+  static const double radius = 32;
 
   /// 页面级大卡 / 浮层。
   double get page => radius;
