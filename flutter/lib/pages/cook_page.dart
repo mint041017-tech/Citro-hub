@@ -296,7 +296,7 @@ class _CookPageState extends State<CookPage> {
               Api.imageUrl(r.cover),
               fit: BoxFit.cover,
               cacheWidth: 720,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
         ],
       ),
@@ -552,7 +552,7 @@ class _CookPageState extends State<CookPage> {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final bodyKey = '${tab}-${detail?.id ?? 'list'}-$findView';
+    final bodyKey = '$tab-${detail?.id ?? 'list'}-$findView';
     if (bodyKey != _lastBodyKey) {
       if ((detail?.id ?? '') != (_prevDetailId ?? '')) {
         _bodyDir = _prevDetailId == null ? 1 : -1;
@@ -613,7 +613,7 @@ class _CookPageState extends State<CookPage> {
               children: [
                 // 旧页照常淡出：封面已由替身接管，不会出现残影。
                 ...previous,
-                if (current != null) current,
+                ?current,
               ],
             ),
             child: KeyedSubtree(
@@ -1338,7 +1338,7 @@ class _CookPageState extends State<CookPage> {
                                 Api.imageUrl(r.cover),
                                 fit: BoxFit.cover,
                                 cacheWidth: 540,
-                                errorBuilder: (_, __, ___) =>
+                                errorBuilder: (_, _, _) =>
                                     const SizedBox.shrink(),
                               ),
                             ),
@@ -1467,7 +1467,7 @@ class _CookPageState extends State<CookPage> {
                         Api.imageUrl(av),
                         fit: BoxFit.cover,
                         cacheWidth: 54,
-                        errorBuilder: (_, __, ___) => fallback(),
+                        errorBuilder: (_, _, _) => fallback(),
                       )
                     : fallback(),
               ),
@@ -1529,12 +1529,13 @@ class _CookPageState extends State<CookPage> {
     try {
       await Api.deleteRecipe(r.id);
       PrefsCook.forget(r.id);
-      if (mounted)
+      if (mounted) {
         setState(() {
           mine.removeWhere((e) => e.id == r.id);
           square.removeWhere((e) => e.id == r.id);
           if (detail?.id == r.id) detail = null;
         });
+      }
     } catch (e) {
       if (mounted) AppToast.show(context, e.toString());
     }
@@ -2048,11 +2049,12 @@ class _CookPageState extends State<CookPage> {
 
   Widget _ingredients(BuildContext context, Recipe r) {
     final c = context.c;
-    if (r.ingredients.isEmpty)
+    if (r.ingredients.isEmpty) {
       return Text(
         '还没有食材',
         style: context.body(size: CitroType.caption, color: c.inkSoft),
       );
+    }
     final groups = <String, List<CookIngredient>>{};
     for (final it in r.ingredients) {
       final group = it.group == 'season' ? 'season' : 'main';
@@ -2196,7 +2198,7 @@ class _CookPageState extends State<CookPage> {
                             Api.imageUrl(step.img),
                             fit: BoxFit.cover,
                             cacheWidth: 280,
-                            errorBuilder: (_, __, ___) => Center(
+                            errorBuilder: (_, _, _) => Center(
                               child: AppIcon(
                                 strokeSvg(AppIcons.image, width: 1.8),
                                 size: 22,
@@ -2636,8 +2638,9 @@ class _CookPageState extends State<CookPage> {
     final y = _normIng(b);
     if (x.isEmpty || y.isEmpty) return false;
     if (x == y) return true;
-    if (x.length >= 2 && y.length >= 2 && (x.contains(y) || y.contains(x)))
+    if (x.length >= 2 && y.length >= 2 && (x.contains(y) || y.contains(x))) {
       return true;
+    }
     return false;
   }
 
@@ -2758,7 +2761,7 @@ class _CookPageState extends State<CookPage> {
                         Api.imageUrl(r.cover),
                         fit: BoxFit.cover,
                         cacheWidth: 180,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                   ],
                 ),
@@ -2810,7 +2813,7 @@ class _CookPageState extends State<CookPage> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${m.mine ? '我的食谱' : '${r.owner ?? '广场'}'} · 食材 ${m.mainHit}/${m.mainTotal}',
+                    '${m.mine ? '我的食谱' : r.owner ?? '广场'} · 食材 ${m.mainHit}/${m.mainTotal}',
                     style: context.hand(
                       size: CitroType.micro,
                       color: c.inkSoft,

@@ -48,7 +48,7 @@ void main() {
                       barrierColor: const Color(0x8A23211C),
                       barrierDismissible: true,
                       transitionDuration: CitroMotion.modal,
-                      pageBuilder: (_, __, ___) => const Center(
+                      pageBuilder: (_, _, _) => const Center(
                         child: CitroHero(
                           tag: 'avatar',
                           key: ValueKey('dest-hero'),

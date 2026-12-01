@@ -494,7 +494,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final term = termToday(selected);
     final extras = <String>[
       if (lunar != null) lunar.name,
-      if (term != null) term,
+      ?term,
       if (fid != null) festivalName(fid),
     ];
     final marks = CalendarStore.instance.marks

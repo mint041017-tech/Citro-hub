@@ -1104,10 +1104,10 @@ class GameJumpView extends StatelessWidget {
 class _JumpPainter extends CustomPainter {
   _JumpPainter(
     this.data, {
-    Listenable? repaint,
+    super.repaint,
     required this.identity,
     this.dark = false,
-  }) : super(repaint: repaint);
+  });
 
   final _JumpFrameData data;
   final GameIdentity identity;

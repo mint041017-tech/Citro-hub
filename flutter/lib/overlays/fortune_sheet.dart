@@ -31,8 +31,8 @@ Future<void> showFortuneOverlay(BuildContext context) async {
     barrierLabel: '关闭',
     barrierColor: Colors.transparent,
     transitionDuration: CitroMotion.sheet,
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (ctx, anim, _, __) => Stack(
+    pageBuilder: (_, _, _) => const SizedBox.shrink(),
+    transitionBuilder: (ctx, anim, _, _) => Stack(
       children: [
         Positioned.fill(
           child: GestureDetector(
@@ -609,7 +609,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
     // 避免同一句建议在签面上出现两遍。
     final yiText = fortune.yi;
     final jiText = fortune.ji;
-    final stepText = ai == null ? null : ai.doText.trim();
+    final stepText = ai?.doText.trim();
     final term = termToday(today);
     final at = termAt(today);
     final lu = lunarOf(today);
@@ -631,8 +631,9 @@ class _FortuneDialogState extends State<_FortuneDialog>
         int.parse(md.substring(2, 4)),
       );
       final days = dayDiff(start, today) + 1;
-      if (festId == null)
+      if (festId == null) {
         tags.add(_tag(context, '${at.name} · 第 $days 天', type: 'term'));
+      }
     }
     if (lu != null) tags.add(_tag(context, lu.name, type: 'lunar'));
 

@@ -22,8 +22,8 @@ Future<void> showCardCollection(BuildContext context) {
     barrierLabel: '关闭卡面收藏',
     barrierColor: context.c.scrim,
     transitionDuration: CitroMotion.modal,
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (ctx, anim, _, __) {
+    pageBuilder: (_, _, _) => const SizedBox.shrink(),
+    transitionBuilder: (ctx, anim, _, _) {
       final curved = anim.drive(CurveTween(curve: CitroMotion.easeOut));
       return FadeTransition(
         opacity: curved,

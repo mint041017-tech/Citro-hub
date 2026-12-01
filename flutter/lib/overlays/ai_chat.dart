@@ -1095,63 +1095,60 @@ class _AiChatSheetState extends State<_AiChatSheet>
     final c = context.c;
     // 手机端统一用胶囊输入栏：按住说话、松开发送。
     if (platform.isAndroid || platform.isIOS) {
-      return Container(
-        // 输入栏下方不再垫底色，直接落在页面底上。
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_session.pendingImage != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.small,
-                      ),
-                      child: CiciLocalImage(
-                        dataUrl: _session.pendingImage!,
-                        width: 44,
-                        height: 44,
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_session.pendingImage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.small,
+                    ),
+                    child: CiciLocalImage(
+                      dataUrl: _session.pendingImage!,
+                      width: 44,
+                      height: 44,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '这张图会一起发给 CiCi',
+                      style: context.body(
+                        size: CitroType.caption,
+                        color: c.inkSoft,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '这张图会一起发给 CiCi',
-                        style: context.body(
-                          size: CitroType.caption,
-                          color: c.inkSoft,
-                        ),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() => _session.pendingImage = null),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: AppIcon(
+                        strokeSvg(AppIcons.close, width: 2),
+                        size: 15,
+                        color: c.inkSoft,
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => setState(() => _session.pendingImage = null),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: AppIcon(
-                          strokeSvg(AppIcons.close, width: 2),
-                          size: 15,
-                          color: c.inkSoft,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            CiciComposer(
-              controller: _input,
-              sending: _session.sending,
-              picking: _session.picking,
-              hint: '和 CiCi 说一句…',
-              onSend: () => _send(),
-              onPickImage: _pickImage,
-              onSubmitVoice: (text) async {
-                await _send(text);
-              },
             ),
-          ],
-        ),
+          CiciComposer(
+            controller: _input,
+            sending: _session.sending,
+            picking: _session.picking,
+            hint: '和 CiCi 说一句…',
+            onSend: () => _send(),
+            onPickImage: _pickImage,
+            onSubmitVoice: (text) async {
+              await _send(text);
+            },
+          ),
+        ],
       );
     }
     return Container(

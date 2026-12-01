@@ -265,9 +265,9 @@ class Api {
     String detail = '',
   }) => post('/api/report', {
     'type': type,
-    if (postId != null) 'postId': postId,
-    if (commentId != null) 'commentId': commentId,
-    if (targetNick != null) 'targetNick': targetNick,
+    'postId': ?postId,
+    'commentId': ?commentId,
+    'targetNick': ?targetNick,
     'reason': reason,
     'detail': detail,
   });
@@ -302,7 +302,7 @@ class Api {
     final j = await post('/api/posts', {
       'text': text,
       'imgs': imgs,
-      if (voice != null) 'voice': voice,
+      'voice': ?voice,
       if (voice != null) 'voiceDur': voiceDur,
       'anon': anon,
     });
@@ -324,7 +324,7 @@ class Api {
     'text': text,
     'replyId': replyId,
     'imgs': imgs,
-    if (voice != null) 'voice': voice,
+    'voice': ?voice,
     if (voice != null) 'voiceDur': voiceDur,
     'anon': anon,
   });
@@ -367,8 +367,8 @@ class Api {
     '/api/games/board',
     query: {
       'game': game,
-      if (name != null) 'name': name,
-      if (gid != null) 'gid': gid,
+      'name': ?name,
+      'gid': ?gid,
     },
     auth: true,
   );
@@ -381,8 +381,8 @@ class Api {
   }) => post('/api/games/score', {
     'game': game,
     'score': score,
-    if (name != null) 'name': name,
-    if (gid != null) 'gid': gid,
+    'name': ?name,
+    'gid': ?gid,
   });
 
   static Future<Map<String, dynamic>> gameLive(
@@ -395,25 +395,25 @@ class Api {
     'game': game,
     'progress': progress,
     'leave': leave,
-    if (name != null) 'name': name,
-    if (gid != null) 'gid': gid,
+    'name': ?name,
+    'gid': ?gid,
   });
 
   static Future<Map<String, dynamic>> draw({String? deviceId}) =>
-      get('/api/draw', query: {if (deviceId != null) 'deviceId': deviceId});
+      get('/api/draw', query: {'deviceId': ?deviceId});
   static Future<Map<String, dynamic>> drawTake({String? deviceId}) =>
-      post('/api/draw', {if (deviceId != null) 'deviceId': deviceId});
+      post('/api/draw', {'deviceId': ?deviceId});
   static Future<Map<String, dynamic>> drawReroll({String? deviceId}) =>
-      post('/api/draw/reroll', {if (deviceId != null) 'deviceId': deviceId});
+      post('/api/draw/reroll', {'deviceId': ?deviceId});
 
   static Future<Map<String, dynamic>> playRecords({String? deviceId}) =>
-      get('/api/play', query: {if (deviceId != null) 'deviceId': deviceId});
+      get('/api/play', query: {'deviceId': ?deviceId});
   static Future<Map<String, dynamic>> playDraw({
     String? deviceId,
     String? name,
   }) => post('/api/play', {
-    if (deviceId != null) 'deviceId': deviceId,
-    if (name != null) 'name': name,
+    'deviceId': ?deviceId,
+    'name': ?name,
   });
 
   static Future<Map<String, dynamic>> cookData() => get('/api/cook');
@@ -462,7 +462,7 @@ class Api {
 
   static Future<Map<String, dynamic>> checkinStats(String? deviceId) => get(
     '/api/checkin/stats',
-    query: {if (deviceId != null) 'deviceId': deviceId},
+    query: {'deviceId': ?deviceId},
     auth: true,
   );
 
@@ -472,10 +472,10 @@ class Api {
     int? streak,
     Map<String, Object?>? snapshot,
   }) => post('/api/checkin', {
-    if (deviceId != null) 'deviceId': deviceId,
-    if (last != null) 'last': last,
-    if (streak != null) 'streak': streak,
-    if (snapshot != null) ...snapshot,
+    'deviceId': ?deviceId,
+    'last': ?last,
+    'streak': ?streak,
+    ...?snapshot,
   });
 
   /// 每日打卡：一次拉回统计与最近记录，减少启动时的并发请求。
@@ -492,10 +492,10 @@ class Api {
   }) => put('/api/checkin/action', {
     'date': date,
     'done': done,
-    if (actionText != null) 'actionText': actionText,
-    if (actionType != null) 'actionType': actionType,
-    if (linkedId != null) 'linkedId': linkedId,
-    if (rev != null) 'rev': rev,
+    'actionText': ?actionText,
+    'actionType': ?actionType,
+    'linkedId': ?linkedId,
+    'rev': ?rev,
   });
 
   static Future<Map<String, dynamic>> checkinReflection({
@@ -507,6 +507,6 @@ class Api {
     'date': date,
     'mood': mood,
     'text': text,
-    if (rev != null) 'rev': rev,
+    'rev': ?rev,
   });
 }

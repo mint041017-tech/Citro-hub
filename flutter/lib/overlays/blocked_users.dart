@@ -91,7 +91,7 @@ class _BlockedUsersSheet extends StatelessWidget {
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
                     itemCount: users.length,
-                    separatorBuilder: (_, __) => Padding(
+                    separatorBuilder: (_, _) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: CitroDivider(
                         color: c.line2.withValues(

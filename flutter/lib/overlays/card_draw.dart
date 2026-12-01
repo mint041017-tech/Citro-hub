@@ -31,8 +31,7 @@ class CardFaceImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 卡面原图已打包进包内（assets/card/），直接读本地，不再走网络。
-    final ImageFrameBuilder frameBuilder =
-        (BuildContext context, Widget child, int? frame, bool sync) {
+    Widget frameBuilder(BuildContext context, Widget child, int? frame, bool sync) {
           if (sync) return child;
           return AnimatedOpacity(
             opacity: frame == null ? 0 : 1,
@@ -40,8 +39,8 @@ class CardFaceImage extends StatelessWidget {
             curve: Curves.easeOut,
             child: child,
           );
-        };
-    final errorBuilder = (_, __, ___) => const _CardImagePlaceholder();
+        }
+    _CardImagePlaceholder errorBuilder(_, _, _) => const _CardImagePlaceholder();
     final Image image;
     if (card.isAsset) {
       image = Image.asset(
@@ -188,8 +187,8 @@ Future<void> showCardDrawOverlay(
     barrierLabel: '收下卡面',
     barrierColor: Colors.transparent,
     transitionDuration: CitroMotion.modal,
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (ctx, anim, _, __) => FadeTransition(
+    pageBuilder: (_, _, _) => const SizedBox.shrink(),
+    transitionBuilder: (ctx, anim, _, _) => FadeTransition(
       opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
       child: _CardDrawDialog(card: card!, wasOwned: wasOwned),
     ),

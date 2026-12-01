@@ -59,7 +59,7 @@ class _TodoEditorSheetState extends State<_TodoEditorSheet> {
   late Set<int> _habitDays = {...?widget.initial?.habitDays};
   late String _habitTime = widget.initial?.habitTime ?? '20:00';
   late int _priority = widget.initial?.priority ?? 0;
-  late List<TodoSubtask> _subtasks = [...?widget.initial?.subtasks];
+  late final List<TodoSubtask> _subtasks = [...?widget.initial?.subtasks];
 
   /// 待办的提前提醒（分钟，0 表示截止那一刻），可多选。
   late List<int> _leadMinutes = widget.initial == null

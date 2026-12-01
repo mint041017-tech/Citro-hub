@@ -260,7 +260,7 @@ class _ResPageState extends State<ResPage> {
                       m.image,
                       fit: BoxFit.cover,
                       cacheWidth: 600,
-                      errorBuilder: (_, __, ___) =>
+                      errorBuilder: (_, _, _) =>
                           Container(color: c.tintGreen),
                     ),
                     Positioned(

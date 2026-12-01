@@ -112,7 +112,7 @@ class _TestsHubPageState extends State<TestsHubPage> {
                               ? '尚未测试 · 约 12 分钟'
                               : [
                                   latestMbti.displayType,
-                                  if (mbtiName != null) mbtiName,
+                                  ?mbtiName,
                                   '已测 ${mbti.length} 次',
                                 ].join(' · '),
                           onTap: () => _open('/mbti'),

@@ -87,15 +87,17 @@ class _IngRow {
     final raw = amount.trim();
     if (raw.isEmpty) return _IngRow(group: group, n: name, q: '', unit: '克');
     if (raw == '不用单位') return _IngRow(group: group, n: name, q: '', unit: '');
-    if (_freeAmountUnits.contains(raw))
+    if (_freeAmountUnits.contains(raw)) {
       return _IngRow(group: group, n: name, q: '', unit: raw);
+    }
     final units = _cookUnits.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     for (final u in units) {
       if (raw.length > u.length && raw.endsWith(u)) {
         final head = raw.substring(0, raw.length - u.length).trim();
-        if (head.isNotEmpty)
+        if (head.isNotEmpty) {
           return _IngRow(group: group, n: name, q: head, unit: u);
+        }
       }
     }
     return _IngRow(group: group, n: name, q: raw, unit: '自定义');
@@ -335,8 +337,9 @@ class _CookEditorState extends State<_CookEditor> {
         )
         .toList();
     for (final group in ['main', 'season']) {
-      if (!ingredients.any((e) => e.group == group))
+      if (!ingredients.any((e) => e.group == group)) {
         ingredients.add(_IngRow(group: group));
+      }
     }
     steps = (r?.steps ?? [])
         .map((e) => _StepRow(t: e.text, tm: e.timer, img: e.img))
@@ -538,17 +541,20 @@ class _CookEditorState extends State<_CookEditor> {
     if (n == 2) {
       if (!ingredients.any(
         (e) => e.group == 'main' && e.name.text.trim().isNotEmpty,
-      ))
+      )) {
         return _fail('主料至少写一样');
+      }
       if (!ingredients.any(
         (e) => e.group == 'season' && e.name.text.trim().isNotEmpty,
-      ))
+      )) {
         return _fail('调料至少写一样');
+      }
       return true;
     }
     if (n == 3) {
-      if (!steps.any((e) => e.text.text.trim().isNotEmpty || e.img.isNotEmpty))
+      if (!steps.any((e) => e.text.text.trim().isNotEmpty || e.img.isNotEmpty)) {
         return _fail('至少写一步怎么做');
+      }
     }
     return true;
   }
@@ -642,8 +648,9 @@ class _CookEditorState extends State<_CookEditor> {
       AppToast.show(context, cardReward ? '食谱已保存 · 获得一次卡面抽卡机会' : '食谱已保存');
       Navigator.of(context).pop(saved);
     } on Exception catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => error = e.toString().replaceFirst('ApiException: ', ''));
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -1271,7 +1278,7 @@ class _CookEditorState extends State<_CookEditor> {
         child: Row(
           children: [
             Text(
-              '${servingsValue} 人份',
+              '$servingsValue 人份',
               style: context.body(size: CitroType.meta, color: c.ink),
             ),
             const Spacer(),
@@ -2857,8 +2864,9 @@ Future<FridgeItem?> showFridgeDialog(
                         title: '从食材库选',
                         multi: false,
                       );
-                      if (picked == null || picked.isEmpty || !ctx.mounted)
+                      if (picked == null || picked.isEmpty || !ctx.mounted) {
                         return;
+                      }
                       final n = picked.first;
                       setState(() {
                         name.text = n;
@@ -2977,8 +2985,9 @@ Future<FridgeItem?> showFridgeDialog(
                           firstDate: DateTime(2020),
                           lastDate: DateTime(2100),
                         );
-                        if (d != null && ctx.mounted)
+                        if (d != null && ctx.mounted) {
                           setState(() => buyDate = d);
+                        }
                       },
                       child: _dateBox(context, c, '购买日期', ds(buyDate)),
                     ),

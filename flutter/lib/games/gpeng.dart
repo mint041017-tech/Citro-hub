@@ -989,7 +989,7 @@ class GamePengView extends StatelessWidget {
                               )
                             : ValueListenableBuilder<double>(
                                 valueListenable: barProgress!,
-                                builder: (_, v, __) => FractionallySizedBox(
+                                builder: (_, v, _) => FractionallySizedBox(
                                   widthFactor: v.clamp(0.0, 1.0).toDouble(),
                                   heightFactor: 1,
                                   child: ColoredBox(color: palette.timebarFill),
@@ -1069,8 +1069,7 @@ class _GapIv {
 }
 
 class _PengPainter extends CustomPainter {
-  _PengPainter(this.data, {Listenable? repaint, required this.palette})
-    : super(repaint: repaint);
+  _PengPainter(this.data, {super.repaint, required this.palette});
 
   final _PengFrameData data;
   final PengPalette palette;

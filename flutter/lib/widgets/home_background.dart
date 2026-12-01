@@ -1274,7 +1274,7 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
           fit: StackFit.expand,
           children: [
             ...previousChildren,
-            if (currentChild != null) currentChild,
+            ?currentChild,
           ],
         ),
         child: blend,

@@ -418,13 +418,17 @@ class _NonoBoardState extends State<_NonoBoard> {
 
   int get _maxRowHints {
     var m = 1;
-    for (final h in widget.rowHints) m = math.max(m, h.length);
+    for (final h in widget.rowHints) {
+      m = math.max(m, h.length);
+    }
     return m;
   }
 
   int get _maxColHints {
     var m = 1;
-    for (final h in widget.colHints) m = math.max(m, h.length);
+    for (final h in widget.colHints) {
+      m = math.max(m, h.length);
+    }
     return m;
   }
 

@@ -24,8 +24,8 @@ Future<void> showPomodoroOverlay(
     barrierLabel: '关闭',
     barrierColor: Colors.transparent,
     transitionDuration: CitroMotion.sheet,
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (ctx, anim, _, __) => Stack(
+    pageBuilder: (_, _, _) => const SizedBox.shrink(),
+    transitionBuilder: (ctx, anim, _, _) => Stack(
       children: [
         Positioned.fill(
           child: GestureDetector(
@@ -106,8 +106,8 @@ class _PomodoroDoneWatcherState extends State<PomodoroDoneWatcher> {
       barrierLabel: '稍后',
       barrierColor: Colors.transparent,
       transitionDuration: CitroMotion.modal,
-      pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-      transitionBuilder: (dialogCtx, anim, _, __) => Stack(
+      pageBuilder: (_, _, _) => const SizedBox.shrink(),
+      transitionBuilder: (dialogCtx, anim, _, _) => Stack(
         children: [
           Positioned.fill(
             child: GestureDetector(

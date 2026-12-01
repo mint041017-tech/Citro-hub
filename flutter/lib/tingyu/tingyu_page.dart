@@ -973,11 +973,12 @@ class _NookHomeState extends State<NookHome> {
       'title': scene.title,
       'autoplay': true,
     })) {
-      if (!keepTimer)
+      if (!keepTimer) {
         await act('timer', {
           'seconds': scene.minutes * 60,
           'fadeSeconds': scene.fadeSeconds,
         });
+      }
       c.markLoaded();
       if (keepTimer) toast('已切换场景，保留当前定时。');
     }
@@ -1000,8 +1001,9 @@ class _NookHomeState extends State<NookHome> {
           '有声音暂时不可用',
           '这份配方有 ${all.length - tracks.length} 个本地声音缺失。仅${autoplay ? '播放' : '载入'}其余可用声音？',
           accept: autoplay ? '播放可用声音' : '载入可用声音',
-        ))
+        )) {
       return;
+    }
     final keepTimer = c.hasTimer;
     if (await act('load', {
       'tracks': tracks,
@@ -1011,11 +1013,12 @@ class _NookHomeState extends State<NookHome> {
       await act('master', {
         'value': (favorite['master'] as num? ?? 70).clamp(0, 100),
       });
-      if (!keepTimer && favorite['seconds'] is num)
+      if (!keepTimer && favorite['seconds'] is num) {
         await act('timer', {
           'seconds': favorite['seconds'],
           'fadeSeconds': favorite['fade'] ?? 30,
         });
+      }
       c.markLoaded(favorite['id'] as String);
       c.touchFavorite(favorite['id'] as String);
       if (!autoplay) {
@@ -1475,7 +1478,7 @@ class _NookHomeState extends State<NookHome> {
       barrierLabel: '关闭呼吸',
       barrierColor: p.bg.withValues(alpha: .92),
       // 时长走 showCitroGeneralDialog 的默认值（modal 进 / modalReverse 退），与全站弹层一致。
-      pageBuilder: (dialogContext, _, __) => Padding(
+      pageBuilder: (dialogContext, _, _) => Padding(
         padding: const EdgeInsets.all(12),
         child: LayoutBuilder(
           builder: (context, box) => Center(
@@ -2098,7 +2101,7 @@ class _NookHomeState extends State<NookHome> {
               ],
             ),
           ),
-          if (trailing != null) trailing,
+          ?trailing,
         ],
       ),
     );
@@ -2584,7 +2587,7 @@ class _NookHomeState extends State<NookHome> {
       barrierLabel: '关闭时长设置',
       barrierColor: p.bg.withValues(alpha: .92),
       // 时长走 showCitroGeneralDialog 的默认值（modal 进 / modalReverse 退），与全站弹层一致。
-      pageBuilder: (dialogContext, _, __) => Padding(
+      pageBuilder: (dialogContext, _, _) => Padding(
         padding: const EdgeInsets.all(20),
         child: LayoutBuilder(
           builder: (context, box) => Center(
@@ -4867,8 +4870,9 @@ class _NookHomeState extends State<NookHome> {
                     '删除本地声音？',
                     '删除“${l['name']}”的浏览器副本。正在播放的这一轨会被移除，关联收藏会标记缺失；原文件不会被改动。',
                     accept: '删除声音',
-                  ))
+                  )) {
                     await act('deleteLocal', {'id': l['id']});
+                  }
                 },
               ),
             ),

@@ -851,7 +851,7 @@ class _Panel extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
             const SizedBox(height: 12),

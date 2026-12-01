@@ -158,8 +158,9 @@ class _ComposerState extends State<_Composer> {
       widget.onCreated(post);
       Navigator.of(context).pop();
     } on Exception catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => error = e.toString().replaceFirst('ApiException: ', ''));
+      }
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -259,7 +260,7 @@ class _ComposerState extends State<_Composer> {
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: images.length,
-                            separatorBuilder: (_, __) =>
+                            separatorBuilder: (_, _) =>
                                 const SizedBox(width: 8),
                             itemBuilder: (_, i) {
                               return Stack(

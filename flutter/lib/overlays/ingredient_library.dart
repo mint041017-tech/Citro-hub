@@ -187,7 +187,7 @@ class _IngredientLibrarySheetState extends State<_IngredientLibrarySheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     scrollDirection: Axis.horizontal,
                     itemCount: picked.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 6),
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
                     itemBuilder: (_, i) {
                       final name = picked[i];
                       return Center(

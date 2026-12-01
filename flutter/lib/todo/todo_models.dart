@@ -263,10 +263,11 @@ class TodoTask {
     }
     if (kind == TodoKind.quick) return d == _createdDay;
     final at = kind == TodoKind.reminder ? remindAt : dueAt;
-    if (at == null)
+    if (at == null) {
       return d == _createdDay ||
           (d.isAfter(_createdDay) &&
               d.isBefore(_createdDay.add(const Duration(days: 7))));
+    }
     return DateTime(at.year, at.month, at.day) == d;
   }
 
