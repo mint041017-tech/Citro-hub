@@ -492,9 +492,15 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
               ),
             );
           }
+          // iPad 11" 竖屏（820pt）比电脑端断点窄，单独用 padNav 兜一层，
+          // 让它和 13"、横屏一样走悬浮侧栏；Android 平板仍按 tabletNav。
+          final padShell =
+              !kIsWeb &&
+              CitroOrientation.padSize(size) &&
+              (CitroForm.tabletNav(size) || CitroForm.padNav(size));
           final tablet =
               webLandscape ||
-              (!desktop && !kIsWeb && CitroForm.tabletNav(size));
+              (!desktop && !kIsWeb && (CitroForm.tabletNav(size) || padShell));
           if (tablet) {
             // 待办 / 记账 / 食谱自己就带左侧 rail：这时全局侧栏让位，
             // 由页面自己的 tab 接替左侧位置，右边的内容区保持不动。

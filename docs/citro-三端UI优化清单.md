@@ -49,7 +49,7 @@ shortestSide >= 600 ×4
 
 同一个 900 在三个地方含义不同：
 
-- `theme/breakpoints.dart:31-32`：`tabletNav`（是否显示侧栏）
+- `theme/breakpoints.dart:31-32`：`tabletNav`（是否显示侧栏；另有只给 iPad 用的 `padNav`，宽 ≥ 760）
 - `pages/cook_page.dart:504`：`tablet`（是否显示食谱页侧栏）
 - `ledger/ledger_page.dart:70`：`wide`（是否显示记账侧栏）
 
@@ -556,7 +556,7 @@ syncWebRoute(const ['/home', '/games', '/trash', '/me'][i]);
 | 侧栏密度 | 新增「快捷入口」分组（待办清单 / 记账本 / 日历 / 听隅），分组标题 11→12 | `widgets/tablet_shell.dart` |
 | Windows 顶部留白 | `AppSpacing.chromeTopInset` 让 `pageTop()` 扣掉壳注入的 30pt，首屏从 78pt 降到 48pt | `theme/tokens.dart`、`widgets/desktop_shell_io.dart` |
 | 我的浮窗 | 高度按 `min(760, 屏高*.86)`，浮窗内强制单列滚动 | `pages/me_page.dart` |
-| iPad 侧栏 | `tabletNav` 从 900 降到 760 后，iPad 11" 竖屏（820pt）也有侧栏了，和 13" 一致 | `theme/breakpoints.dart` |
+| iPad 侧栏 | 新增只给 iPad 用的 `CitroForm.padNav`（宽 ≥ 760 且短边 ≥ 600），iPad 11" 竖屏（820pt）也有悬浮侧栏，和 13"、横屏一致；`tabletNav` 本身仍要 900，Android 平板与 Windows 窄窗口不受影响 | `theme/breakpoints.dart`、`theme/desktop_visual.dart`、`pages/root_shell.dart` |
 
 **P2**
 
@@ -595,3 +595,39 @@ syncWebRoute(const ['/home', '/games', '/trash', '/me'][i]);
 - `flutter build web --release`：通过（Flutter 3.47.7，与项目 `.metadata` 的 revision 一致）。
 - 截图对比：改动前在 `docs/shots-ui-review/`，改动后在 `docs/shots-ui-review/after/`（21 张，含手机 375/390/430、平板 834/1024、桌面 780/900/1200/1600，以及暗色模式）。
 - **需要真机复核的两点**：① iPad 11" 竖屏现在会显示侧栏（原先没有），这是有意的变更，请在真机确认首页栅格在 626pt 内容宽下是否拥挤；② Windows 最小窗口仍是底部 Tab 栏，确认这个折中可接受。
+
+## 10. iPad 接入电脑端新视觉 + 卡片入口玻璃分组（2026-12-01）
+
+用户反馈三件事：iPad 上没有液态玻璃悬浮侧栏、没有全局统一背景、进入听隅 / 食谱日记 / 待办 / 记账有概率卡死。三者根因不同：
+
+### 10.1 侧栏与背景：作用域开关漏了 iPad
+
+`theme/desktop_visual.dart` 的 `CitroDesktopVisual.active` 原先只认 Windows / Linux / Fuchsia 与 Web 宽屏，iOS 一律 false —— 所以 iPad 虽然走的是同一套 `RootShell` tablet 分支，侧栏却回落到 `_legacySidebar`：那条 208pt 的平栏自己套了一层 `CitroBackground`，并且各 tab 页各自铺自己的背景，于是侧栏是一条硬边色块，全站也看不出「一张图铺满」的观感。
+
+现在：
+- `theme/breakpoints.dart` 新增 `CitroForm.padNav(size)`（宽 ≥ 760 且短边 ≥ 600）。`tabletNav` 保持 900 不变，Android 平板与 Windows 窄窗口行为不动。
+- `active` 的 iOS 分支改成 `padNav && !duoInner`：iPad 11" 竖屏（820pt）与 13"、横屏一起启用悬浮侧栏 / 统一背景 / 32 圆角；iPhone、iPad 分屏 1/2（678）、1/3（478）、iPad mini 竖屏（744）、Duo 内屏（669×951）仍旧视觉。
+- `pages/root_shell.dart` 的 tablet 判定补一层 `CitroOrientation.padSize(size) && (tabletNav || padNav)`，让 760~900 之间的 iPad 竖屏也进 tablet 分支。
+
+结果：侧栏变成 `CitroTabletSidebar` 的悬浮玻璃（`CitroFloatingGlass`，四周留 12pt 让背景透出来），底座就是 `RootShell` 铺的那张沉浸背景；各 tab 页传 `color: Colors.transparent` 的保持透明，全站共用一张图。
+
+### 10.2 卡死：卡片入口少了 `CitroGlassGroup`
+
+`liquid_glass_renderer` 的原生光学在 iOS / Android 上是「每块玻璃自建一个整屏捕获层」（`LiquidGlass.withOwnLayer`，包内注释原文：*On Impeller, each independent backdrop capture reads back the screen*）。听隅 40+ 块、食谱 30+ 块玻璃，一帧里建几十个捕获层，iPad 上就是整机假死，而且面板越多越必现 —— 所以是「有概率」。
+
+命名路由版本（`routes.dart` 的 `/tingyu`、`/todo`、`/ledger`、`/cook` 等）一直有 `CitroGlassGroup`，但首页卡片入口走的是 `CitroCardMorph.openCardPage`，它的 `pageBuilder` 直接 `builder(ctx)`，没有分组。现在：
+
+- `widgets/card_morph.dart` 的 `pageBuilder` 统一包一层 `CitroGlassGroup`，所有卡片入口（听隅 / 待办 / 记账 / 食谱 / 游戏 / MBTI）一起修好；
+- `pages/home_page.dart` 里食谱卡「rect 未就绪」的 `MaterialPageRoute` 回退分支同样补上分组。
+
+### 10.3 测试
+
+- 新增 `test/ipad_visual_scope_test.dart`：钉死 `padNav` 与 `active` 在各平台 / 各尺寸上的取值。
+- `test/ipad_layout_smoke_test.dart` 新增 iPad 11" 竖屏（820×1180）用例：悬浮侧栏只应出现一张 `CitroFloatingGlass`，首页照常渲染。
+- `test/home_layout_smoke_test.dart` 新增 820×1180 / 内容宽 612 的首页用例。
+
+### 10.4 已知遗留
+
+- iPad 11" 竖屏内容区只有 612pt，首页走紧凑单列（`wide` 要 780），分栏排版不启用；如果真机觉得挤，再把首页 `wide` 阈值降到 600。
+- iPad 竖屏首页仍然自己铺一层英雄背景（设计上就是「顶部大图」），与壳层那张低清背景在侧栏边界上是两种处理，不是同一次裁切；要彻底同源，得让首页在 `tabletNav` 下改成透明、由壳层供图。
+

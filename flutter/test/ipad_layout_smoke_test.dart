@@ -18,9 +18,12 @@ import 'package:citro/services/prefs.dart';
 import 'package:citro/state/app_state.dart';
 import 'package:citro/theme/app_theme.dart';
 import 'package:citro/theme/breakpoints.dart';
+import 'package:citro/theme/desktop_visual.dart';
+import 'package:citro/theme/native.dart';
 import 'package:citro/theme/tokens.dart';
 import 'package:citro/widgets/corner_guard.dart';
 import 'package:citro/widgets/tablet_shell.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -155,6 +158,60 @@ void main() {
         grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
     expect(delegate.crossAxisCount, 5);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('ipad 11 portrait floating rail', (tester) async {
+    addTearDown(tester.view.reset);
+    // 模拟 iPad 真机：820pt 竖屏 + iOS 平台判定 → 启用电脑端新视觉。
+    // 平台覆写必须在用例体内复位，tearDown 里复位会触发 framework 不变量断言。
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    CitroDesktopVisual.update(const Size(820, 1180));
+    addTearDown(() => CitroDesktopVisual.update(Size.zero));
+    tester.view.physicalSize = const Size(820, 1180);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(
+      host(
+        Row(
+          children: [
+            SizedBox(
+              width: 208,
+              child: CitroTabletSidebar(index: 0, onChanged: _noop),
+            ),
+            const Expanded(
+              child: CitroLayoutScope(
+                contentWidth: 612,
+                tabletNav: true,
+                child: HomePage(onSwitchTab: _noop),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    // 悬浮侧栏：整条导航包在一张玻璃卡里（旧视觉是发丝线分隔的平栏）。
+    expect(
+      find.descendant(
+        of: find.byType(CitroTabletSidebar),
+        matching: find.byType(CitroFloatingGlass),
+      ),
+      findsOneWidget,
+    );
+    for (final label in ['首页', '计划', '游戏', '社区', '资源库', 'CiCi']) {
+      expect(
+        find.descendant(
+          of: find.byType(CitroTabletSidebar),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.text('食谱日记'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });

@@ -69,7 +69,7 @@ class CitroTabletSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 只有 Windows / Web 电脑宽屏走新的悬浮侧栏，其它端（iPad 等）保持原样。
+    // 电脑端与 iPad 走新的悬浮侧栏；手机 / Android 平板还是原来的平栏。
     if (!CitroDesktopVisual.active) {
       return _legacySidebar(context);
     }

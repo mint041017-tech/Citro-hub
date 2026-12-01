@@ -30,4 +30,10 @@ class CitroForm {
 
   static bool tabletNav(Size size) =>
       (size.width >= 900 && size.shortestSide >= 600) || duoLandscape(size);
+
+  /// iPad 侧栏断点：比 [tabletNav] 低到 760，让 iPad 11" 竖屏（820pt）也有
+  /// 和 iPad 13"（1024pt）一致的悬浮侧栏；分屏 1/2、1/3（678 / 478pt）
+  /// 仍然回到手机壳，免得侧栏把内容区挤成一条。
+  static bool padNav(Size size) =>
+      size.width >= 760 && size.shortestSide >= 600;
 }

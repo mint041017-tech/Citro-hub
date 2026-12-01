@@ -42,6 +42,16 @@ class CitroBackground extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, CitroColors c) {
+    // 横屏：全局背景统一成纯白（浅色）/ 纯黑（深色），不铺沉浸背景图。
+    if (color == null &&
+        tint == null &&
+        !gradient &&
+        MediaQuery.orientationOf(context) == Orientation.landscape) {
+      return ColoredBox(
+        color: c.dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+        child: child,
+      );
+    }
     // 默认：沉浸式背景 —— 首页同一张背景图铺满页面，压一层模糊 + 罩面，
     // 页面内容是浮在上面的磨砂材质。显式传了 color / tint 的页面保持原样。
     if (color == null && tint == null && !gradient) {

@@ -1206,11 +1206,13 @@ class CookCard extends StatelessWidget {
           Navigator.of(context).push(
             MaterialPageRoute(
               settings: const RouteSettings(name: 'cook'),
-              builder: (_) => CitroLazyPage(
-                load: () async {
-                  await cookPage.loadLibrary();
-                  return cookPage.CookPage();
-                },
+              builder: (_) => CitroGlassGroup(
+                child: CitroLazyPage(
+                  load: () async {
+                    await cookPage.loadLibrary();
+                    return cookPage.CookPage();
+                  },
+                ),
               ),
             ),
           );

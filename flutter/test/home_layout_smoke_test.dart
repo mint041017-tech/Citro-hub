@@ -65,6 +65,11 @@ void main() {
     await _pumpHome(tester, const Size(1032, 1366), contentWidth: 824);
   });
 
+  testWidgets('ipad 11 portrait home fits 820x1180', (tester) async {
+    // iPad 11" 竖屏有了悬浮侧栏后内容区只剩 612pt：6 列紧凑栅格要能放下。
+    await _pumpHome(tester, const Size(820, 1180), contentWidth: 612);
+  });
+
   testWidgets('windows home fits 1200x800', (tester) async {
     await _pumpHome(tester, const Size(1208, 800), contentWidth: 1000);
   });
