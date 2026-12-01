@@ -92,7 +92,7 @@ class CitroTabletSidebar extends StatelessWidget {
     return SafeArea(
       right: false,
       child: Padding(
-        // 悬浮侧栏：logo 放在标签栏外，标签栏只装导航、高度跟着内容走，
+        // 悬浮侧栏：logo 放在标签栏外；标签栏只装导航 + 账号，高度跟着内容走，
         // 不会被拉到整窗高度（也就不会高过内容区的大图）。
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.x1 + 4,
@@ -147,8 +147,8 @@ class CitroTabletSidebar extends StatelessWidget {
               ),
             ),
             CitroFloatingGlass(
-              borderRadius: BorderRadius.circular(CitroColors.radii.floating),
-              padding: const EdgeInsets.all(AppSpacing.x1 + 4),
+              // 标签栏和普通卡片用同一个圆角 token，永远不会跑偏。
+              borderRadius: BorderRadius.circular(CitroColors.radii.card),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,68 +208,77 @@ class CitroTabletSidebar extends StatelessWidget {
                     active: false,
                     onTap: () => showAiChat(context),
                   ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            Pressable(
-              onTap: () => openMePage(context),
-              child: CitroFloatingGlass(
-                padding: const EdgeInsets.all(AppSpacing.x1 + 4),
-                borderRadius: BorderRadius.circular(CitroColors.radii.floating),
-                child: Row(
-                  children: [
-                    CitroHero(
-                      tag: CitroHero.tagOf('profile', 'me'),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          CitroColors.radii.inner,
-                        ),
-                        child: SizedBox(
-                          width: 38,
-                          height: 38,
-                          child: avatarUrl.isEmpty
-                              ? avatarFallback()
-                              : AppImage(
-                                  avatarUrl,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 114,
-                                  placeholder: avatarFallback(),
-                                  errorBuilder: (_, _, _) =>
-                                      avatarFallback(background: c.surface),
-                                ),
-                        ),
+                  // 账号和导航在同一张卡里，不做分割。
+                  const SizedBox(height: AppSpacing.x1 + 2),
+                  Pressable(
+                    onTap: () => openMePage(context),
+                    child: CitroGlassPanel(
+                      padding: const EdgeInsets.all(AppSpacing.x1 + 4),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.card,
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            app.loggedIn ? app.displayName : '游客漫游中',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.heading(size: 14, color: c.ink),
+                          CitroHero(
+                            tag: CitroHero.tagOf('profile', 'me'),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                CitroColors.radii.inner,
+                              ),
+                              child: SizedBox(
+                                width: 38,
+                                height: 38,
+                                child: avatarUrl.isEmpty
+                                    ? avatarFallback()
+                                    : AppImage(
+                                        avatarUrl,
+                                        fit: BoxFit.cover,
+                                        cacheWidth: 114,
+                                        placeholder: avatarFallback(),
+                                        errorBuilder: (_, _, _) =>
+                                            avatarFallback(
+                                              background: c.surface,
+                                            ),
+                                      ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            app.loggedIn ? '账号已同步' : '登录后同步社区与排行',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.body(
-                              size: 11,
-                              color: c.inkSoft,
-                              height: 1.45,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  app.loggedIn ? app.displayName : '游客漫游中',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.heading(
+                                    size: 14,
+                                    color: c.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  app.loggedIn ? '账号已同步' : '登录后同步社区与排行',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.body(
+                                    size: 11,
+                                    color: c.inkSoft,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
+            const Spacer(),
           ],
         ),
       ),
