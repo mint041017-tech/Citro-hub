@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "3.7.0",
-    "build_number": "3700",
-    "build_id": "c931decbb137560409833be3dd6befa3",
-    "file": "Citro-web-3.7.0.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-web-3.7.0.zip",
-    "size": 45936575,
-    "sha256": "2b273ce613bbc0935e3315dccde9d33168e182dbe835f7dcc12e2c59e33e2e21",
-    "published_at": "2026-12-01T01:51:43Z",
-    "notes": "3.6.0：依恋测试接入 CiCi 个性化分析与结果长图分享；MBTI 测评接入作答效度审计与答题节奏记录；全局毛玻璃视觉调校，保持浅色通透度并单独提升深色玻璃通透感。"
+    "version": "3.9.1",
+    "build_number": "3901",
+    "build_id": "3803d238fe2e1c98ddab65f00650d3ab",
+    "file": "Citro-web-3.9.1.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-web-3.9.1.zip",
+    "size": 54117282,
+    "sha256": "37e1ea8b6da33098aa27d61a7b5817d5103cf4a357fa8765a3099af67ee46405",
+    "published_at": "2026-12-01T06:42:55Z",
+    "notes": "3.9.1：修好 2048 的滑动；手机上在 2048 棋盘里竖直滑动现在只会移动方块，不再同时滚动页面。"
 }
