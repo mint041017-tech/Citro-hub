@@ -128,3 +128,20 @@ flutter build ipa --release --export-method app-store \
 
 - `pubspec.yaml` 的 `version: 1.9.5+1905` 决定 iOS `CFBundleShortVersionString` / `CFBundleVersion`。
 - 每次上传 App Store Connect 必须递增 build number（+ 后面的数字）；仅改代码不升 build number 会被拒绝。
+
+## 7. Flutter 3.50.1 专项（Windows 侧静态核对已完成，Mac 需复核）
+
+已在 Windows 侧核对通过，**无需改代码**：
+
+- `ios/Podfile` 的 `platform :ios, '15.0'` 覆盖所有升级后插件的最低版本（mobile_scanner 7 需 iOS 13+、share_plus 13 需 iOS 12+、package_info_plus 10 需 iOS 12+、file_picker 13 需 iOS 12+）。
+- `ios/Runner/Info.plist` 仍有 `FLTEnableFlutterGPU=true` 与 `NSCameraUsageDescription`（扫码要用）。
+- 所有 Dart 侧 API 迁移（`SharePlus.instance.share(ShareParams(...))`、`FilePicker` 新 API、`MobileScanner.errorBuilder` 两参）已在 Windows 上 `flutter analyze` 0 error、`flutter test` 583 全绿。
+
+Mac 上必须做的：
+
+1. **重新生成 Pods**：插件大版本变了，旧 `Podfile.lock` 不可复用。执行
+   `cd ios && pod install --repo-update && cd ..`（或 `flutter build ipa` 会自动触发），确认无 Pod 版本冲突。
+2. 3.50 起 iOS 触摸延迟降低一帧（60Hz -16ms / 120Hz -8ms），真机上确认交互跟手、无重复触发。
+3. 3.50 收尾 CocoaPods ↔ SwiftPM 迁移：若工程仍走 CocoaPods，保持 `flutter config --no-enable-swift-package-manager`（否则会告警 Podfile 被 SwiftPM 接管）；若切 SwiftPM，需重新检查 `flutter_inappwebview_windows` 之外的 iOS 插件兼容性。
+4. 扫码用 mobile_scanner 7：真机验证相机权限弹窗文案、手电筒按钮、二维码识别速度（API 与 5.x 一致，仅 `errorBuilder` 形参变化，UI 无改动）。
+
