@@ -560,7 +560,10 @@ class _LedgerHomeCardState extends State<LedgerHomeCard> {
                             children: [
                               for (final entry in top.take(rows))
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: 3),
+                                  // 2.5 而不是 3：Flutter 3.50 起 CJK 行高比 3.47 略高
+                                  //（每行约 +0.2px），3 行会顶破 43.4px 的分类列表，
+                                  // 这里留出亚像素余量，避免 RenderFlex overflow。
+                                  padding: const EdgeInsets.only(bottom: 2.5),
                                   child: Row(
                                     children: [
                                       Container(

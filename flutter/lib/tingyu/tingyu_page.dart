@@ -3152,7 +3152,9 @@ class _NookHomeState extends State<NookHome> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.bookmark_border_rounded, size: 20),
-          SizedBox(width: 8),
+          // 6 而不是 8：3.50 引擎下 CJK 字宽/字距微增，390×844 时
+          // 「保存」按钮内容需要 60.5px 而可用只有 60px（亚像素溢出）。
+          SizedBox(width: 6),
           Text('保存'),
         ],
       ),

@@ -336,13 +336,18 @@ class TodoHomeCard extends StatelessWidget {
               final rowHeight = large ? 20.0 : 18.0;
               final maxRows = (cons.maxHeight / rowHeight).floor();
               final count = maxRows.clamp(1, open.length);
+              // Flutter 3.50 起 CJK 行高比 3.47 略高，极端窄高下（例如 300×180 的
+              // 大卡只剩 17px）可用高度会不足 count * rowHeight，这里按可用高度
+              // 均分兜底，避免 1px 级 RenderFlex overflow。
+              final perRow = cons.maxHeight / count;
+              final cell = perRow < rowHeight ? perRow : rowHeight;
               return Column(
                 mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final task in open.take(count))
                     SizedBox(
-                      height: rowHeight,
+                      height: cell,
                       child: _row(context, task, large: large),
                     ),
                 ],
@@ -433,7 +438,7 @@ class TodoHomeCard extends StatelessWidget {
     final c = context.c;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           // 指标块：一层很淡的强调色玻璃，随背景主题色变。
           color: c.accent.withValues(alpha: c.dark ? .16 : .10),

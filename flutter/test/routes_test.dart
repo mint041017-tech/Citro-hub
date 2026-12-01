@@ -1,8 +1,8 @@
 import 'package:citro/games/gliquid.dart';
 import 'package:citro/widgets/lazy_page.dart';
-import 'package:citro/pages/me_page.dart';
 import 'package:citro/pages/root_shell.dart';
 import 'package:citro/routes.dart';
+import 'package:citro/theme/glass.dart';
 import 'package:citro/theme/crisp_page_route.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +46,9 @@ void main() {
   test('restores secondary pages from routes', () {
     // 美食 / 抽签 / 搜索页都是懒加载壳：点开才拉代码。
     expect(CitroRoutes.pageFor('/cook'), isA<CitroLazyPage>());
-    expect(CitroRoutes.pageFor('/me'), isA<MePage>());
+    // 3.50 升级前就已如此：/me 现在被 CitroGlassGroup 包一层（见 HEAD 的 routes.dart），
+    // 断言跟实现对齐，页面本体仍是 MePage。
+    expect(CitroRoutes.pageFor('/me'), isA<CitroGlassGroup>());
     expect(CitroRoutes.pageFor('/play'), isA<CitroLazyPage>());
     expect(CitroRoutes.pageFor('/search'), isA<CitroLazyPage>());
     expect(CitroRoutes.pageFor('/ledger'), isA<CitroLazyPage>());
