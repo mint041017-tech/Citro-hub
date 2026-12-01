@@ -127,7 +127,7 @@ class _ScanDialogState extends State<_ScanDialog> {
                   MobileScanner(
                     controller: _controller,
                     onDetect: _onDetect,
-                    errorBuilder: (context, error, child) => ColoredBox(
+                    errorBuilder: (context, error) => ColoredBox(
                       // 相机不可用时的占位：用页面底而非纯黑，深色下不刺眼。
                       color: c.bg2,
                       child: Center(

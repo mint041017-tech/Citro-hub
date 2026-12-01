@@ -533,16 +533,14 @@ class NookController extends ChangeNotifier {
   }
 
   Future<void> _importLocal() async {
-    final result = await FilePicker.pickFiles(
+    final files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['wav', 'mp3', 'm4a', 'ogg', 'flac'],
-      withData: true,
-      allowMultiple: false,
     );
-    if (result == null || result.files.isEmpty) return;
-    final picked = result.files.single;
-    final bytes = picked.bytes;
-    if (bytes == null || bytes.isEmpty) throw StateError('没有读到音频文件。');
+    if (files.isEmpty) return;
+    final picked = files.first;
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) throw StateError('没有读到音频文件。');
     if (bytes.length > 50 * 1024 * 1024) {
       throw StateError('单个音频不能超过 50 MB。');
     }

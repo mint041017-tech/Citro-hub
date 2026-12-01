@@ -328,7 +328,9 @@ class _PlayPageState extends State<PlayPage> {
         mimeType: 'image/png',
         name: 'citro_play_${DateTime.now().millisecondsSinceEpoch}.png',
       );
-      await Share.shareXFiles([file], text: 'Citro · 玩法抽签');
+      await SharePlus.instance.share(
+        ShareParams(files: [file], text: 'Citro · 玩法抽签'),
+      );
     } catch (e) {
       if (mounted) AppToast.show(context, '截图失败：$e');
     }

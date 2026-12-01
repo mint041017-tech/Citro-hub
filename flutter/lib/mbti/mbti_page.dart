@@ -1191,11 +1191,13 @@ class _MbtiPageState extends State<MbtiPage> {
           ? shareBox.localToGlobal(Offset.zero) & shareBox.size
           : null;
       try {
-        await Share.shareXFiles(
-          [file],
-          text: text,
-          fileNameOverrides: [fileName],
-          sharePositionOrigin: shareOrigin,
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [file],
+            text: text,
+            fileNameOverrides: [fileName],
+            sharePositionOrigin: shareOrigin,
+          ),
         );
       } catch (_) {
         if (kIsWeb && await copyImageToClipboard(bytes)) {

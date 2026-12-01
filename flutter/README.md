@@ -89,3 +89,24 @@ Release 产物为 `build/web/`。桌面宽屏使用侧栏，窄屏使用底部�
 - `android/gradle.properties` 显式保持 `android.builtInKotlin=false`：老插件靠 `kotlin-android` 插件编译，与 AGP 9 内置 Kotlin 互斥。
 - golden 已按 3.50 引擎重生成（文字度量与玻璃阴影有 1~2px 级差异，视觉抽查无异常）。后续引擎升级若再动文字度量，用 `flutter test --update-goldens` 重跑并人工抽查。
 
+### 插件升级（消除 Kotlin Gradle Plugin 告警）
+
+3.50 起会警告「apply kotlin-android 的插件将来构建失败」。已把四个告警插件升到不带该写法的版本，`flutter build apk` 不再打印该告警：
+
+| 插件 | 旧 | 新 | 迁移点 |
+| --- | --- | --- | --- |
+| package_info_plus | 9.0.1 | 10.2.2 | `PackageInfo.fromPlatform()` 不变，直接升 |
+| share_plus | 10.1.4 | 13.3.1 | `Share.shareXFiles(files, text:, fileNameOverrides:, sharePositionOrigin:)` → `SharePlus.instance.share(ShareParams(files:, text:, fileNameOverrides:, sharePositionOrigin:))`（`lib/checkin/checkin_poster.dart`、`lib/kei/kei_page.dart`、`lib/mbti/mbti_page.dart`、`lib/pages/play_page.dart`） |
+| file_picker | 11.0.3 | 13.4.1 | `pickFiles` 返回 `List<PlatformFile>`（非空、无 `withData`/`allowMultiple`），改 `pickFile`/`pickFiles` + `await file.readAsBytes()`（`lib/tingyu/tingyu_controller_native.dart`）；`saveFile` 返回 `Uri?` 且 `type`/`allowedExtensions` 已无效（`lib/checkin/checkin_poster.dart`） |
+| mobile_scanner | 5.2.3 | 7.5.0 | `errorBuilder` 从三参 `(context, error, child)` 改两参 `(context, error)`（`lib/overlays/scan_modal.dart`）；`MobileScannerState`/`ValueListenableBuilder` 用法不变 |
+
+`mobile_scanner 7` 要求 Android `minSdk 23`、`compileSdk 36`（本项目 Flutter 3.50 默认 `minSdk 24`、`compileSdk 36`，满足）。升级后 `tool/patch_android_plugins.mjs` 幂等执行结果为「无需改动」——脚本保留作兜底（未来新增老插件仍会命中），不再需要改任何插件的 `build.gradle`。
+
+### 3.50 新特性评估（暂不采用）
+
+- **HCPP 平台视图**（Android 14+ / API 34 且支持 Vulkan 才启用，否则自动回退）：能让内嵌 WebView 少一层纹理拷贝，但收益只在高端机型、且要在 WebView 宿主侧改平台视图配置，风险/收益比暂不划算。
+- **桌面多窗口 API**（`RegularWindow`→`Window`、`shrinkWrap` 取代 `sizedToContent`）：项目未用多窗口，等真正需要时按新名称写。
+- **Flutter GPU 2D texture array**：液态玻璃/精灵批渲染可省 draw call，但现有 `liquid_glass_renderer` 1.0.0-dev.3 未暴露该能力，需跟进上游再评估。
+- **material_ui / cupertino_ui 迁移**已在本次升级完成（见上文）。
+
+

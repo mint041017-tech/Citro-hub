@@ -108,23 +108,30 @@ class _PosterSheetState extends State<_PosterSheet> {
         }
       } else if (platform.isWindows || platform.isMacOS || platform.isLinux) {
         final name = 'Citro-${volume.title}-${volume.startDate ?? ''}.png';
-        final path = await FilePicker.saveFile(
+        final saved = await FilePicker.saveFile(
           fileName: name,
-          type: FileType.custom,
-          allowedExtensions: const ['png'],
           bytes: bytes,
+          mimeType: 'image/png',
         );
-        if (mounted && path != null) {
-          AppToast.show(context, '已保存到 $path');
+        if (mounted && saved != null) {
+          final shown = saved.isScheme('file')
+              ? saved.toFilePath()
+              : saved.toString();
+          AppToast.show(context, '已保存到 $shown');
         }
       } else {
-        await Share.shareXFiles([
-          XFile.fromData(
-            bytes,
-            mimeType: 'image/png',
-            name: 'Citro-${volume.title}.png',
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                bytes,
+                mimeType: 'image/png',
+                name: 'Citro-${volume.title}.png',
+              ),
+            ],
+            text: '${volume.title} · 七天里收进的 ${volume.filled} 天',
           ),
-        ], text: '${volume.title} · 七天里收进的 ${volume.filled} 天');
+        );
       }
     } catch (_) {
       if (mounted) AppToast.show(context, '保存没有成功，可以再试一次');
@@ -143,13 +150,18 @@ class _PosterSheetState extends State<_PosterSheet> {
       return;
     }
     try {
-      await Share.shareXFiles([
-        XFile.fromData(
-          bytes,
-          mimeType: 'image/png',
-          name: 'Citro-${volume.title}.png',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              mimeType: 'image/png',
+              name: 'Citro-${volume.title}.png',
+            ),
+          ],
+          text: '${volume.title} · 七天里收进的 ${volume.filled} 天',
         ),
-      ], text: '${volume.title} · 七天里收进的 ${volume.filled} 天');
+      );
     } catch (_) {
       final copied = await copyImageToClipboard(bytes);
       if (mounted) {
