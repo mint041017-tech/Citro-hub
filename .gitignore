@@ -200,3 +200,6 @@ flutter/tool/share_probe_main.dart
 /server-rust/*.log
 /.parity/
 /.push-manifest.json
+
+# ---------- 本机冒烟截图 ----------
+/.smoke/

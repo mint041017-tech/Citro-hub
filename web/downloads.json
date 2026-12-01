@@ -2,12 +2,12 @@
     "schema": 1,
     "app_name": "citro-downloads",
     "site": "dl.chimu-claw.xyz",
-    "version": "3.9.1",
-    "build_number": "3901",
-    "file": "Citro-downloads-3.9.1.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-3.9.1.zip",
-    "size": 1089299,
-    "sha256": "e2652992598f0d3ae0a754d5b7bd7bbf7b9b3e0624004dfc1459513770ab666a",
-    "published_at": "2026-12-01T06:32:34Z",
-    "notes": "Citro downloads 静态站 3.9.1：Windows 与 Android 入口更新到 3.9.1，修好 2048 在棋盘内竖滑会带着页面一起滚动的问题；iOS 版本号由 TestFlight 构建同步。"
+    "version": "3.9.3",
+    "build_number": "3903",
+    "file": "Citro-downloads-3.9.3.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-3.9.3.zip",
+    "size": 1089302,
+    "sha256": "6991aadfbc2efd3e152ef6d0cad0f1036c2f424a54a968dbbdc40d08840ecd4a",
+    "published_at": "2026-12-01T10:39:41Z",
+    "notes": "Citro downloads 静态站 3.9.3：Windows 与 Android 入口更新到 3.9.3；升级 Flutter 3.50.1（Impeller），横屏界面背景改纯白 / 纯黑，iPad 竖屏接入电脑端侧栏。"
 }

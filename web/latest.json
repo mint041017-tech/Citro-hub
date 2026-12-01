@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "3.9.1",
-    "build_number": "3901",
-    "build_id": "3803d238fe2e1c98ddab65f00650d3ab",
-    "file": "Citro-web-3.9.1.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-web-3.9.1.zip",
-    "size": 54117282,
-    "sha256": "37e1ea8b6da33098aa27d61a7b5817d5103cf4a357fa8765a3099af67ee46405",
-    "published_at": "2026-12-01T06:42:55Z",
-    "notes": "3.9.1：修好 2048 的滑动；手机上在 2048 棋盘里竖直滑动现在只会移动方块，不再同时滚动页面。"
+    "version": "3.9.3",
+    "build_number": "3903",
+    "build_id": "3ce3a84f460512bbd60b4c6dcb694d49",
+    "file": "Citro-web-3.9.3.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-web-3.9.3.zip",
+    "size": 45986587,
+    "sha256": "bcbf20285dc1b227dcf06a8fb6a0ddf5c4693631ddb8ece987ee616651d8d38a",
+    "published_at": "2026-12-01T10:39:35Z",
+    "notes": "3.9.3：升级 Flutter 3.50.1（Impeller 渲染内核），横屏界面背景改纯白/纯黑，iPad 竖屏接入电脑端侧栏布局，插件全面升级；Android 仅含 arm64-v8a。"
 }
