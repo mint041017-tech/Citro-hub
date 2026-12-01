@@ -1,15 +1,14 @@
 {
-  "version": "3.9.3",
-  "versionCode": 3903,
-  "url": "https://obs.chimu-claw.xyz/APK/Citro-v3.9.3-release.apk",
+  "version": "3.9.5",
+  "versionCode": 3905,
+  "url": "https://obs.chimu-claw.xyz/APK/Citro-v3.9.5-release.apk",
   "size": 67102875,
   "notes": [
-    "3.9.3：",
-    "升级到 Flutter 3.50.1（Impeller 渲染内核 + Dart 3.14），启动与首帧更稳",
-    "横屏界面全局背景改为纯白 / 纯黑，卡片层次更干净",
-    "iPad 11 英寸竖屏接入电脑端侧栏布局（计划 / 游戏 / 社区 / 资源库 / 全站搜索 / CiCi）",
-    "升级扫码、文件选择、分享、应用信息插件，消除未来构建失败风险",
-    "Android 仅含 arm64-v8a"
+    "3.9.5：",
+    "修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失的问题（含从首页卡片进入的页面）",
+    "修复食谱日记卡片底边 1px 溢出（黄色 overflow 提示条）",
+    "优化横屏 / 桌面浅色背景下的玻璃层次，近白底上也能看清卡片",
+    "Android 仅含 arm64-v8a，覆盖安装不丢数据"
   ],
   "publishedAt": "2026-12-01",
   "force": false

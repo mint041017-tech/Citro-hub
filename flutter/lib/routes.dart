@@ -105,7 +105,10 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await todoLib.loadLibrary();
-          return CitroGlassGroup(child: todoLib.TodoPage(initialTab: tab));
+          // 不在路由层套 CitroGlassGroup：LiquidGlassLayer 若盖在页面自绘的
+          // 沉浸背景之上，玻璃就采样不到背景，整页玻璃会“消失”。保持独立
+          // 玻璃（withOwnLayer），让每块卡自己抓页面背景。
+          return todoLib.TodoPage(initialTab: tab);
         },
       );
     }
@@ -122,7 +125,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await ledgerLib.loadLibrary();
-          return CitroGlassGroup(child: ledgerLib.LedgerPage(initialTab: tab));
+          return ledgerLib.LedgerPage(initialTab: tab);
         },
       );
     }
@@ -130,7 +133,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await calendarLib.loadLibrary();
-          return CitroGlassGroup(child: calendarLib.CalendarPage());
+          return calendarLib.CalendarPage();
         },
       );
     }
@@ -177,7 +180,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await cookLib.loadLibrary();
-          return CitroGlassGroup(child: cookLib.CookPage());
+          return cookLib.CookPage();
         },
       );
     }
@@ -202,7 +205,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await searchLib.loadLibrary();
-          return CitroGlassGroup(child: searchLib.SearchPage());
+          return searchLib.SearchPage();
         },
       );
     }
@@ -210,7 +213,7 @@ class CitroRoutes {
       return CitroLazyPage(
         load: () async {
           await tingyuLib.loadLibrary();
-          return CitroGlassGroup(child: tingyuLib.TingyuPage());
+          return tingyuLib.TingyuPage();
         },
       );
     }

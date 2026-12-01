@@ -1247,7 +1247,11 @@ class _CookPageState extends State<CookPage> {
                     crossAxisCount: columns,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
-                    mainAxisExtent: cardWidth + 70,
+                    // 卡片封面是正方（AspectRatio 1，高度=cardWidth），下方文字区
+                    // 需要容纳 标题(20)+间距(3)+菜系·类型(≈15)+热量(≈15)+上下内边距(18)
+                    // ≈71px。原来只留 70px，恰好差 1px，导致 RenderFlex 底部溢出
+                    // （debug 下可见黄色斜纹）。多留 6px 余量避免各机型字体舍入。
+                    mainAxisExtent: cardWidth + 76,
                   ),
                   itemCount: list.length,
                   itemBuilder: (_, i) => _recipeCard(

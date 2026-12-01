@@ -42,14 +42,39 @@ class CitroBackground extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, CitroColors c) {
-    // 横屏：全局背景统一成纯白（浅色）/ 纯黑（深色），不铺沉浸背景图。
+    // 横屏：全局背景统一压成白色（浅色）/ 黑色（深色）。
+    // 注意不能是「纯」色——玻璃是半透明磨砂，底色完全平了以后没有可折射的
+    // 内容，整页玻璃面板会和底色合成一片，看起来像「玻璃效果消失了」。
+    // 所以这里在纯色底上再垫一层很淡（约 12%）的背景图：页面仍然是近白/
+    // 近黑，但玻璃重新有了可采样的纹理与明暗变化。
     if (color == null &&
         tint == null &&
         !gradient &&
         MediaQuery.orientationOf(context) == Orientation.landscape) {
-      return ColoredBox(
-        color: c.dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-        child: child,
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(
+            color: c.dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: c.dark ? .12 : .14,
+                child: RepaintBoundary(
+                  child: CitroAmbientBackground(
+                    lowRes: true,
+                    blurred: false,
+                    blurSigma: 0,
+                    scrim: false,
+                    cover: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
       );
     }
     // 默认：沉浸式背景 —— 首页同一张背景图铺满页面，压一层模糊 + 罩面，

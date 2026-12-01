@@ -4,7 +4,7 @@
 > 后续发版只维护这一份：更新第 1 节的版本号，在第 2 / 5 节补充当次改动，
 > 并在第 7 节历史表追加一行即可。
 >
-> 当前版本：`3.9.3+3903` · 更新日期：2026-12-01
+> 当前版本：`3.9.5+3905` · 更新日期：2026-12-01
 
 ## 1. 当前版本与工程状态
 
@@ -13,18 +13,18 @@
 
 | 项目 | 值 | 位置 |
 | --- | --- | --- |
-| Flutter 版本号 | `3.9.3+3903` | `flutter/pubspec.yaml` |
+| Flutter 版本号 | `3.9.5+3905` | `flutter/pubspec.yaml` |
 | Flutter SDK | 3.50.1 stable / Dart 3.14.0（Impeller 默认） | `C:\Android\flutter`（Mac 需同版本） |
 | Bundle ID | `com.chimu.crew` | `flutter/ios/Runner.xcodeproj/project.pbxproj` |
-| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 3.9.3 | `flutter/ios/Runner/Info.plist` |
-| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 3903 | `flutter/ios/Runner/Info.plist` |
+| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 3.9.5 | `flutter/ios/Runner/Info.plist` |
+| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 3905 | `flutter/ios/Runner/Info.plist` |
 | 最低系统 | iOS 15.0 | `flutter/ios/Podfile` |
 | 高刷开关 | `CADisableMinimumFrameDurationOnPhone = true` | `flutter/ios/Runner/Info.plist` |
 | 出口合规 | `ITSAppUsesNonExemptEncryption = false` | `flutter/ios/Runner/Info.plist` |
 | 计时 Live Activity | `CitroTimerWidget` | `flutter/ios/CitroTimerWidget` |
 
 已同步 `ios/Flutter/Generated.xcconfig` 与 `ios/Flutter/flutter_export_environment.sh` 的
-`FLUTTER_BUILD_NAME=3.9.3`、`FLUTTER_BUILD_NUMBER=3903`。
+`FLUTTER_BUILD_NAME=3.9.5`、`FLUTTER_BUILD_NUMBER=3905`。
 
 ## 2. 当前功能面与端侧能力
 
@@ -94,7 +94,14 @@
 - 读数按真实文本宽度排布，放不下时自动折到标题下方一行；难度条与棋盘之间留 24dp 间距。
 - 淘气小球、跳一跳这类自定义 `hud:` 页面显式提供 `hudStats`，其余游戏从 `pills` 自动提取。
 
-### 2.7 3.9.3 预打包检查
+### 2.7 3.9.5 预打包检查
+
+- 修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失：路由层与卡片转场层不再把 `CitroGlassGroup` 盖在页面自绘沉浸背景之上（改为每块玻璃自抓背景），从首页卡片进入的页面同样恢复。
+- 修复食谱日记卡片底边 1px 溢出（`cook_page.dart` 网格 `mainAxisExtent` 70→76）。
+- 优化横屏 / 桌面浅色背景下的玻璃可读性（冷灰本体 + 深色发丝描边，横屏纯色底垫淡背景），近白底上层次更清晰。
+- 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `3.9.5 / 3905`。
+
+### 2.7.1（历史）3.9.3 预打包检查
 
 - 升级 Flutter 3.50.1（Dart 3.14.0、Impeller 默认引擎）：`package:flutter/material.dart` 全量迁移到
   `package:material_ui/material_ui.dart`，`cupertino.dart` 迁移到 `package:cupertino_ui/cupertino_ui.dart`。
@@ -164,7 +171,7 @@ bash ios/build_ipa.sh
 ```bash
 flutter build ipa --release \
   --export-method app-store \
-  --dart-define=APP_VERSION=3.9.3
+  --dart-define=APP_VERSION=3.9.5
 ```
 
 产物：`flutter/build/ios/ipa/*.ipa`。
@@ -172,17 +179,17 @@ flutter build ipa --release \
 ## 4. 产物归档与上传
 
 ```bash
-cp build/ios/ipa/*.ipa "../IPA/Citro-v3.9.3-unsigned.ipa"
-shasum -a 256 "../IPA/Citro-v3.9.3-unsigned.ipa"
+cp build/ios/ipa/*.ipa "../IPA/Citro-v3.9.5-unsigned.ipa"
+shasum -a 256 "../IPA/Citro-v3.9.5-unsigned.ipa"
 
-curl -X PUT -T "IPA/Citro-v3.9.3-unsigned.ipa" \
+curl -X PUT -T "IPA/Citro-v3.9.5-unsigned.ipa" \
   -H "Content-Type: application/octet-stream" \
-  "https://obs.chimu-claw.xyz/IPA/Citro-v3.9.3-unsigned.ipa"
+  "https://obs.chimu-claw.xyz/IPA/Citro-v3.9.5-unsigned.ipa"
 ```
 
 ## 5. 发版前验证
 
-1. `CFBundleShortVersionString` 为 `3.9.3`，`CFBundleVersion` 为 `3903`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
+1. `CFBundleShortVersionString` 为 `3.9.5`，`CFBundleVersion` 为 `3905`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
 2. 真机走查：
    - 冷启动首屏是奶米底 logo 启动页（与 Flutter 启动页同款），不再出现旧猫咪插画；
    - 系统深色模式下冷启动是深底变体，浅色模式下是奶米底，两套都不会裁切 logo；
@@ -241,3 +248,4 @@ curl -X PUT -T "IPA/Citro-v3.9.3-unsigned.ipa" \
 | 3.5.2 | 版本号与 iOS 构建配置同步到 `3.5.2+3502`；横屏 Tab 上下切换，Android 页面转场/待办/记账/食谱/听隅/我的动画优化，所有 PaperDialog 弹窗提高模糊；IPA 由 TestFlight CI 构建上传。 |
 | 3.6.0 | 版本号与 iOS 构建配置同步到 `3.6.0+3600`；依恋测试接入 CiCi 分析与长图分享，MBTI 接入作答效度审计，全局毛玻璃与深色通透度调校；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
 | 3.9.3 | 版本号与 iOS 构建配置同步到 `3.9.3+3903`；升级 Flutter 3.50.1（Impeller、Dart 3.14）并完成 material_ui / cupertino_ui 迁移；横屏全局背景改纯白 / 纯黑；iPad 11″ 竖屏接入电脑端侧栏布局与玻璃分组；插件升级 mobile_scanner 7 / file_picker 13 / share_plus 13 / package_info_plus 10；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
+| 3.9.5 | 版本号与 iOS 构建配置同步到 `3.9.5+3905`；修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失（路由层与卡片转场层不再把玻璃层盖在页面背景之上），修复食谱日记卡片 1px 溢出，优化横屏 / 桌面浅色玻璃层次；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
