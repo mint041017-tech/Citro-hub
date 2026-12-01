@@ -54,7 +54,7 @@ App Store Connect API Key 需具备访问此 App、查询 build 和上传 build 
 
 ## 构建与检查
 
-使用官方 `xcode-27` ARM64 runner，固定 Xcode 27.1（27A9275）、Flutter 3.47.7、CocoaPods 1.16.2 和 Fastlane 2.241.2。Bundler 在 runner 上解析并缓存 Ruby 依赖；直接依赖版本由 Gemfile 固定。
+使用官方 `xcode-27` ARM64 runner，固定 Xcode 27.1（27A9275）、Flutter 3.50.1、CocoaPods 1.16.2 和 Fastlane 2.241.2。Bundler 在 runner 上解析并缓存 Ruby 依赖；直接依赖版本由 Gemfile 固定。
 
 上传前检查三个 target 的版本、App Store 签名、iPhone/iPad 支持、Production APNs entitlement、App Groups、隐私清单，并拒绝 IPA 中出现 `.p8` 或 `.p12` 文件。IPA 和脱敏上传回执保留 14 天。
 

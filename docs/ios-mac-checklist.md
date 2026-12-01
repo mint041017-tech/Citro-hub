@@ -13,7 +13,7 @@
 - macOS 14+（建议 macOS 15）
 - Xcode 16+（同意 license：`sudo xcodebuild -license accept`）
 - CocoaPods（`brew install cocoapods` 或 `sudo gem install cocoapods`）
-- Flutter SDK（与项目一致：3.47.7）
+- Flutter SDK（与项目一致：3.50.1）
 - Apple Developer Program（App Store / TestFlight 需要付费账号）
 - 一台 iPhone（iOS 15+），用于权限、通知、相机/麦克风、WebView、120Hz 真机验证
 
