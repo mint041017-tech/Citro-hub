@@ -20,6 +20,7 @@ import '../widgets/desktop_shell.dart';
 import '../widgets/glass_tab_bar.dart';
 import '../widgets/home_background.dart';
 import '../widgets/modal.dart';
+import '../widgets/module_rail.dart';
 import '../widgets/paper.dart';
 import 'tingyu_controller.dart';
 import 'tingyu_models.dart';
@@ -1801,115 +1802,119 @@ class _NookHomeState extends State<NookHome> {
 
   Widget sidebar(BuildContext context) {
     final p = Palette.of(context);
-    // 侧栏是浮在场景图上的一层薄磨砂。
-    return CitroGlassSurface(
-      width: 194,
-      material: CitroGlassMaterial.regular,
-      padding: const EdgeInsets.fromLTRB(22, 34, 18, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CitroGlassIconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 15,
-              color: p.text,
-            ),
-            label: '返回',
-            onTap: () => _closeTingyu(context),
-            size: 34,
-          ),
-          const SizedBox(height: 20),
-          brand(context),
-          const SizedBox(height: 54),
-          for (var i = 0; i < nav.length; i++) ...[
-            if (i == 4)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: sidebarBreathe(context),
+    // 侧栏是浮在场景图上的一层薄磨砂；外面再套一层悬浮外框，圆角和阴影
+    // 与首页 tab 栏一致。
+    return CitroFloatingRailFrame(
+      child: CitroGlassSurface(
+        width: 194,
+        borderRadius: BorderRadius.circular(CitroColors.radii.card),
+        material: CitroGlassMaterial.regular,
+        padding: const EdgeInsets.fromLTRB(22, 34, 18, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CitroGlassIconButton(
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 15,
+                color: p.text,
               ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _NookPressScale(
-                scale: .98,
-                child: Semantics(
-                  selected: page == i,
-                  child: Builder(
-                    builder: (context) {
-                      final item = InkWell(
-                        borderRadius: BorderRadius.circular(
-                          CitroColors.radii.small,
-                        ),
-                        onTap: () => setState(() => page = i),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 16,
+              label: '返回',
+              onTap: () => _closeTingyu(context),
+              size: 34,
+            ),
+            const SizedBox(height: 20),
+            brand(context),
+            const SizedBox(height: 54),
+            for (var i = 0; i < nav.length; i++) ...[
+              if (i == 4)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: sidebarBreathe(context),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _NookPressScale(
+                  scale: .98,
+                  child: Semantics(
+                    selected: page == i,
+                    child: Builder(
+                      builder: (context) {
+                        final item = InkWell(
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.small,
                           ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                navIcons[i],
-                                color: page == i ? p.accent : p.muted,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Text(
-                                  nav[i],
-                                  style: TextStyle(
-                                    fontSize: CitroType.bodyLg,
-                                    fontWeight: page == i
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                    color: page == i ? p.accent : p.muted,
+                          onTap: () => setState(() => page = i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 16,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  navIcons[i],
+                                  color: page == i ? p.accent : p.muted,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    nav[i],
+                                    style: TextStyle(
+                                      fontSize: CitroType.bodyLg,
+                                      fontWeight: page == i
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                      color: page == i ? p.accent : p.muted,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (i == 1)
-                                ListenableBuilder(
-                                  listenable: PomodoroState.instance,
-                                  builder: (context, _) {
-                                    final pomo = PomodoroState.instance;
-                                    if (!pomo.active) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return Text(
-                                      pomo.timeText,
-                                      style: TextStyle(
-                                        fontSize: CitroType.small,
-                                        fontWeight: FontWeight.w700,
-                                        color: p.accent,
-                                        fontFeatures: const [
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                            ],
+                                if (i == 1)
+                                  ListenableBuilder(
+                                    listenable: PomodoroState.instance,
+                                    builder: (context, _) {
+                                      final pomo = PomodoroState.instance;
+                                      if (!pomo.active) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Text(
+                                        pomo.timeText,
+                                        style: TextStyle(
+                                          fontSize: CitroType.small,
+                                          fontWeight: FontWeight.w700,
+                                          color: p.accent,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                      return page == i
-                          ? CitroGlassPanel(
-                              quality: GlassQuality.standard,
-                              borderRadius: BorderRadius.circular(
-                                CitroColors.radii.small,
-                              ),
+                        );
+                        return page == i
+                            ? CitroGlassPanel(
+                                quality: GlassQuality.standard,
+                                borderRadius: BorderRadius.circular(
+                                  CitroColors.radii.small,
+                                ),
 
-                              child: item,
-                            )
-                          : item;
-                    },
+                                child: item,
+                              )
+                            : item;
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
+            const Spacer(),
+            pomoSideCard(context),
           ],
-          const Spacer(),
-          pomoSideCard(context),
-        ],
+        ),
       ),
     );
   }

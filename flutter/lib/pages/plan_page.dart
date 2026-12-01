@@ -78,17 +78,13 @@ class PlanPage extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Expanded(
-                                    child: const CitroFieldScope(
-                                      tone: FieldTone.primary,
-                                      child: TodoHomeCard(globalAccent: true),
-                                    ),
+                                    // 和首页卡片同一张白玻璃，不再套字段色（primary 会把
+                                    // 整张卡染成橙色，跟首页观感断层）。
+                                    child: const TodoHomeCard(globalAccent: true),
                                   ),
                                   const SizedBox(width: AppSpacing.grid + 4),
                                   Expanded(
-                                    child: const CitroFieldScope(
-                                      tone: FieldTone.deep,
-                                      child: LedgerHomeCard(),
-                                    ),
+                                    child: const LedgerHomeCard(),
                                   ),
                                 ],
                               ),
@@ -97,18 +93,12 @@ class PlanPage extends StatelessWidget {
                             SizedBox(
                               height: (w * .82).clamp(250.0, 380.0),
                               // 计划页的待办卡用全局品牌色，和下面的记账卡同一套强调色。
-                              child: const CitroFieldScope(
-                                tone: FieldTone.primary,
-                                child: TodoHomeCard(globalAccent: true),
-                              ),
+                              child: const TodoHomeCard(globalAccent: true),
                             ),
                             const SizedBox(height: AppSpacing.block),
                             SizedBox(
                               height: (w * .64).clamp(190.0, 280.0),
-                              child: const CitroFieldScope(
-                                tone: FieldTone.deep,
-                                child: LedgerHomeCard(),
-                              ),
+                              child: const LedgerHomeCard(),
                             ),
                           ],
                         ],

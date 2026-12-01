@@ -29,6 +29,7 @@ import '../widgets/cover_flight.dart';
 import '../widgets/glass_tab_bar.dart';
 import '../widgets/image_viewer.dart';
 import '../widgets/modal.dart';
+import '../widgets/module_rail.dart';
 import '../widgets/paper.dart';
 import '../widgets/feedback.dart';
 import '../widgets/tablet_shell.dart';
@@ -758,89 +759,93 @@ class _CookPageState extends State<CookPage> {
 
   Widget _sideNav(BuildContext context) {
     final c = context.c;
-    return CitroGlassPanel(
-      borderRadius: BorderRadius.zero,
-      padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 6, 18),
-            child: Row(
-              children: [
-                CitroGlassIconButton(
-                  icon: AppIcon(
-                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                    size: 16,
-                    color: c.ink2,
-                  ),
-                  label: '返回',
-                  onTap: () {
-                    if (detail != null) {
-                      _closeDetail();
-                    } else {
-                      popOrHome(context);
-                    }
-                  },
-                  size: 34,
-                ),
-                const SizedBox(width: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-                  child: Image.asset(
-                    'assets/images/logo.webp',
-                    width: 38,
-                    height: 38,
-                    cacheWidth: 114,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '食谱日记',
-                        style: context.heading(
-                          size: CitroType.title,
-                          color: c.ink,
-                        ),
-                      ),
-                      Text(
-                        'NOMBOOK',
-                        style: context.body(
-                          size: CitroType.micro,
-                          weight: CitroType.strong,
-                          color: c.inkSoft,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          CitroDivider(),
-          const SizedBox(height: 12),
-          for (final item in _desktopNavItems)
+    return CitroFloatingRailFrame(
+      child: CitroGlassPanel(
+        borderRadius: BorderRadius.circular(CitroColors.radii.card),
+        padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: _sideTab(
-                context,
-                key: item.$1,
-                label: item.$2,
-                icon: item.$3,
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 18),
+              child: Row(
+                children: [
+                  CitroGlassIconButton(
+                    icon: AppIcon(
+                      strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                      size: 16,
+                      color: c.ink2,
+                    ),
+                    label: '返回',
+                    onTap: () {
+                      if (detail != null) {
+                        _closeDetail();
+                      } else {
+                        popOrHome(context);
+                      }
+                    },
+                    size: 34,
+                  ),
+                  const SizedBox(width: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.inner,
+                    ),
+                    child: Image.asset(
+                      'assets/images/logo.webp',
+                      width: 38,
+                      height: 38,
+                      cacheWidth: 114,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '食谱日记',
+                          style: context.heading(
+                            size: CitroType.title,
+                            color: c.ink,
+                          ),
+                        ),
+                        Text(
+                          'NOMBOOK',
+                          style: context.body(
+                            size: CitroType.micro,
+                            weight: CitroType.strong,
+                            color: c.inkSoft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              '把喜欢的味道，一页页收好。',
-              style: context.body(size: CitroType.caption, color: c.inkSoft),
+            CitroDivider(),
+            const SizedBox(height: 12),
+            for (final item in _desktopNavItems)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: _sideTab(
+                  context,
+                  key: item.$1,
+                  label: item.$2,
+                  icon: item.$3,
+                ),
+              ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                '把喜欢的味道，一页页收好。',
+                style: context.body(size: CitroType.caption, color: c.inkSoft),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -24,10 +24,13 @@ class CitroDesktopVisual {
 
   static bool get active {
     if (_forceLegacy) return false;
-    if (kIsWeb) {
-      final size = _size;
-      return size != null && size.width >= 900 && size.shortestSide >= 600;
+    // 所有平台都要求「电脑宽屏」尺寸：窄窗口（手机、平板竖屏、Windows 窄窗）
+    // 一律回到 3.7.0 的旧视觉，和 CitroForm.tabletNav 的断点保持一致。
+    final size = _size;
+    if (size == null || size.width < 900 || size.shortestSide < 600) {
+      return false;
     }
+    if (kIsWeb) return true;
     return defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.fuchsia;

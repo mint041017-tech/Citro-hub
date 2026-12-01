@@ -14,6 +14,7 @@ import '../theme/desktop_visual.dart';
 import '../theme/tokens.dart';
 import 'motion_widgets.dart';
 import 'app_image.dart';
+import 'module_rail.dart';
 import 'paper.dart';
 import 'shared_element.dart';
 
@@ -653,16 +654,12 @@ class CitroDuoCookRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: c.line)),
-      ),
+    return CitroFloatingRailFrame(
       child: CitroBackground(
         // 侧栏透明：露出壳层那张沉浸背景。
         color: Colors.transparent,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(0, topInset, 12, 24),
+          padding: EdgeInsets.fromLTRB(10, topInset, 12, 22),
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             child: Column(
