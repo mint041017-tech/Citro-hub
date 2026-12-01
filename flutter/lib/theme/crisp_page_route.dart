@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'motion.dart';
@@ -66,7 +66,7 @@ class _CrispPageTransitionState extends State<_CrispPageTransition> {
     parent: widget.animation,
     curve: CitroMotion.easeOut,
     // 退场曲线独立：加速离开，不跟进场共用 ease-out。
-    reverseCurve: Curves.easeInCubic,
+    reverseCurve: CitroMotion.exit,
   );
 
   @override
@@ -81,25 +81,12 @@ class _CrispPageTransitionState extends State<_CrispPageTransition> {
       animation: _curved,
       builder: (context, child) {
         final t = _curved.value.clamp(0.0, 1.0);
-        // 进出一律用同一条连续公式，不按 status 切换：否则进场途中返回，
-        // 透明度会在同一帧从 ~0.9 跳到 ~0.5。进场从 0 淡入，退场归零。
-        final cheap =
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-        if (cheap) {
-          // Android 工具页内容重：只做位移，避免整页 Opacity/缩放
-          // 每帧重建渲染层。
-          return FractionalTranslation(
-            translation: Offset((1 - t) * .055, 0),
-            child: child,
-          );
-        }
-        final opacity = t;
-        final dx = (1 - t) * .055;
-        final scale = .994 + .006 * t;
-        Widget page = Opacity(opacity: opacity, child: child);
-        page = FractionalTranslation(translation: Offset(dx, 0), child: page);
-        page = Transform.scale(scale: scale, child: page);
-        return page;
+        // 工具页内容重：只做位移，避免整页 Opacity/缩放每帧离屏合成；
+        // 整页 Opacity 还会隔离 backdrop，让页内玻璃在转场中失去磨砂。
+        return FractionalTranslation(
+          translation: Offset((1 - t) * .055, 0),
+          child: child,
+        );
       },
       child: widget.child,
     );

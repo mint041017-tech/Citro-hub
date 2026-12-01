@@ -8,5 +8,14 @@ Future<void> openInAppPage(
   String? title,
   bool crispExit = false,
 }) async {
-  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  final uri = Uri.tryParse(url);
+  // 只允许 http/https，避免调用方把 intent:/file: 等 scheme 带进浏览器。
+  if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+    return;
+  }
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // 浏览器拦截/无法打开时静默失败。
+  }
 }

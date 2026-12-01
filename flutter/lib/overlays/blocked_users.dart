@@ -22,12 +22,11 @@ class _BlockedUsersSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return CitroGlassPanel(
+      readableText: true,
       height: MediaQuery.sizeOf(context).height * .62,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.card)),
-        border: Border.all(color: c.line),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(CitroColors.radii.card),
       ),
       child: SafeArea(
         top: false,
@@ -48,16 +47,15 @@ class _BlockedUsersSheet extends StatelessWidget {
                 children: [
                   Text('黑名单', style: context.heading(size: 18)),
                   const Spacer(),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: AppIcon(
-                        strokeSvg(AppIcons.close, width: 2.2),
-                        size: 18,
-                        color: c.inkSoft,
-                      ),
+                  CitroGlassIconButton(
+                    icon: AppIcon(
+                      strokeSvg(AppIcons.close, width: 2.2),
+                      size: 18,
+                      color: c.inkSoft,
                     ),
+                    label: '关闭',
+                    onTap: () => Navigator.of(context).pop(),
+                    size: 36,
                   ),
                 ],
               ),
@@ -66,10 +64,16 @@ class _BlockedUsersSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
               child: Text(
                 '黑名单只保存在当前设备。被拉黑昵称的动态、评论和消息会从这里隐藏；匿名内容请使用举报处理。',
-                style: context.body(size: CitroType.small, color: c.inkSoft, height: 1.6),
+                style: context.body(
+                  size: CitroType.small,
+                  color: c.inkSoft,
+                  height: 1.6,
+                ),
               ),
             ),
-            CitroDivider(color: c.line2.withValues(alpha: c.line2.a * (140) / 255)),
+            CitroDivider(
+              color: c.line2.withValues(alpha: c.line2.a * (140) / 255),
+            ),
             Expanded(
               child: AnimatedBuilder(
                 animation: AppState.instance,
@@ -89,7 +93,11 @@ class _BlockedUsersSheet extends StatelessWidget {
                     itemCount: users.length,
                     separatorBuilder: (_, __) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: CitroDivider(color: c.line2.withValues(alpha: c.line2.a * (110) / 255)),
+                      child: CitroDivider(
+                        color: c.line2.withValues(
+                          alpha: c.line2.a * (110) / 255,
+                        ),
+                      ),
                     ),
                     itemBuilder: (_, i) {
                       final nick = users[i];
@@ -143,7 +151,9 @@ class _BlockedUsersSheet extends StatelessWidget {
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: c.surface2,
-                                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                                  borderRadius: BorderRadius.circular(
+                                    CitroColors.radii.chip,
+                                  ),
                                   border: Border.all(color: c.line2),
                                 ),
                                 child: Text(

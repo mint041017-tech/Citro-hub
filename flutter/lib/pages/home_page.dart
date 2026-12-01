@@ -17,8 +17,11 @@ import '../overlays/card_collection.dart';
 import '../overlays/lantern_sheet.dart';
 import '../overlays/weather_sheet.dart';
 import '../services/lantern_api.dart';
+import '../services/media.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
+import '../theme/native.dart';
 import '../theme/tokens.dart';
 import '../utils/lunar.dart';
 import '../widgets/card_flight.dart';
@@ -65,13 +68,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   double _bgHeight = 0;
   Size? _bgLayoutSize;
 
-  /// 卡片覆盖比例（0..1），驱动背景模糊强度。
-  ///
-  /// 用 ValueNotifier 而不是 setState 字段：滚动路径上每帧都会更新它，
-  /// setState 会把整页（含 HomeBento 卡片栅格）连带重新 build/layout；
-  /// ValueNotifier 只通知真正依赖它的背景层那一个 builder。
-  final ValueNotifier<double> _bgCover = ValueNotifier<double>(0);
-
   /// 越界位移（像素）：顶部下拉为正，底部上推为负。
   ///
   /// 回弹由 [BouncingScrollPhysics] 产生；背景图按这个值等比缩放，
@@ -103,8 +99,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   /// 手势竞技场里双击识别器会和首页的滚动/回弹抢，导致下拉被拖住。
   DateTime? _lastHeroTapAt;
   Offset? _lastHeroTapPos;
+  Timer? _heroLongPress;
+  Offset? _heroDownPos;
 
   void _onHeroPointerDown(PointerDownEvent event) {
+    _heroDownPos = event.position;
+    _heroLongPress?.cancel();
+    _heroLongPress = Timer(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+      _heroLongPress = null;
+      unawaited(Haptics.breath());
+      unawaited(_pickCustomBackground());
+    });
     final now = DateTime.now();
     final lastAt = _lastHeroTapAt;
     final lastPos = _lastHeroTapPos;
@@ -118,19 +124,56 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (isDoubleTap) {
       _lastHeroTapAt = null;
       _lastHeroTapPos = null;
+      _heroLongPress?.cancel();
+      _heroLongPress = null;
       unawaited(Haptics.breath());
       CitroAmbientBackground.cycle();
     }
   }
 
+  void _onHeroPointerMove(PointerMoveEvent event) {
+    final start = _heroDownPos;
+    if (start != null && (event.position - start).distance > 12) {
+      _heroLongPress?.cancel();
+      _heroLongPress = null;
+    }
+  }
+
+  void _onHeroPointerUp(PointerEvent event) {
+    _heroLongPress?.cancel();
+    _heroLongPress = null;
+    _heroDownPos = null;
+  }
+
+  /// 长按首页背景：从相册选一张图作为整页背景，双击可恢复内置背景。
+  Future<void> _pickCustomBackground() async {
+    try {
+      final bytes = await MediaService.pickImageBytes(
+        maxWidth: 2400,
+        quality: 92,
+      );
+      if (bytes == null) return;
+      await CitroAmbientBackground.setCustom(bytes);
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('已更换首页背景，双击背景可恢复'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('这张图读取失败，换一张试试'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   void _onScrollOffset() {
     if (!_scroll.hasClients) return;
-    final cover = (_scroll.offset / _bgHeight).clamp(0.0, 1.0);
-    // 只在超过 1% 时才写 notifier（避免每像素一帧），但只通知背景层，
-    // 不再 setState 整页——卡片栅格在滚动时保持不重建。
-    if ((cover - _bgCover.value).abs() > .01) {
-      _bgCover.value = cover;
-    }
     final position = _scroll.position;
     final over = position.pixels < position.minScrollExtent
         ? position.minScrollExtent - position.pixels
@@ -142,6 +185,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _heroLongPress?.cancel();
     CitroBlendImage.bottomEdge.removeListener(_onBgEdge);
     _scroll.removeListener(_onScrollOffset);
     _overscroll.dispose();
@@ -213,17 +257,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           Positioned.fill(
             child: IgnorePointer(
               child: ValueListenableBuilder<double>(
-                valueListenable: _bgCover,
-                builder: (context, cover, _) => ValueListenableBuilder<double>(
-                  valueListenable: _overscroll,
-                  builder: (context, over, child) =>
-                      _zoomOnOverscroll(over, child!),
+                valueListenable: _overscroll,
+                builder: (context, over, child) =>
+                    _zoomOnOverscroll(over, child!),
+                child: RepaintBoundary(
                   child: CitroAmbientBackground(
-                    blurred: true,
-                    blurSigma: cover * 16,
+                    // 首页整屏背景不再做实时模糊：全屏 ImageFiltered 是
+                    // Android 上最重的一层，玻璃面板本身已有磨砂。
+                    blurred: false,
+                    blurSigma: 0,
                     darkScrim: true,
+                    cover: true,
                     // 深色主题下把背景图再压暗一点。
-                    dim: 0.18,
+                    dim: 0.24,
                   ),
                 ),
               ),
@@ -244,17 +290,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       blurred: false,
                       scrim: false,
                       cover: true,
-                      washMin: context.c.dark ? .64 : .40,
-                      washColor: context.c.field(FieldTone.deep).bg,
+                      washMin: context.c.dark ? .20 : .40,
+                      washColor: context.c.dark
+                          ? const Color(0xFF3A3A3A)
+                          : context.c.field(FieldTone.deep).bg,
                     ),
                   ],
                 ),
               ),
             ),
           ),
-        // 卡片区的磨砂底：同一张背景图的低清放大版（天然重模糊、零滤镜开销），
-        // 只露出在卡片面板顶边以下，顶边跟着滚动走——上面是清晰的原图，
-        // 卡片像一张磨砂玻璃板压在图上，这就是 iOS 小组件页的观感。
+        // 卡片区：同一张背景图复制一份高模糊铺满未覆盖区域，上面再盖一层
+        // 纯透明玻璃。模糊图只做静态填补，不叠罩面；卡片之间透出的是
+        // 柔化后的同一张图，不再是空白主题底。
         if (!split)
           Positioned.fill(
             child: IgnorePointer(
@@ -262,8 +310,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 animation: _scroll,
                 builder: (context, child) {
                   final offset = _scroll.hasClients ? _scroll.offset : 0.0;
-                  // 顶栏实高 = 安全区 + 8 上边距 + 42 内容。
-                  final barH = MediaQuery.paddingOf(context).top + 50;
+                  // 顶栏实高 = 安全区 + 8 上边距 + 46 内容。
+                  final barH = MediaQuery.paddingOf(context).top + 54;
                   final top = (barH + bgHeight - offset).clamp(
                     0.0,
                     media.height,
@@ -280,16 +328,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      ColoredBox(color: context.c.bg),
-                      // 色场底：同一张图的柔化版 + 主色家族的罩面（自适应：
-                      // 偏暗的图会自动加厚，卡片上的灰字始终读得清）。
-                      CitroAmbientBackground(
-                        lowRes: true,
-                        blurred: false,
-                        scrim: false,
-                        cover: true,
-                        washMin: context.c.dark ? .48 : .24,
-                        washColor: context.c.field(FieldTone.deep).bg,
+                      // lowRes 会把同一张图缩到 48px 再放大，等于一份零逐帧
+                      // 滤镜开销的高模糊背景；透明模式改用原图，不铺罩面。
+                      ValueListenableBuilder<CitroGlassVariant>(
+                        valueListenable: glassVariantNotifier,
+                        builder: (context, variant, _) =>
+                            CitroAmbientBackground(
+                              lowRes: variant != CitroGlassVariant.transparent,
+                              // 透明模式下卡片下方直接透出清晰原图。
+                              blurred: false,
+                              blurSigma: 0,
+                              scrim: false,
+                              cover: true,
+                            ),
                       ),
                     ],
                   ),
@@ -326,6 +377,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               child: Listener(
                                 behavior: HitTestBehavior.translucent,
                                 onPointerDown: _onHeroPointerDown,
+                                onPointerMove: _onHeroPointerMove,
+                                onPointerUp: _onHeroPointerUp,
+                                onPointerCancel: _onHeroPointerUp,
                                 child: _HomeHeader(side: side),
                               ),
                             ),
@@ -370,7 +424,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(side, topPad, side, sideNav ? 92 : 108),
-          child: HomeBento(form: form, builder: _cardFor),
+          child: CitroGlassGroup(
+            child: HomeBento(form: form, builder: _cardFor),
+          ),
         ),
         const SizedBox(height: 18),
         Center(
@@ -453,7 +509,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             blurred: false,
                             blurSigma: 0,
                             darkScrim: true,
-                            dim: 0.18,
+                            dim: 0.24,
                             ratio3x4: true,
                           ),
                         ),
@@ -462,6 +518,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     Listener(
                       behavior: HitTestBehavior.translucent,
                       onPointerDown: _onHeroPointerDown,
+                      onPointerMove: _onHeroPointerMove,
+                      onPointerUp: _onHeroPointerUp,
+                      onPointerCancel: _onHeroPointerUp,
                       // side 是整页的留白（全屏下能到 300），左栏里不能用，
                       // 否则打招呼语被挤成三行。这里最多留一个 bgInset。
                       child: _HomeHeader(side: math.min(side, bgInset)),
@@ -707,7 +766,7 @@ class _HomeTopBar extends StatelessWidget {
         // 整窗已铺模糊背景（不透明），顶栏透明即可盖住负一屏。
         child: const Padding(
           padding: EdgeInsets.only(top: AppSpacing.x1),
-          child: SizedBox(height: 42),
+          child: SizedBox(height: 46),
         ),
       );
     }
@@ -740,7 +799,7 @@ class _HomeTopBar extends StatelessWidget {
                   hoverShadow: false,
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
-                    height: 42,
+                    height: 46,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -748,8 +807,8 @@ class _HomeTopBar extends StatelessWidget {
                         CitroHero(
                           tag: CitroHero.tagOf('profile', 'me'),
                           child: Container(
-                            width: 32,
-                            height: 32,
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
                               color: Colors.white,
                               shape: BoxShape.circle,
@@ -765,24 +824,24 @@ class _HomeTopBar extends StatelessWidget {
                                         ? Text(
                                             user.name[0],
                                             style: context.heading(
-                                              size: CitroType.label,
+                                              size: CitroType.title,
                                               color: c.ink,
                                             ),
                                           )
                                         : AppIcon(
                                             strokeSvg(AppIcons.user, width: 2),
-                                            size: 16,
+                                            size: 20,
                                             color: c.ink2,
                                           ),
                                   )
                                 : Image.network(
                                     avatarUrl,
                                     fit: BoxFit.cover,
-                                    cacheWidth: 96,
+                                    cacheWidth: 120,
                                     errorBuilder: (_, _, _) => Center(
                                       child: AppIcon(
                                         strokeSvg(AppIcons.user, width: 2),
-                                        size: 16,
+                                        size: 20,
                                         color: c.ink2,
                                       ),
                                     ),
@@ -797,17 +856,19 @@ class _HomeTopBar extends StatelessWidget {
                                 : '点击进入我的',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            // 浅色模式背景大多是浅色插画，白字会看不清；
+                            // 深色模式仍用白字。日期胶囊同理用 c.ink。
                             style: context.body(
                               size: CitroType.label,
                               weight: CitroType.medium,
-                              color: Colors.white,
+                              color: c.dark ? Colors.white : c.ink,
                             ),
                           ),
                         ),
                         AppIcon(
                           strokeSvg(AppIcons.chevronRight, width: 2),
                           size: 15,
-                          color: Colors.white70,
+                          color: c.dark ? Colors.white70 : c.inkSoft,
                         ),
                       ],
                     ),
@@ -819,21 +880,14 @@ class _HomeTopBar extends StatelessWidget {
                 const LanternEntry(),
                 const SizedBox(width: AppSpacing.x1),
               ],
-              Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(28),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: Colors.white24),
-                ),
+              CitroGlass(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                borderRadius: BorderRadius.circular(999),
                 child: Center(
                   child: Text(
                     '${now.month} 月 ${now.day} 日 · ${_weekdayLabel(now)}',
-                    style: context.body(
-                      size: CitroType.micro,
-                      color: Colors.white,
-                    ),
+                    style: context.body(size: CitroType.small, color: c.ink),
                   ),
                 ),
               ),
@@ -963,15 +1017,10 @@ class LanternEntry extends StatelessWidget {
     final c = context.c;
     return Pressable(
       onTap: () => showLanternSheet(context),
-      child: Container(
+      child: CitroGlassPanel(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: c.line),
-          boxShadow: CitroColors.shadows.sm(c),
-        ),
+        borderRadius: BorderRadius.circular(999),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1796,7 +1845,7 @@ class QuoteCard extends StatelessWidget {
   }
 }
 
-/// 卡片面板磨砂底的裁切：从 [top] 往下，顶部两角带卡片同款圆角。
+/// 卡片面板透明玻璃底的裁切：从 [top] 往下，顶部两角带卡片同款圆角。
 class _PanelBackdropClipper extends CustomClipper<RRect> {
   final double top;
   final double radius;

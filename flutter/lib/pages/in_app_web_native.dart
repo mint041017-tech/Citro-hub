@@ -8,6 +8,7 @@ import '../theme/crisp_page_route.dart';
 import '../utils/links.dart';
 import '../widgets/modal.dart';
 import '../widgets/paper.dart';
+
 Future<void> openInAppPage(
   BuildContext context,
   String url, {
@@ -169,7 +170,9 @@ class _InAppWebPageState extends State<InAppWebPage> {
                       value: _progress > 0 && _progress < 1 ? _progress : null,
                       minHeight: 2,
                       color: c.accent,
-                      backgroundColor: c.line.withValues(alpha: c.line.a * (70) / 255),
+                      backgroundColor: c.line.withValues(
+                        alpha: c.line.a * (70) / 255,
+                      ),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -179,13 +182,13 @@ class _InAppWebPageState extends State<InAppWebPage> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: c.surface2,
-                    borderRadius:
-                        BorderRadius.circular(CitroColors.radii.card),
+                    borderRadius: BorderRadius.circular(CitroColors.radii.card),
                     border: Border.all(color: c.line),
                   ),
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(CitroColors.radii.card - 1),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.card - 1,
+                    ),
                     child: Stack(
                       children: [
                         Positioned.fill(
@@ -217,11 +220,21 @@ class _InAppWebPageState extends State<InAppWebPage> {
                                   final uri = value == null
                                       ? null
                                       : Uri.tryParse(value);
-                                  if (uri == null) return false;
-                                  await launchUrl(
-                                    uri,
-                                    mode: LaunchMode.externalApplication,
-                                  );
+                                  // 页面内容不可信，只允许跳 http/https，
+                                  // 避免被 intent://、file:// 等自定义 scheme 带出应用。
+                                  if (uri == null ||
+                                      (uri.scheme != 'http' &&
+                                          uri.scheme != 'https')) {
+                                    return false;
+                                  }
+                                  try {
+                                    await launchUrl(
+                                      uri,
+                                      mode: LaunchMode.externalApplication,
+                                    );
+                                  } catch (_) {
+                                    return false;
+                                  }
                                   return true;
                                 },
                               );
@@ -268,22 +281,46 @@ class _InAppWebPageState extends State<InAppWebPage> {
                               }
                               final value = uri.toString();
                               if (isDownloadLink(value)) {
-                                await launchUrl(
-                                  Uri.parse(value),
-                                  mode: LaunchMode.externalApplication,
-                                );
+                                if (uri.scheme != 'http' &&
+                                    uri.scheme != 'https') {
+                                  return NavigationActionPolicy.CANCEL;
+                                }
+                                try {
+                                  await launchUrl(
+                                    uri,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                } catch (_) {
+                                  // 没有可处理的下载器/浏览器时静默取消。
+                                }
                                 return NavigationActionPolicy.CANCEL;
                               }
                               final scheme = uri.scheme.toLowerCase();
+                              // 页面内容不可信：禁止 intent/file/content 等
+                              // 可能启动任意组件或读本地文件的 scheme。
+                              const blocked = {
+                                'intent',
+                                'file',
+                                'content',
+                                'android-app',
+                                'javascript',
+                              };
+                              if (blocked.contains(scheme)) {
+                                return NavigationActionPolicy.CANCEL;
+                              }
                               if (scheme != 'http' &&
                                   scheme != 'https' &&
                                   scheme != 'about' &&
                                   scheme != 'blob' &&
                                   scheme != 'data') {
-                                await launchUrl(
-                                  Uri.parse(value),
-                                  mode: LaunchMode.externalApplication,
-                                );
+                                try {
+                                  await launchUrl(
+                                    uri,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                } catch (_) {
+                                  // 没有可处理的下载器/浏览器时静默取消。
+                                }
                                 return NavigationActionPolicy.CANCEL;
                               }
                               // 站外网页交给系统浏览器：WebView 只浏览自家域与合作工具站，
@@ -306,10 +343,14 @@ class _InAppWebPageState extends State<InAppWebPage> {
                                   host.endsWith('.mslab.gg');
                               if ((scheme == 'http' || scheme == 'https') &&
                                   !ownSite) {
-                                await launchUrl(
-                                  uri,
-                                  mode: LaunchMode.externalApplication,
-                                );
+                                try {
+                                  await launchUrl(
+                                    uri,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                } catch (_) {
+                                  // 没有可处理的下载器/浏览器时静默取消。
+                                }
                                 return NavigationActionPolicy.CANCEL;
                               }
                               return NavigationActionPolicy.ALLOW;
@@ -419,18 +460,14 @@ class _PageButton extends StatelessWidget {
       label: label,
       child: Pressable(
         onTap: onTap,
-        child: Container(
+        child: CitroGlassPanel(
           height: 34,
           width: circle ? 34 : null,
           padding: circle
               ? EdgeInsets.zero
               : const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: c.surface2,
-            shape: circle ? BoxShape.circle : BoxShape.rectangle,
-            borderRadius: circle ? null : BorderRadius.circular(CitroColors.radii.chip),
-            border: Border.all(color: c.line),
-            boxShadow: CitroColors.shadows.card(c),
+          borderRadius: BorderRadius.circular(
+            circle ? 17 : CitroColors.radii.chip,
           ),
           child: circle
               ? Center(child: glyph)

@@ -46,9 +46,7 @@ class GlmAsr {
       final message = data?['error'] is Map
           ? '${(data!['error'] as Map)['message'] ?? ''}'
           : '';
-      throw Exception(
-        message.isEmpty ? '转写服务返回 ${res.statusCode}' : message,
-      );
+      throw Exception(message.isEmpty ? '转写服务返回 ${res.statusCode}' : message);
     }
     final text = data?['text'];
     return text is String ? text.trim() : '';

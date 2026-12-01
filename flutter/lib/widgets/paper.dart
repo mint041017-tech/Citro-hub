@@ -5,9 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality;
 
 import '../services/platform.dart' as platform;
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
@@ -33,6 +36,12 @@ class CitroBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    // 不再在这里套 BackdropGroup：共享捕获只覆盖页面视口，过度滚动时
+    // 玻璃会采到捕获范围外的黑色。每块玻璃各自捕获当前背景更稳。
+    return _buildContent(context, c);
+  }
+
+  Widget _buildContent(BuildContext context, CitroColors c) {
     // 默认：沉浸式背景 —— 首页同一张背景图铺满页面，压一层模糊 + 罩面，
     // 页面内容是浮在上面的磨砂材质。显式传了 color / tint 的页面保持原样。
     if (color == null && tint == null && !gradient) {
@@ -55,11 +64,10 @@ class CitroBackground extends StatelessWidget {
   }
 }
 
-/// 页面级沉浸背景：背景图（模糊）+ 罩面 + 内容。
+/// 页面级沉浸背景：与首页卡片底部完全相同的低清高模糊背景。
 ///
-/// 性能：背景单独一层 RepaintBoundary，内容滚动时不重绘它；模糊用
-/// [CitroAmbientBackground] 内部按档位缓存的滤镜实例，能被光栅缓存复用。
-/// 轻量模式（Web / 入门机 / 减少动态）不做实时模糊，改用更厚的罩面。
+/// 使用同一张背景图的 48px 柔化副本，零逐帧滤镜开销；不额外叠罩面，
+/// 亮度与模糊观感与首页卡片下方保持一致。
 class _ImmersiveBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -68,36 +76,33 @@ class _ImmersiveBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    // 背景是预先模糊好的一张小图（见 CitroBlendImage.softFor），铺满即可。
-    // 罩面自适应：明亮的图保持通透（最低 22% / 50%），偏暗的图自动加厚，
-    // 保证页面上的灰字始终读得清。
-    return Stack(
-      children: [
-        Positioned.fill(child: ColoredBox(color: c.bg)),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CitroAmbientBackground(
-                lowRes: true,
-                blurred: false,
-                scrim: false,
-                cover: true,
-                washColor: c.dark ? const Color(0xFF2D2A35) : null,
-                washMin: c.dark ? .58 : .22,
+    return ValueListenableBuilder<CitroGlassVariant>(
+      valueListenable: glassVariantNotifier,
+      builder: (context, variant, _) => Stack(
+        children: [
+          Positioned.fill(child: ColoredBox(color: c.bg)),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CitroAmbientBackground(
+                  lowRes: variant != CitroGlassVariant.transparent,
+                  // 透明模式展示清晰原图，不再做页面级模糊。
+                  blurred: false,
+                  blurSigma: 0,
+                  scrim: false,
+                  cover: true,
+                ),
               ),
             ),
           ),
-        ),
-        child,
-      ],
+          child,
+        ],
+      ),
     );
   }
 }
 
-/// 底部导航的底座：一颗悬浮的磨砂玻璃胶囊（iOS 26 标签栏）。
-///
-/// 浅色使用 34%～48% 白，深色使用 10%～16% 白覆层，顶部略亮、
-/// 四周一圈亮边，背后真实模糊（仅非轻量模式；Web / 入门机只用半透明色）。
+/// 底部导航的底座：直接使用上游 iOS 27 regular 玻璃预设。
 class CitroDock extends StatelessWidget {
   final double height;
   final double? width;
@@ -112,102 +117,17 @@ class CitroDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    final r = BorderRadius.circular(height / 2);
-    final lite = CitroMotion.lite(context);
-    final baseAlpha = lite ? (c.dark ? .48 : .58) : (c.dark ? .32 : .44);
-    final baseColor = c.dark ? const Color(0xFF25232F) : Colors.white;
-    return ValueListenableBuilder<bool>(
-      valueListenable: CitroMotion.interacting,
-      builder: (context, interacting, _) {
-        // Android 滚动/切页时降低实时模糊强度并补一点填充，避免底栏在
-        // 移动背景下每帧重采样高斯核造成掉帧；静止后恢复完整模糊。
-        final busy =
-            interacting &&
-            !kIsWeb &&
-            defaultTargetPlatform == TargetPlatform.android;
-        return CitroGlass(
-          width: width,
-          height: height,
-          borderRadius: r,
-          highlight: true,
-          tint: baseColor.withValues(
-            alpha: busy ? (baseAlpha + .08).clamp(0.0, 1.0) : baseAlpha,
-          ),
-          shadow: [
-            ...CitroColors.shadows.lg(c),
-            if (!c.dark)
-              const BoxShadow(color: Color(0x1F000000), spreadRadius: .5),
-          ],
-          sigma: busy ? 22 : 40,
-          child: child,
-        );
-      },
-    );
-  }
-}
-
-/// 标签栏的格子排布 + 一枚会滑动的选中指示器。
-///
-/// 指示器是强调色的浅色胶囊，切换时用 [CitroMotion.emphasized] 滑过去，
-/// 而不是每格各自变色——视线会跟着它走。
-class CitroTabStrip extends StatelessWidget {
-  final int index;
-  final double itemWidth;
-  final double height;
-  final List<Widget> items;
-
-  const CitroTabStrip({
-    super.key,
-    required this.index,
-    required this.itemWidth,
-    required this.height,
-    required this.items,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final reduce = CitroMotion.reduced(context);
-    final show = index >= 0 && index < items.length;
-    const inset = 5.0;
-    return SizedBox(
-      width: itemWidth * items.length,
+    return CitroGlass(
+      width: width,
       height: height,
-      child: Stack(
-        children: [
-          AnimatedPositioned(
-            duration: reduce ? Duration.zero : CitroMotion.indicatorLength,
-            curve: CitroMotion.emphasized,
-            left: (show ? index : 0) * itemWidth + 2,
-            top: inset,
-            bottom: inset,
-            width: itemWidth - 4,
-            child: AnimatedOpacity(
-              opacity: show ? 1 : 0,
-              duration: reduce ? Duration.zero : CitroMotion.hover,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.accent.withValues(alpha: c.dark ? .30 : .17),
-                  borderRadius: BorderRadius.circular(height / 2 - inset),
-                ),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              for (final item in items)
-                SizedBox(width: itemWidth, height: height, child: item),
-            ],
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(height / 2),
+      child: child,
     );
   }
 }
 
 /// 色场作用域：子树里的 `context.c` 换成以该色块为底的配色（见
-/// [CitroFieldX.onField]），[CitroCard] 也会改画成实心色块。
+/// [CitroFieldX.onField]）。卡片仍使用玻璃预设，色场只决定文字与强调色。
 ///
 /// 用法：首页 / 计划给每个模块包一层不同的 [FieldTone]，模块自身代码不用改。
 class CitroFieldScope extends StatelessWidget {
@@ -220,18 +140,12 @@ class CitroFieldScope extends StatelessWidget {
   static FieldTone? toneOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_FieldMarker>()?.tone;
 
-  /// 色场外层（页面级）的配色，用来算色块自己的投影。
-  static CitroColors? outerOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_FieldMarker>()?.outer;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final outer = context.c;
-    final inner = outer.onField(tone);
+    final inner = context.c.onField(tone);
     return _FieldMarker(
       tone: tone,
-      outer: outer,
       child: Theme(
         data: theme.copyWith(
           extensions: [
@@ -258,100 +172,49 @@ class CitroFieldScope extends StatelessWidget {
 
 class _FieldMarker extends InheritedWidget {
   final FieldTone tone;
-  final CitroColors outer;
 
-  const _FieldMarker({
-    required this.tone,
-    required this.outer,
-    required super.child,
-  });
+  const _FieldMarker({required this.tone, required super.child});
 
   @override
-  bool updateShouldNotify(_FieldMarker old) =>
-      old.tone != tone || !identical(old.outer, outer);
+  bool updateShouldNotify(_FieldMarker old) => old.tone != tone;
 }
 
-/// 卡片：大圆角 + 柔和阴影 + 可选整卡按压。
+/// 卡片：大圆角 + 可选整卡按压。
 ///
-/// 这是全站容器的唯一基座：没有描边、没有胶带、没有折角、没有旋转。
+/// 所有卡片统一使用上游 iOS 27 regular 玻璃预设，不叠加应用层底色、描边或投影。
 class CitroCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
-  final Color? color;
   final double radius;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  final List<BoxShadow>? shadow;
-  final Border? border;
   final Clip clip;
-
-  /// 用液态玻璃代替实色表面。为空时看 [GlassCardsScope] 的开关，
-  /// 首页 Bento 就是把整格卡片放进这个 scope，统一切成玻璃。
-  final bool? glass;
 
   const CitroCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.margin,
-    this.color,
     this.radius = 0,
     this.onTap,
     this.onLongPress,
-    this.shadow,
-    this.border,
     this.clip = Clip.none,
-    this.glass,
   });
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    // 色场色块圆角更大一档（26），更像一块块软糖色的小组件。
-    final inField = color == null && CitroFieldScope.toneOf(context) != null;
+    final inField = CitroFieldScope.toneOf(context) != null;
     final r = radius == 0 ? (inField ? 26.0 : CitroColors.radii.card) : radius;
     final br = BorderRadius.circular(r);
-    final field = color == null ? CitroFieldScope.toneOf(context) : null;
-    final outer = field == null ? null : CitroFieldScope.outerOf(context);
-    // 内容卡需要足够的分区色填充，避免背景图明暗透上来造成“中间深、四周浅”。
-    // 导航 / 浮层继续使用更薄的玻璃层。
-    final surface = field != null
-        ? c.surface.withValues(
-            alpha: field == FieldTone.glass
-                ? (c.dark ? .34 : .58)
-                : (c.dark ? .60 : .66),
-          )
-        : (color ?? c.surface);
-    Widget box = Container(
+
+    Widget box = CitroGlassPanel(
+      borderRadius: br,
       padding: padding,
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: br,
-        // 不画亮边：玻璃靠半透明 + 一层很淡的投影从背景上分出来。
-        border: border,
-        boxShadow:
-            shadow ??
-            (outer != null
-                ? CitroColors.shadows.lift(outer)
-                : CitroColors.shadows.card(c)),
-      ),
       child: clip == Clip.none
           ? child
           : ClipRRect(borderRadius: br, child: child),
     );
-    // 磨砂玻璃 / 色场边缘高光：跟随玻璃材质给出柔和边缘。
-    if (field != null && border == null) {
-      box = CustomPaint(
-        foregroundPainter: GlassEdgePainter(
-          radius: r,
-          color: field == FieldTone.glass
-              ? c.glassBorder
-              : surface.withValues(alpha: (surface.a + .12).clamp(0.0, 1.0)),
-        ),
-        child: box,
-      );
-    }
     if (onTap != null || onLongPress != null) {
       box = Pressable(
         onTap: onTap,
@@ -366,21 +229,222 @@ class CitroCard extends StatelessWidget {
   }
 }
 
-/// 打开后，子树里所有 [CitroCard] 都改用液态玻璃表面。
-///
-/// 玻璃已全线取消，这里保留成空操作，避免各处调用点报错。
-class GlassCardsScope extends InheritedWidget {
-  final bool glass;
+/// 实心卡片：用于明确不需要玻璃的页面（例如打卡长卷与首页打卡入口）。
+class CitroSolidCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+  final double radius;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final List<BoxShadow>? shadow;
+  final Border? border;
+  final Clip clip;
 
-  const GlassCardsScope({super.key, this.glass = true, required super.child});
-
-  static bool maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassCardsScope>()?.glass ??
-      false;
+  const CitroSolidCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.margin,
+    this.radius = 0,
+    this.onTap,
+    this.onLongPress,
+    this.shadow,
+    this.border,
+    this.clip = Clip.none,
+  });
 
   @override
-  bool updateShouldNotify(GlassCardsScope oldWidget) =>
-      oldWidget.glass != glass;
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final r = radius == 0 ? CitroColors.radii.card : radius;
+    final br = BorderRadius.circular(r);
+    Widget box = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: br,
+        border: border ?? Border.all(color: c.line),
+        boxShadow: shadow ?? CitroColors.shadows.card(c),
+      ),
+      child: clip == Clip.none
+          ? child
+          : ClipRRect(borderRadius: br, child: child),
+    );
+    if (onTap != null || onLongPress != null) {
+      box = Pressable(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        scale: .98,
+        borderRadius: br,
+        child: box,
+      );
+    }
+    if (margin != null) return Padding(padding: margin!, child: box);
+    return box;
+  }
+}
+
+/// 玻璃面板：游戏结果、对话面板、弹层内卡等独立玻璃表面。
+///
+/// 直接复用 [CitroGlass]，不叠加应用层 tint、描边或投影。
+class CitroGlassPanel extends StatelessWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+  final CitroGlassMaterial material;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final double? width;
+  final double? height;
+  final GlassQuality? quality;
+  final Color? tint;
+  final double? blurSigma;
+
+  /// 浅色模式把面板内的次级灰字压深一档；透明模式下再铺一层很薄的底色。
+  /// 深色模式保持原样。
+  final bool readableText;
+
+  /// 透明模式浅色下再铺一层薄白底，给收件箱、CiCi 对话这类长文面板用。
+  final bool whiteVeil;
+
+  const CitroGlassPanel({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.material = CitroGlassMaterial.regular,
+    this.padding,
+    this.margin,
+    this.width,
+    this.height,
+    this.quality,
+    this.tint,
+    this.blurSigma,
+    this.readableText = false,
+    this.whiteVeil = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget content = child;
+    if (readableText) {
+      content = _ReadableTextScope(child: content);
+    }
+    if (whiteVeil) {
+      content = CitroWhiteVeil(child: content);
+    }
+    Widget panel = CitroGlass(
+      borderRadius: borderRadius,
+      material: material,
+      padding: padding,
+      width: width,
+      height: height,
+      quality: quality,
+      tint: tint,
+      blurSigma: blurSigma,
+      child: content,
+    );
+    if (margin != null) {
+      return Padding(padding: margin!, child: panel);
+    }
+    return panel;
+  }
+}
+
+/// 浅色玻璃面板内的文字可读性：把 `inkSoft` 换成更深的 `ink2`；
+/// 透明模式再补一层很薄的页面底色，深色模式不变。
+class _ReadableTextScope extends StatelessWidget {
+  final Widget child;
+
+  const _ReadableTextScope({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final skin = theme.extension<CitroSkin>();
+    if (skin == null || skin.colors.dark) return child;
+    final colors = skin.colors.copyWith(inkSoft: skin.colors.ink);
+    final readable = Theme(
+      data: theme.copyWith(extensions: [CitroSkin(colors)]),
+      child: child,
+    );
+    return ValueListenableBuilder<CitroGlassVariant>(
+      valueListenable: glassVariantNotifier,
+      builder: (context, variant, _) {
+        if (variant != CitroGlassVariant.transparent) return readable;
+        // 浅色透明模式只铺一层很薄的页面底色，压住背景图的碎细节。
+        return ColoredBox(
+          color: colors.bg.withValues(alpha: .42),
+          child: readable,
+        );
+      },
+    );
+  }
+}
+
+/// 透明模式浅色下的薄白底。只提亮面板，不改文字色。
+class CitroWhiteVeil extends StatelessWidget {
+  final Widget child;
+
+  const CitroWhiteVeil({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = Theme.of(context).extension<CitroSkin>();
+    if (skin == null || skin.colors.dark) return child;
+    return ValueListenableBuilder<CitroGlassVariant>(
+      valueListenable: glassVariantNotifier,
+      builder: (context, variant, _) {
+        if (variant != CitroGlassVariant.transparent) return child;
+        return ColoredBox(
+          color: Colors.white.withValues(alpha: .22),
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// 玻璃圆形图标按钮：返回、关闭、扫码等浮动操作的统一基元。
+class CitroGlassIconButton extends StatelessWidget {
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+  final double size;
+  final GlassQuality? quality;
+  final Color? tint;
+
+  const CitroGlassIconButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.size = AppSpacing.touch,
+    this.quality,
+    this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Pressable(
+        onTap: onTap,
+        scale: .94,
+        hoverLift: 0,
+        hoverShadow: false,
+        borderRadius: BorderRadius.circular(size / 2),
+        child: CitroGlass(
+          width: size,
+          height: size,
+          borderRadius: BorderRadius.circular(size / 2),
+          quality: quality,
+          tint: tint,
+          child: Center(child: icon),
+        ),
+      ),
+    );
+  }
 }
 
 /// 胶囊按钮。主按钮是近黑（深色主题近白），品牌橙只做强调变体。
@@ -1033,11 +1097,12 @@ class AppIcon extends StatelessWidget {
     // 不是完整文档就按描边图标包一层，调用方不必记着 strokeSvg。
     final trimmed = svg.trimLeft();
     final source = trimmed.startsWith('<svg') ? svg : strokeSvg(trimmed);
+    final iconColor = color ?? IconTheme.of(context).color ?? context.c.ink2;
     return SvgPicture.string(
       source,
       width: size,
       height: size,
-      colorFilter: ColorFilter.mode(color ?? context.c.ink2, BlendMode.srcIn),
+      colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
     );
   }
 }
@@ -1270,6 +1335,17 @@ class _PressableState extends State<Pressable> {
               clipBehavior: Clip.none,
               fit: StackFit.passthrough,
               children: [
+                if (_focused && enabled && widget.borderRadius != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: widget.borderRadius,
+                          border: Border.all(color: c.accent, width: 2),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (hoverShadow && widget.borderRadius != null)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -1310,7 +1386,7 @@ class _PressableState extends State<Pressable> {
                                 child: IgnorePointer(
                                   child: AnimatedOpacity(
                                     opacity: _hover ? 1 : 0,
-                                    duration: const Duration(milliseconds: 140),
+                                    duration: CitroMotion.hover,
                                     curve: CitroMotion.easeColor,
                                     child: DecoratedBox(
                                       decoration: BoxDecoration(
@@ -1329,7 +1405,7 @@ class _PressableState extends State<Pressable> {
                                 child: IgnorePointer(
                                   child: AnimatedOpacity(
                                     opacity: _hover ? 1 : 0,
-                                    duration: const Duration(milliseconds: 140),
+                                    duration: CitroMotion.hover,
                                     curve: CitroMotion.easeColor,
                                     child: DecoratedBox(
                                       decoration: BoxDecoration(
@@ -1481,35 +1557,4 @@ Future<void> copyText(
 }) async {
   await Clipboard.setData(ClipboardData(text: text));
   if (context != null && context.mounted) AppToast.show(context, tip);
-}
-
-/// 玻璃边缘线：使用玻璃表面同色、略提高不透明度来勾出边界。
-class GlassEdgePainter extends CustomPainter {
-  final double radius;
-  final Color color;
-
-  const GlassEdgePainter({required this.radius, required this.color});
-
-  static const double _w = .6;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final rr = RRect.fromRectAndRadius(
-      (Offset.zero & size).deflate(_w / 2),
-      Radius.circular(math.max(0, radius - _w / 2)),
-    );
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _w
-        ..isAntiAlias = true
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(GlassEdgePainter old) =>
-      old.radius != radius || old.color != color;
 }

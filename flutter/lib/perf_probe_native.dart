@@ -26,10 +26,16 @@ class PerfProbe {
     _logTail = _resetLog();
   }
 
-  static void homeReady(void Function(int) switchTab) {
+  static void homeReady(
+    void Function(int) switchTab, {
+    Future<void> Function(String route)? openRoute,
+    Future<void> Function()? closeRoute,
+  }) {
     if (!enabled || kReleaseMode) return;
     unawaited(_log('CITRO_PERF home_ready_ms=${_clock.elapsedMilliseconds}'));
-    unawaited(_runAuto(switchTab));
+    unawaited(
+      _runAuto(switchTab, openRoute: openRoute, closeRoute: closeRoute),
+    );
   }
 
   static Future<File> _logFile() async {
@@ -111,19 +117,47 @@ class PerfProbe {
     );
   }
 
-  static Future<void> _runAuto(void Function(int) switchTab) async {
+  static Future<void> _runAuto(
+    void Function(int) switchTab, {
+    Future<void> Function(String route)? openRoute,
+    Future<void> Function()? closeRoute,
+  }) async {
     try {
       await _log('CITRO_PERF auto_start');
       await Future<void>.delayed(const Duration(seconds: 1));
-      for (final i in <int>[1, 2, 0]) {
-        await _log('CITRO_PERF auto_switch_$i');
+      for (final i in <int>[1, 2, 3, 0]) {
+        beginFrameCollection();
         switchTab(i);
         await Future<void>.delayed(const Duration(milliseconds: 700));
-        await _log('CITRO_PERF auto_after_$i');
+        endFrameCollection('switch_tab_$i');
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        beginFrameCollection();
+        await _drag();
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        endFrameCollection('scroll_tab_$i');
+        await Future<void>.delayed(const Duration(milliseconds: 350));
       }
-      beginFrameCollection();
-      await _drag();
-      endFrameCollection('scroll_home');
+      if (openRoute != null && closeRoute != null) {
+        for (final route in <String>[
+          '/tingyu',
+          '/cook',
+          '/ledger',
+          '/play',
+          '/search',
+        ]) {
+          beginFrameCollection();
+          await openRoute(route);
+          await Future<void>.delayed(const Duration(milliseconds: 800));
+          endFrameCollection('open_$route');
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          beginFrameCollection();
+          await _drag();
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          endFrameCollection('scroll_$route');
+          await closeRoute();
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }
       await _log('CITRO_PERF auto_done');
     } catch (e, st) {
       await _log('CITRO_PERF auto_error $e\n$st');

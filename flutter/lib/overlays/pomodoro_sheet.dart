@@ -31,22 +31,18 @@ Future<void> showPomodoroOverlay(
           child: GestureDetector(
             onTap: () => Navigator.of(ctx).maybePop(),
             child: CitroBackdropBlur(
-              sigma: 14,
+              sigma: 28,
               child: Container(color: ctx.c.scrim),
             ),
           ),
         ),
         FadeTransition(
-          opacity: CurvedAnimation(
-            parent: anim,
-            curve: CitroMotion.easeOut,
-            reverseCurve: CitroMotion.exit,
-          ),
+          opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
           child: ScaleTransition(
             scale: Tween(
               begin: .92,
               end: 1.0,
-            ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutBack)),
+            ).animate(anim.drive(CurveTween(curve: Curves.easeOutBack))),
             child: Theme(
               data: colors == null
                   ? Theme.of(ctx)
@@ -117,20 +113,16 @@ class _PomodoroDoneWatcherState extends State<PomodoroDoneWatcher> {
             child: GestureDetector(
               onTap: () => Navigator.of(dialogCtx).maybePop(),
               child: CitroBackdropBlur(
-                sigma: 14,
+                sigma: 28,
                 child: Container(color: dialogCtx.c.scrim),
               ),
             ),
           ),
           FadeTransition(
-            opacity: CurvedAnimation(
-              parent: anim,
-              curve: CitroMotion.easeOut,
-              reverseCurve: CitroMotion.exit,
-            ),
+            opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
             child: ScaleTransition(
               scale: Tween(begin: .9, end: 1.0).animate(
-                CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
+                anim.drive(CurveTween(curve: Curves.easeOutBack)),
               ),
               child: Theme(
                 data: PomodoroState.instance.nookUi
@@ -185,9 +177,7 @@ class _PomodoroDoneDialog extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: c.dark
-                  ? [c.surface2, c.bg2]
-                  : [c.surface, c.surface2],
+              colors: c.dark ? [c.surface2, c.bg2] : [c.surface, c.surface2],
             ),
             borderRadius: BorderRadius.circular(CitroColors.radii.modal),
             border: Border.all(color: c.accent.withAlpha(c.dark ? 70 : 60)),
@@ -376,16 +366,10 @@ class _PomodoroCardState extends State<PomodoroCard> {
   @override
   Widget build(BuildContext context) {
     final c = _colorsOf(context);
-    return Container(
-      clipBehavior: Clip.antiAlias,
+    return ConstrainedBox(
       constraints: BoxConstraints(minHeight: widget.minHeight),
-      decoration: BoxDecoration(
-        color: c.surface,
+      child: CitroGlassPanel(
         borderRadius: BorderRadius.circular(CitroColors.radii.page),
-        border: Border.all(color: c.line2),
-        boxShadow: CitroColors.shadows.lg(c),
-      ),
-      child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
         child: ListenableBuilder(
           listenable: PomodoroState.instance,
@@ -478,10 +462,7 @@ class _PomodoroCardState extends State<PomodoroCard> {
                 '一段一段地做，把心放回此刻。',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.body(
-                  size: CitroType.caption,
-                  color: c.inkSoft,
-                ),
+                style: context.body(size: CitroType.caption, color: c.inkSoft),
               ),
             ],
           ),
@@ -516,7 +497,9 @@ class _PomodoroCardState extends State<PomodoroCard> {
             child: Material(
               color: c.ink.withAlpha(10),
               shape: CircleBorder(
-                side: BorderSide(color: c.line.withValues(alpha: c.line.a * (110) / 255)),
+                side: BorderSide(
+                  color: c.line.withValues(alpha: c.line.a * (110) / 255),
+                ),
               ),
               child: InkWell(
                 customBorder: const CircleBorder(),
@@ -568,7 +551,9 @@ class _PomodoroCardState extends State<PomodoroCard> {
       child: Material(
         color: selected
             ? color.withAlpha(c.dark ? 56 : 30)
-            : c.surface2.withValues(alpha: c.surface2.a * (c.dark ? 50 : 120) / 255),
+            : c.surface2.withValues(
+                alpha: c.surface2.a * (c.dark ? 50 : 120) / 255,
+              ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(CitroColors.radii.small),
           side: BorderSide(
@@ -688,6 +673,7 @@ class _PomodoroCardState extends State<PomodoroCard> {
                 children: [
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 260),
+                    curve: CitroMotion.easeColor,
                     width: 7,
                     height: 7,
                     decoration: BoxDecoration(
@@ -799,7 +785,9 @@ class _PomodoroCardState extends State<PomodoroCard> {
               ),
               onPressed: state.toggle,
               icon: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
+                duration: CitroMotion.popover,
+                switchInCurve: CitroMotion.easeOut,
+                switchOutCurve: CitroMotion.exit,
                 transitionBuilder: (child, animation) => ScaleTransition(
                   scale: animation,
                   child: FadeTransition(opacity: animation, child: child),
@@ -807,8 +795,9 @@ class _PomodoroCardState extends State<PomodoroCard> {
                 child: Icon(icon, key: ValueKey(icon), size: 22),
               ),
               label: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOutCubic,
+                duration: CitroMotion.tabContent,
+                switchInCurve: CitroMotion.easeOut,
+                switchOutCurve: CitroMotion.exit,
                 transitionBuilder: (child, animation) => FadeTransition(
                   opacity: animation,
                   child: SlideTransition(
@@ -855,7 +844,9 @@ class _PomodoroCardState extends State<PomodoroCard> {
       child: Tooltip(
         message: tooltip,
         child: Material(
-          color: c.surface2.withValues(alpha: c.surface2.a * (c.dark ? 40 : 200) / 255),
+          color: c.surface2.withValues(
+            alpha: c.surface2.a * (c.dark ? 40 : 200) / 255,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(CitroColors.radii.inner),
             side: BorderSide(color: c.line2),

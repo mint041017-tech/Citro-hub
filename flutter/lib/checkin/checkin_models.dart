@@ -90,8 +90,7 @@ class CheckinFlags {
   static const keyScroll = 'citro_checkin_flag_scroll';
   static const keyLinkedAction = 'citro_checkin_flag_linked_action';
 
-  static bool get reflectionEnabled =>
-      _read(keyReflection, _envReflection);
+  static bool get reflectionEnabled => _read(keyReflection, _envReflection);
   static bool get scrollEnabled => _read(keyScroll, _envScroll);
   static bool get linkedActionEnabled =>
       _read(keyLinkedAction, _envLinkedAction);
@@ -257,14 +256,15 @@ class CheckinDayEntry {
     'actionType': actionType,
   };
 
-  Map<String, Object?> actionPayload({required bool done, int? revOverride}) => {
-    'date': date,
-    'done': done,
-    'actionText': actionText,
-    'actionType': actionType,
-    'linkedId': linkedId,
-    'rev': revOverride ?? rev,
-  };
+  Map<String, Object?> actionPayload({required bool done, int? revOverride}) =>
+      {
+        'date': date,
+        'done': done,
+        'actionText': actionText,
+        'actionType': actionType,
+        'linkedId': linkedId,
+        'rev': revOverride ?? rev,
+      };
 
   Map<String, Object?> reflectionPayload({int? revOverride}) => {
     'date': date,

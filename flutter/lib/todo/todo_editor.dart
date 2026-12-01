@@ -135,13 +135,15 @@ class _TodoEditorSheetState extends State<_TodoEditorSheet> {
     if (t == null || !mounted) return;
     final p = t.split(':');
     setState(
-      () => apply(DateTime(
-        base.year,
-        base.month,
-        base.day,
-        int.parse(p[0]),
-        int.parse(p[1]),
-      )),
+      () => apply(
+        DateTime(
+          base.year,
+          base.month,
+          base.day,
+          int.parse(p[0]),
+          int.parse(p[1]),
+        ),
+      ),
     );
   }
 
@@ -270,13 +272,11 @@ class _TodoEditorSheetState extends State<_TodoEditorSheet> {
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 720, maxHeight: maxHeight),
-        child: Container(
+        child: CitroGlassPanel(
+          readableText: true,
           margin: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.modal)),
-            border: Border.all(color: c.line),
-            boxShadow: CitroColors.shadows.lg(c),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CitroColors.radii.modal),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -704,7 +704,9 @@ class _TodoEditorSheetState extends State<_TodoEditorSheet> {
                     color: _categoryId == cat.id
                         ? context.c.accent.withAlpha(38)
                         : context.c.bg2.withAlpha(80),
-                    borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.small,
+                    ),
                     border: Border.all(
                       color: _categoryId == cat.id
                           ? context.c.accent.withAlpha(150)
@@ -814,7 +816,9 @@ class _TodoEditorSheetState extends State<_TodoEditorSheet> {
                     color: _listId == list.id
                         ? context.c.accent.withAlpha(38)
                         : context.c.bg2.withAlpha(80),
-                    borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.small,
+                    ),
                     border: Border.all(
                       color: _listId == list.id
                           ? context.c.accent.withAlpha(150)
@@ -1040,148 +1044,150 @@ class _LeadPickerState extends State<_LeadPicker> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .78,
       ),
-      padding: EdgeInsets.fromLTRB(
-        18,
-        12,
-        18,
-        MediaQuery.paddingOf(context).bottom + 16,
-      ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.modal)),
-        border: Border(top: BorderSide(color: c.line2)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: c.line2,
-                borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Text(
-                '截止前提醒',
-                style: context.ui(
-                  size: CitroType.title,
-                  weight: CitroType.strong,
-                  color: c.ink,
+      child: CitroGlassPanel(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          12,
+          18,
+          MediaQuery.paddingOf(context).bottom + 16,
+        ),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.modal),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: c.line2,
+                  borderRadius: BorderRadius.circular(CitroColors.radii.xs),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                '可多选',
-                style: context.ui(size: CitroType.caption, color: c.inkSoft),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Column(
-                children: [
-                  for (final e in _options.entries)
-                    Pressable(
-                      scale: .995,
-                      onTap: () => setState(() {
-                        if (!_selected.remove(e.key)) _selected.add(e.key);
-                      }),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 11,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _selected.contains(e.key)
-                              ? c.accent.withAlpha(28)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(CitroColors.radii.small),
-                          border: Border.all(
-                            color: _selected.contains(e.key)
-                                ? c.accent.withAlpha(130)
-                                : c.line,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Text(
+                  '截止前提醒',
+                  style: context.ui(
+                    size: CitroType.title,
+                    weight: CitroType.strong,
+                    color: c.ink,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '可多选',
+                  style: context.ui(size: CitroType.caption, color: c.inkSoft),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Column(
+                  children: [
+                    for (final e in _options.entries)
+                      Pressable(
+                        scale: .995,
+                        onTap: () => setState(() {
+                          if (!_selected.remove(e.key)) _selected.add(e.key);
+                        }),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 11,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                e.value,
-                                style: context.ui(
-                                  size: CitroType.body,
-                                  color: c.ink,
+                          decoration: BoxDecoration(
+                            color: _selected.contains(e.key)
+                                ? c.accent.withAlpha(28)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.small,
+                            ),
+                            border: Border.all(
+                              color: _selected.contains(e.key)
+                                  ? c.accent.withAlpha(130)
+                                  : c.line,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  e.value,
+                                  style: context.ui(
+                                    size: CitroType.body,
+                                    color: c.ink,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: _selected.contains(e.key)
-                                    ? c.accent
-                                    : Colors.transparent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
+                              Container(
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
                                   color: _selected.contains(e.key)
                                       ? c.accent
-                                      : c.line2,
+                                      : Colors.transparent,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: _selected.contains(e.key)
+                                        ? c.accent
+                                        : c.line2,
+                                  ),
                                 ),
+                                child: _selected.contains(e.key)
+                                    ? Center(
+                                        child: AppIcon(
+                                          strokeSvg(AppIcons.check, width: 3),
+                                          size: 11,
+                                          color: c.onAccent,
+                                        ),
+                                      )
+                                    : null,
                               ),
-                              child: _selected.contains(e.key)
-                                  ? Center(
-                                      child: AppIcon(
-                                        strokeSvg(AppIcons.check, width: 3),
-                                        size: 11,
-                                        color: c.onAccent,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: AccentButton(
-                  text: '清空',
-                  outlined: true,
-                  height: 42,
-                  onTap: () => setState(_selected.clear),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: AccentButton(
+                    text: '清空',
+                    outlined: true,
+                    height: 42,
+                    onTap: () => setState(_selected.clear),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AccentButton(
-                  text: '确定',
-                  height: 42,
-                  onTap: () =>
-                      Navigator.of(context).pop(_selected.toList()..sort()),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AccentButton(
+                    text: '确定',
+                    height: 42,
+                    onTap: () =>
+                        Navigator.of(context).pop(_selected.toList()..sort()),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1197,15 +1203,10 @@ class _ConfirmCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return CitroGlassPanel(
       width: 320,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        border: Border.all(color: c.line2),
-        boxShadow: CitroColors.shadows.lg(c),
-      ),
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1285,7 +1286,9 @@ class _ManagerSheet extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.modal)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.modal),
+        ),
         border: Border.all(color: c.line),
       ),
       child: Column(
@@ -1342,7 +1345,9 @@ class _ManagerSheet extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
                         decoration: BoxDecoration(
                           color: c.surface2,
-                          borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.small,
+                          ),
                           border: Border.all(color: c.line),
                         ),
                         child: Row(
@@ -1352,7 +1357,9 @@ class _ManagerSheet extends StatelessWidget {
                               height: 26,
                               decoration: BoxDecoration(
                                 color: item.color.withAlpha(36),
-                                borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+                                borderRadius: BorderRadius.circular(
+                                  CitroColors.radii.xs,
+                                ),
                               ),
                               child: Center(
                                 child: AppIcon(

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/image_store.dart';
+import '../theme/motion.dart';
 
 /// 带本地磁盘缓存的网络图片。
 ///
@@ -111,6 +112,7 @@ class _AppImageState extends State<AppImage> {
     return AnimatedOpacity(
       opacity: frame == null ? 0 : 1,
       duration: widget.fadeDuration,
+      curve: CitroMotion.easeOut,
       child: child,
     );
   }

@@ -90,6 +90,7 @@ citro-analytics/dist/
 qa_min.html
 qa_probe*.html
 flutter/test/preview/failures/
+flutter/test/failures/
 flutter/cube_solution.txt
 
 # ---------- 本地工具 / Agent 配置 ----------

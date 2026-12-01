@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'tokens.dart';
@@ -62,10 +64,6 @@ class AmbientPalette {
     return la > lb ? la / lb : lb / la;
   }
 
-  /// 文字放在 [bg] 上用白还是用深墨：按 WCAG 相对亮度二选一。
-  static Color _onColor(Color bg, Color darkInk) =>
-      bg.computeLuminance() > .36 ? darkInk : const Color(0xFFFFFFFF);
-
   static CitroColors _derive(CitroColors base, HSLColor seed) {
     final dark = base.dark;
     // 黄 / 黄绿（约 45°–110°）压暗后会变成橄榄 / 军绿，很脏。
@@ -83,20 +81,30 @@ class AmbientPalette {
     Color hsl(double s, double l, [double a = 1]) =>
         HSLColor.fromAHSL(a, hue, _c(s, 0, 1), _c(l, 0, 1)).toColor();
 
-    // 浅色：主按钮上放白字，强调色从 L=0.50 往下压，直到对白色的对比度
-    // ≥ 3:1（WCAG 大字 / 图标标准）。黄色系因此落到芥末 / 橄榄，而不是
-    // 一块看不清字的亮黄。深色：强调色放在近黑底上，保持亮色即可。
+    // 浅色：主按钮文字必须达到普通文本 AA（4.5:1）。先选对比更高的
+    // 深字或白字，再按需要压暗强调色；黄色系因此不会只剩一块亮色。
+    // 深色：强调色放在近黑底上，保持亮色即可。
+    final darkInk = const Color(0xFF050607);
     var lightL = .50;
-    while (!dark &&
-        lightL > .28 &&
-        _contrast(hsl(sat, lightL), const Color(0xFFFFFFFF)) < 3.0) {
+    while (!dark && lightL > .28) {
+      final candidate = hsl(sat, lightL);
+      final best = math.max(
+        _contrast(candidate, const Color(0xFFFFFFFF)),
+        _contrast(candidate, darkInk),
+      );
+      if (best >= 4.5) break;
       lightL -= .02;
     }
-    final accent = dark ? hsl(sat * .85, .64) : hsl(sat, lightL);
-    final accent2 = dark ? hsl(sat * .80, .56) : hsl(sat, lightL - .07);
+    final accent = dark ? hsl(sat * .85, .64) : hsl(sat, .68);
+    final accent2 = dark ? hsl(sat * .80, .60) : hsl(sat, lightL);
     final accentLt = dark ? hsl(sat * .45, .19) : hsl(sat * .70, .92);
-    final accentInk = dark ? hsl(sat * .60, .82) : hsl(sat * .90, .30);
-    final onAccent = _onColor(accent, dark ? hsl(sat * .5, .09) : hsl(sat * .6, .14));
+    final accentInk = dark ? hsl(sat * .60, .82) : hsl(sat * .90, .20);
+    final onAccent = dark
+        ? darkInk
+        : (_contrast(accent2, const Color(0xFFFFFFFF)) >=
+                  _contrast(accent2, darkInk)
+              ? const Color(0xFFFFFFFF)
+              : darkInk);
 
     // 页面底 / 材质向主色偏一点，只动色相不动透明度。
     final cast = dark ? hsl(sat * .45, .11) : hsl(sat * .55, .95);

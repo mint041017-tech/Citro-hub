@@ -43,39 +43,24 @@ class ModuleRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final reduce = CitroMotion.reduced(context);
-    return Container(
+    return CitroGlassPanel(
       width: 194,
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(right: BorderSide(color: c.line)),
-      ),
+      borderRadius: BorderRadius.zero,
       padding: const EdgeInsets.fromLTRB(18, 26, 14, 20),
       child: SafeArea(
         right: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Pressable(
-              onTap: onBack,
-              scale: .92,
-              borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.line),
-                  boxShadow: CitroColors.shadows.card(c),
-                ),
-                child: Center(
-                  child: AppIcon(
-                    strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                    size: 17,
-                    color: c.ink2,
-                  ),
-                ),
+            CitroGlassIconButton(
+              icon: AppIcon(
+                strokeSvg(AppIcons.arrowLeft, width: 2.2),
+                size: 17,
+                color: c.ink2,
               ),
+              label: '返回',
+              onTap: onBack,
+              size: 34,
             ),
             const SizedBox(height: 18),
             Text(

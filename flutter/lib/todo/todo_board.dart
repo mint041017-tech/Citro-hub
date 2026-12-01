@@ -276,77 +276,77 @@ class _TodoBoardState extends State<TodoBoard> {
     return CitroFieldScope(
       tone: FieldTone.light,
       child: _Panel(
-      title: '今日复盘',
-      icon: AppIcons.note,
-      minHeight: 260,
-      trailing: TodoMiniAction(
-        label: '详情',
-        onTap: () => _openDayDetail(context, store, tasks),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 卡片只放要点，完整内容点右上角「详情」。
-          if (highlights.isEmpty)
-            Text(
-              '今天还没有留下记录，去待办或专注里做一点什么吧。',
-              style: context.ui(
-                size: CitroType.body,
-                color: c.inkSoft,
-                height: 1.7,
-              ),
-            )
-          else
-            for (final h in highlights.take(4))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    AppIcon(
-                      strokeSvg(h.icon, width: 2),
-                      size: 15,
-                      color: c.accentInk,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        h.text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.ui(
-                          size: CitroType.body,
-                          color: c.ink2,
-                          height: 1.4,
+        title: '今日复盘',
+        icon: AppIcons.note,
+        minHeight: 260,
+        trailing: TodoMiniAction(
+          label: '详情',
+          onTap: () => _openDayDetail(context, store, tasks),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 卡片只放要点，完整内容点右上角「详情」。
+            if (highlights.isEmpty)
+              Text(
+                '今天还没有留下记录，去待办或专注里做一点什么吧。',
+                style: context.ui(
+                  size: CitroType.body,
+                  color: c.inkSoft,
+                  height: 1.7,
+                ),
+              )
+            else
+              for (final h in highlights.take(4))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      AppIcon(
+                        strokeSvg(h.icon, width: 2),
+                        size: 15,
+                        color: c.accentInk,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          h.text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.ui(
+                            size: CitroType.body,
+                            color: c.ink2,
+                            height: 1.4,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+            if (review != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                '复盘：${review.text}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.ui(
+                  size: CitroType.body,
+                  color: c.ink2,
+                  height: 1.6,
                 ),
               ),
-          if (review != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              '复盘：${review.text}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context.ui(
-                size: CitroType.body,
-                color: c.ink2,
-                height: 1.6,
+            ],
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                auto,
+                style: context.ui(size: CitroType.small, color: c.inkSoft),
               ),
             ),
           ],
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              auto,
-              style: context.ui(size: CitroType.small, color: c.inkSoft),
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
     );
   }
 
@@ -438,85 +438,94 @@ class _TodoBoardState extends State<TodoBoard> {
     return CitroFieldScope(
       tone: FieldTone.warm,
       child: _Panel(
-      title: '任务看板',
-      icon: AppIcons.board,
-      minHeight: 380,
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${(rate * 100).round()}%',
-                style: context.hand(size: CitroType.display, color: c.ink, height: 1),
+        title: '任务看板',
+        icon: AppIcons.board,
+        minHeight: 380,
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${(rate * 100).round()}%',
+                  style: context.hand(
+                    size: CitroType.display,
+                    color: c.ink,
+                    height: 1,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 6, bottom: 3),
+                  child: Text(
+                    '完成率',
+                    style: context.ui(
+                      size: CitroType.caption,
+                      color: c.inkSoft,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$done / $total',
+                  style: context.ui(
+                    size: CitroType.label,
+                    weight: CitroType.strong,
+                    color: c.accentInk,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+              child: LinearProgressIndicator(
+                value: rate.clamp(0.0, 1.0),
+                minHeight: 10,
+                backgroundColor: c.line2.withValues(
+                  alpha: c.line2.a * (100) / 255,
+                ),
+                valueColor: AlwaysStoppedAnimation(c.accent),
               ),
-              Padding(
-                padding: const EdgeInsets.only(left: 6, bottom: 3),
-                child: Text(
-                  '完成率',
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                _stat(context, '已完成', '$done', c.mintInk),
+                _stat(context, '未完成', '$open', c.ink2),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _stat(context, '连续天数', '${store.streak} 天', c.accentInk),
+                _stat(context, '今日任务', '$total 条', c.ink2),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Text(
+                  '最近 7 天完成',
                   style: context.ui(size: CitroType.caption, color: c.inkSoft),
                 ),
-              ),
-              const Spacer(),
-              Text(
-                '$done / $total',
-                style: context.ui(
-                  size: CitroType.label,
-                  weight: CitroType.strong,
-                  color: c.accentInk,
+                const Spacer(),
+                Text(
+                  '合计 ${week.fold<int>(0, (s, e) => s + e.$2)} 条',
+                  style: context.ui(size: CitroType.caption, color: c.inkSoft),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-            child: LinearProgressIndicator(
-              value: rate.clamp(0.0, 1.0),
-              minHeight: 10,
-              backgroundColor: c.line2.withValues(alpha: c.line2.a * (100) / 255),
-              valueColor: AlwaysStoppedAnimation(c.accent),
+              ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _stat(context, '已完成', '$done', c.mintInk),
-              _stat(context, '未完成', '$open', c.ink2),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _stat(context, '连续天数', '${store.streak} 天', c.accentInk),
-              _stat(context, '今日任务', '$total 条', c.ink2),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Text(
-                '最近 7 天完成',
-                style: context.ui(size: CitroType.caption, color: c.inkSoft),
-              ),
-              const Spacer(),
-              Text(
-                '合计 ${week.fold<int>(0, (s, e) => s + e.$2)} 条',
-                style: context.ui(size: CitroType.caption, color: c.inkSoft),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          MiniBars(
-            values: [for (final e in week) e.$2],
-            labels: [for (final e in week) _weekLabel(e.$1)],
-            color: c.accent,
-            height: 132,
-            showValues: true,
-          ),
-        ],
+            const SizedBox(height: 10),
+            MiniBars(
+              values: [for (final e in week) e.$2],
+              labels: [for (final e in week) _weekLabel(e.$1)],
+              color: c.accent,
+              height: 132,
+              showValues: true,
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -577,74 +586,74 @@ class _TodoBoardState extends State<TodoBoard> {
     return CitroFieldScope(
       tone: FieldTone.deep,
       child: _Panel(
-      title: '专注',
-      icon: AppIcons.target,
-      minHeight: 300,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 第一行：当日
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$today',
-                style: context.hand(
-                  weight: CitroType.strong,
-                  size: CitroType.hero,
-                  color: c.ink,
-                  height: 1,
+        title: '专注',
+        icon: AppIcons.target,
+        minHeight: 300,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 第一行：当日
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '$today',
+                  style: context.hand(
+                    weight: CitroType.strong,
+                    size: CitroType.hero,
+                    color: c.ink,
+                    height: 1,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '今日分钟',
+                const SizedBox(width: 6),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '今日分钟',
+                    style: context.ui(size: CitroType.small, color: c.inkSoft),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(height: 1, color: c.line),
+            const SizedBox(height: 12),
+            // 第二行：本周
+            Row(
+              children: [
+                Text(
+                  '本周',
+                  style: context.ui(
+                    size: CitroType.label,
+                    weight: CitroType.strong,
+                    color: c.ink,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$total 分钟',
+                  style: context.ui(size: CitroType.caption, color: c.inkSoft),
+                ),
+                const Spacer(),
+                Text(
+                  '近 7 天',
                   style: context.ui(size: CitroType.small, color: c.inkSoft),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(height: 1, color: c.line),
-          const SizedBox(height: 12),
-          // 第二行：本周
-          Row(
-            children: [
-              Text(
-                '本周',
-                style: context.ui(
-                  size: CitroType.label,
-                  weight: CitroType.strong,
-                  color: c.ink,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$total 分钟',
-                style: context.ui(size: CitroType.caption, color: c.inkSoft),
-              ),
-              const Spacer(),
-              Text(
-                '近 7 天',
-                style: context.ui(size: CitroType.small, color: c.inkSoft),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 96,
-            child: MiniBars(
-              values: week,
-              labels: labels,
-              color: c.mint,
-              height: 96,
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 96,
+              child: MiniBars(
+                values: week,
+                labels: labels,
+                color: c.mint,
+                height: 96,
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -672,135 +681,125 @@ class _DayDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .82,
       ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        MediaQuery.paddingOf(context).bottom + 16,
-      ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.modal)),
-        border: Border(top: BorderSide(color: c.line2)),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.line2,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${day.month} 月 ${day.day} 日 · 这一天的记录',
-                    style: context.ui(
-                      size: CitroType.title,
-                      weight: CitroType.strong,
-                      color: c.ink,
-                    ),
+      child: CitroGlassPanel(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          MediaQuery.paddingOf(context).bottom + 16,
+        ),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.modal),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.line2,
+                    borderRadius: BorderRadius.circular(CitroColors.radii.xs),
                   ),
                 ),
-                Pressable(
-                  onTap: () => Navigator.of(context).pop(),
-                  scale: .9,
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: c.bg2.withAlpha(90),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.line),
-                    ),
-                    child: Center(
-                      child: AppIcon(
-                        strokeSvg(AppIcons.close, width: 2),
-                        size: 15,
-                        color: c.ink2,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${day.month} 月 ${day.day} 日 · 这一天的记录',
+                      style: context.ui(
+                        size: CitroType.title,
+                        weight: CitroType.strong,
+                        color: c.ink,
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              auto,
-              style: context.ui(size: CitroType.caption, color: c.inkSoft),
-            ),
-            const SizedBox(height: 16),
-            for (final h in highlights)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppIcon(
-                      strokeSvg(h.icon, width: 2),
-                      size: 16,
-                      color: c.accentInk,
+                  CitroGlassIconButton(
+                    icon: AppIcon(
+                      strokeSvg(AppIcons.close, width: 2),
+                      size: 15,
+                      color: c.ink2,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        h.text,
-                        style: context.ui(
-                          size: CitroType.bodyLg,
-                          color: c.ink2,
-                          height: 1.5,
+                    label: '关闭',
+                    onTap: () => Navigator.of(context).pop(),
+                    size: 32,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                auto,
+                style: context.ui(size: CitroType.caption, color: c.inkSoft),
+              ),
+              const SizedBox(height: 16),
+              for (final h in highlights)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppIcon(
+                        strokeSvg(h.icon, width: 2),
+                        size: 16,
+                        color: c.accentInk,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          h.text,
+                          style: context.ui(
+                            size: CitroType.bodyLg,
+                            color: c.ink2,
+                            height: 1.5,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 6),
+              CitroDivider(height: 1, color: c.line),
+              const SizedBox(height: 14),
+              Text(
+                '复盘',
+                style: context.ui(
+                  size: CitroType.label,
+                  weight: CitroType.strong,
+                  color: c.ink,
                 ),
               ),
-            const SizedBox(height: 6),
-            CitroDivider(height: 1, color: c.line),
-            const SizedBox(height: 14),
-            Text(
-              '复盘',
-              style: context.ui(
-                size: CitroType.label,
-                weight: CitroType.strong,
-                color: c.ink,
+              const SizedBox(height: 6),
+              Text(
+                review?.text.trim().isNotEmpty == true
+                    ? review!.text
+                    : '还没有写复盘。',
+                style: context.ui(
+                  size: CitroType.bodyLg,
+                  color: c.ink2,
+                  height: 1.8,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              review?.text.trim().isNotEmpty == true
-                  ? review!.text
-                  : '还没有写复盘。',
-              style: context.ui(
-                size: CitroType.bodyLg,
-                color: c.ink2,
-                height: 1.8,
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: AccentButton(
+                  text: '编辑复盘',
+                  outlined: true,
+                  height: 42,
+                  onTap: onEdit,
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: AccentButton(
-                text: '编辑复盘',
-                outlined: true,
-                height: 42,
-                onTap: onEdit,
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -831,34 +830,34 @@ class _Panel extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight ?? 0),
       child: CitroCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AppIcon(
-                strokeSvg(icon, width: 1.8),
-                size: 17,
-                color: c.accentInk,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: context.ui(
-                  size: CitroType.label,
-                  weight: CitroType.strong,
-                  color: c.ink,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AppIcon(
+                  strokeSvg(icon, width: 1.8),
+                  size: 17,
+                  color: c.accentInk,
                 ),
-              ),
-              const Spacer(),
-              if (trailing != null) trailing!,
-            ],
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: context.ui(
+                    size: CitroType.label,
+                    weight: CitroType.strong,
+                    color: c.ink,
+                  ),
+                ),
+                const Spacer(),
+                if (trailing != null) trailing!,
+              ],
+            ),
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
       ),
     );
   }

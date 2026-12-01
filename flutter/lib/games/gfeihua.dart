@@ -49,6 +49,7 @@ class _GameFeihuaPageState extends State<GameFeihuaPage> {
   bool validating = false;
   late final WordToast toast;
   late final WordCountdown countdown;
+  Timer? _aiTurnTimer;
   String endTitle = '时间到';
   String endSub = '120 秒内没接上，本局结束';
   final _progress = ValueNotifier<String>('');
@@ -76,6 +77,7 @@ class _GameFeihuaPageState extends State<GameFeihuaPage> {
   void dispose() {
     WidgetsBinding.instance.removeObserver(_kbObserver);
     focus.removeListener(_onFocus);
+    _aiTurnTimer?.cancel();
     countdown.dispose();
     toast.dispose();
     input.dispose();
@@ -200,7 +202,8 @@ class _GameFeihuaPageState extends State<GameFeihuaPage> {
     _progress.value = '对句 $count · 得分 $score';
     scrollWordChainLatest(scroll);
     countdown.cancel();
-    Future.delayed(const Duration(milliseconds: 650), _aiTurn);
+    _aiTurnTimer?.cancel();
+    _aiTurnTimer = Timer(const Duration(milliseconds: 650), _aiTurn);
   }
 
   Future<void> _aiTurn() async {
@@ -317,7 +320,8 @@ class _GameFeihuaPageState extends State<GameFeihuaPage> {
       onSubmit: _submit,
       onEnter: _submitFromEnter,
       onSwap: _changeChar,
-      onRank: () => showGameLeaderboard(context, game: 'feihua', title: '飞花令 · 玩家排行'),
+      onRank: () =>
+          showGameLeaderboard(context, game: 'feihua', title: '飞花令 · 玩家排行'),
     );
   }
 }
@@ -420,11 +424,7 @@ class GameFeihuaView extends StatelessWidget {
         WordSeg('令字', em: true),
         WordSeg('，你与 AI 轮流说出含这个字的诗句'),
       ],
-      [
-        WordSeg('每回合 '),
-        WordSeg('120 秒', em: true),
-        WordSeg('，超时即结束本局'),
-      ],
+      [WordSeg('每回合 '), WordSeg('120 秒', em: true), WordSeg('，超时即结束本局')],
       [
         WordSeg('每句基础 '),
         WordSeg('+10 分', em: true),
@@ -473,7 +473,10 @@ class GameFeihuaView extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: id.soft,
                   borderRadius: BorderRadius.circular(CitroColors.radii.chip),

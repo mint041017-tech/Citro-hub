@@ -363,10 +363,8 @@ Widget _citroPageTransition<T>({
   required Widget child,
   required Offset enterFrom,
 }) {
-  final enter = CurvedAnimation(
-    parent: animation,
-    curve: CitroMotion.easeOut,
-    reverseCurve: CitroMotion.exit,
+  final enter = animation.drive(
+    CurveTween(curve: CitroMotion.easeOut),
   );
   final reduce = CitroMotion.reduced(context);
   // 新页是不透明的整页（自带沉浸背景），直接推入、不做半透明：
@@ -377,15 +375,9 @@ Widget _citroPageTransition<T>({
     position: Tween<Offset>(begin: enterFrom, end: Offset.zero).animate(enter),
     child: page,
   );
-  // Android 上整页缩放在有玻璃/模糊的页面上会反复重建采样层；
-  // 只保留位移，方向感不变，raster 成本明显更低。
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    return slide;
-  }
-  return ScaleTransition(
-    scale: Tween<double>(begin: .994, end: 1).animate(enter),
-    child: slide,
-  );
+  // 整页缩放在有玻璃/模糊的页面上会反复重建采样层，且会隔离 backdrop
+  // 让转场中的玻璃失去磨砂。位移已经足够表达方向感，四端统一只做位移。
+  return slide;
 }
 
 /// Windows / Android：轻微的横向推入手感，去掉 Cupertino 的整页横推与边缘阴影。

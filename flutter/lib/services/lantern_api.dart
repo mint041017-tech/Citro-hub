@@ -232,7 +232,9 @@ class LanternApi {
   }
 
   static String dayKey([DateTime? at]) {
-    final china = (at ?? CitroClock.now()).toUtc().add(const Duration(hours: 8));
+    final china = (at ?? CitroClock.now()).toUtc().add(
+      const Duration(hours: 8),
+    );
     return '${china.year.toString().padLeft(4, '0')}-'
         '${china.month.toString().padLeft(2, '0')}-'
         '${china.day.toString().padLeft(2, '0')}';

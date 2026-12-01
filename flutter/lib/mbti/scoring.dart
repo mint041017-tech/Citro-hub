@@ -220,12 +220,13 @@ class MbtiScoring {
       );
     }
 
-    final typeRaw = ['EI', 'SN', 'TF', 'JP']
-        .map((d) => scores[d]?.letter ?? '')
-        .join();
-    final atSuffix = scores.containsKey('AT')
-        ? '-${scores['AT']!.letter}'
-        : '';
+    final typeRaw = [
+      'EI',
+      'SN',
+      'TF',
+      'JP',
+    ].map((d) => scores[d]?.letter ?? '').join();
+    final atSuffix = scores.containsKey('AT') ? '-${scores['AT']!.letter}' : '';
 
     final quality = _quality(qs, answers, durationSec);
     final audit = _audit(qs, answers, durationSec, timingsMs, quality);

@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'background_cache_stub.dart'
-    if (dart.library.io) 'background_cache_io.dart' as impl;
+    if (dart.library.io) 'background_cache_io.dart'
+    as impl;
 
 /// 首页背景图的磁盘缓存。
 ///
@@ -17,7 +18,9 @@ class BackgroundCache {
 
   /// 返回 (宽, 高, 底部色, 主色)；主色三字段在旧缓存里为 null。
   /// 未命中或文件损坏时返回 null。
-  static Future<({int w, int h, int r, int g, int b, int? ar, int? ag, int? ab})?>
+  static Future<
+    ({int w, int h, int r, int g, int b, int? ar, int? ag, int? ab})?
+  >
   readMeta(String key) => impl.readMeta(key);
 
   static Future<Uint8List?> readBytes(String key) => impl.readBytes(key);

@@ -69,7 +69,7 @@ class SpeechInput {
             final zh = locales.where(
               (locale) => locale.localeId.toLowerCase().startsWith('zh'),
             );
-// 优先普通话：列表里第一个中文包未必是 zh-CN。
+            // 优先普通话：列表里第一个中文包未必是 zh-CN。
             final zhCn = zh.where(
               (l) => l.localeId.toLowerCase().replaceAll('-', '_') == 'zh_cn',
             );
@@ -89,7 +89,7 @@ class SpeechInput {
     }
   }
 
-/// 诊断信息：同步取当前已知状态，绝不再 await 初始化/语言包，
+  /// 诊断信息：同步取当前已知状态，绝不再 await 初始化/语言包，
   /// 否则平台通道卡住时面板永远弹不出来。
   static String diagnoseNow() {
     return [
@@ -105,22 +105,20 @@ class SpeechInput {
   }
 
   static Future<bool> start({
-required void Function(String text, bool isFinal) onResult,
+    required void Function(String text, bool isFinal) onResult,
     void Function(String message)? onError,
     void Function()? onDone,
     void Function(double level)? onLevel,
   }) async {
-// 初始化本身也可能卡在权限弹窗或平台通道上，统一加超时。
+    // 初始化本身也可能卡在权限弹窗或平台通道上，统一加超时。
     var ready = await ensureReady().timeout(
       const Duration(seconds: 5),
       onTimeout: () => false,
     );
     // 权限刚授予（或上一次初始化失败）时，再强制重试一次。
     if (!ready) {
-      ready = await ensureReady(force: true).timeout(
-        const Duration(seconds: 5),
-        onTimeout: () => false,
-      );
+      ready = await ensureReady(force: true)
+          .timeout(const Duration(seconds: 5), onTimeout: () => false);
     }
     if (!ready) {
       onError?.call(_lastError ?? '麦克风初始化超时或当前设备不支持语音识别');
@@ -132,7 +130,7 @@ required void Function(String text, bool isFinal) onResult,
         await _speech.cancel();
       } catch (_) {}
     }
-_lastError = null;
+    _lastError = null;
     // 看门狗必须抢在 listen 之前：部分 ROM 的平台通道会一直不回，
     // 若等 listen 返回再挂计时器，就永远轮不到它，界面全程静默。
     var signalled = false;

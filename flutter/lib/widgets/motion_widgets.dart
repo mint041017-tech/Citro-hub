@@ -469,10 +469,8 @@ class _CitroAnimatedColumnState extends State<CitroAnimatedColumn>
   Widget _wrap(_ColumnEntry e) {
     final ctrl = e.ctrl;
     if (ctrl == null) return KeyedSubtree(key: e.key, child: e.widget);
-    final curved = CurvedAnimation(
-      parent: ctrl,
-      curve: CitroMotion.easeOut,
-      reverseCurve: CitroMotion.exit,
+    final curved = ctrl.drive(
+      CurveTween(curve: CitroMotion.easeOut),
     );
     Widget child = FadeTransition(
       opacity: curved,

@@ -121,17 +121,16 @@ class _GamePageShellState extends State<GamePageShell> {
                     if (!duo)
                       Pressable(
                         onTap: () => Navigator.of(context).maybePop(),
-                        borderRadius: BorderRadius.circular(CitroColors.radii.button),
-                        child: Container(
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.button,
+                        ),
+                        child: CitroGlassPanel(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
-                          decoration: BoxDecoration(
-                            color: c.surface,
-                            borderRadius: BorderRadius.circular(CitroColors.radii.button),
-                            border: Border.all(color: c.line),
-                            boxShadow: CitroColors.shadows.sm(c),
+                          borderRadius: BorderRadius.circular(
+                            CitroColors.radii.button,
                           ),
                           child: Row(
                             children: [
@@ -164,22 +163,23 @@ class _GamePageShellState extends State<GamePageShell> {
                         const SizedBox(width: 5),
                         Text(
                           '游戏空间',
-                          style: context.heading(size: CitroType.body, color: c.ink),
+                          style: context.heading(
+                            size: CitroType.body,
+                            color: c.ink,
+                          ),
                         ),
                       ],
                     ),
                     const Spacer(),
                     GestureDetector(
                       onTap: () => showGameAccount(context),
-                      child: Container(
+                      child: CitroGlassPanel(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 5,
                         ),
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(CitroColors.radii.button),
-                          border: Border.all(color: c.line),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.button,
                         ),
                         child: Row(
                           children: [
@@ -219,7 +219,10 @@ class _GamePageShellState extends State<GamePageShell> {
                             const SizedBox(width: 4),
                             Text(
                               state.loggedIn ? state.displayName : '游客',
-                              style: context.body(size: CitroType.small, color: c.ink2),
+                              style: context.body(
+                                size: CitroType.small,
+                                color: c.ink2,
+                              ),
                             ),
                           ],
                         ),
@@ -238,7 +241,10 @@ class _GamePageShellState extends State<GamePageShell> {
                       Text(
                         widget.title,
                         textAlign: TextAlign.center,
-                        style: context.heading(size: CitroType.heading, color: c.ink),
+                        style: context.heading(
+                          size: CitroType.heading,
+                          color: c.ink,
+                        ),
                       ),
                       const SizedBox(height: 5),
                       Text(
@@ -349,14 +355,9 @@ class LivePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return CitroGlassPanel(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-        border: Border.all(color: c.line),
-        boxShadow: CitroColors.shadows.sm(c),
-      ),
+      borderRadius: BorderRadius.circular(CitroColors.radii.inner),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -365,7 +366,10 @@ class LivePanel extends StatelessWidget {
               Container(
                 width: 6,
                 height: 6,
-                decoration: BoxDecoration(color: c.mint, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: c.mint,
+                  shape: BoxShape.circle,
+                ),
               ),
               const SizedBox(width: 5),
               Text(
@@ -397,7 +401,10 @@ class LivePanel extends StatelessWidget {
                   ),
                   Text(
                     '${raw['progress'] ?? ''}',
-                    style: context.body(size: CitroType.micro, color: c.inkSoft),
+                    style: context.body(
+                      size: CitroType.micro,
+                      color: c.inkSoft,
+                    ),
                   ),
                 ],
               ),
@@ -630,10 +637,7 @@ class _RankRow extends StatelessWidget {
     final time = rankTimeAgo(row.ts);
     return Container(
       margin: const EdgeInsets.only(bottom: _rankRowGap),
-      padding: EdgeInsets.symmetric(
-        horizontal: padH,
-        vertical: _rankRowPadV,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: padH, vertical: _rankRowPadV),
       decoration: BoxDecoration(
         color: row.you ? c.accentLt.withAlpha(150) : Colors.transparent,
         borderRadius: BorderRadius.circular(CitroColors.radii.small),
@@ -645,7 +649,10 @@ class _RankRow extends StatelessWidget {
             width: _rankBadgeSize,
             height: _rankBadgeSize,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: badgeColor, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: badgeColor,
+              shape: BoxShape.circle,
+            ),
             child: Text(
               '${row.rank}',
               style: context.hand(
@@ -659,7 +666,10 @@ class _RankRow extends StatelessWidget {
           Container(
             width: _rankAvatarSize,
             height: _rankAvatarSize,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: c.surface2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: c.surface2,
+            ),
             clipBehavior: Clip.antiAlias,
             child: row.av != null
                 ? Image.network(
@@ -780,22 +790,22 @@ class _RankBoard extends StatelessWidget {
           child: loading && rows.isEmpty
               ? const Center(child: _RankSpinner())
               : error != null && rows.isEmpty
-                  ? _RankPlaceholder(
-                      icon: AppIcons.trophy,
-                      title: '排行榜暂时无法加载',
-                      hint: '网络异常，请稍后重试',
-                      onRetry: onRetry,
-                    )
-                  : rows.isEmpty
-                      ? _RankPlaceholder(icon: AppIcons.trophy, title: emptyTitle)
-                      : ListView.builder(
-                          padding: const EdgeInsets.only(
-                            top: AppSpacing.x1,
-                            bottom: AppSpacing.x1,
-                          ),
-                          itemCount: rows.length,
-                          itemBuilder: (_, i) => _RankRow(row: rows[i], padH: padH),
-                        ),
+              ? _RankPlaceholder(
+                  icon: AppIcons.trophy,
+                  title: '排行榜暂时无法加载',
+                  hint: '网络异常，请稍后重试',
+                  onRetry: onRetry,
+                )
+              : rows.isEmpty
+              ? _RankPlaceholder(icon: AppIcons.trophy, title: emptyTitle)
+              : ListView.builder(
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.x1,
+                    bottom: AppSpacing.x1,
+                  ),
+                  itemCount: rows.length,
+                  itemBuilder: (_, i) => _RankRow(row: rows[i], padH: padH),
+                ),
         ),
         if (loading && rows.isNotEmpty)
           Positioned(
@@ -831,10 +841,10 @@ class GameDiffTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _GameChipTabs(
-        items: difficulties,
-        selected: selected,
-        onSelect: onSelect,
-      );
+    items: difficulties,
+    selected: selected,
+    onSelect: onSelect,
+  );
 }
 
 /// 榜单胶囊：手机 AI 榜 / 难度与平板 AI 榜 / 难度四处共用同一套选中态，
@@ -986,15 +996,10 @@ class _LeaderboardSheetState extends State<_LeaderboardSheet> {
     final emptyTitle = widget.aiSplit && boardTab == 'ai'
         ? 'AI 榜还没有成绩 · 十万分以上自动归入'
         : '还没有人上榜，快来抢第一';
-    return Container(
+    return CitroGlassPanel(
       height: height,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(CitroColors.radii.modal),
-        ),
-        border: Border.all(color: c.line),
-        boxShadow: CitroColors.shadows.lg(c),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(CitroColors.radii.modal),
       ),
       child: SafeArea(
         top: false,
@@ -1027,19 +1032,15 @@ class _LeaderboardSheetState extends State<_LeaderboardSheet> {
                       style: context.heading(size: 18),
                     ),
                   ),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: Center(
-                        child: AppIcon(
-                          strokeSvg(AppIcons.close, width: 2.4),
-                          size: 18,
-                          color: c.inkSoft,
-                        ),
-                      ),
+                  CitroGlassIconButton(
+                    icon: AppIcon(
+                      strokeSvg(AppIcons.close, width: 2.4),
+                      size: 18,
+                      color: c.inkSoft,
                     ),
+                    label: '关闭',
+                    onTap: () => Navigator.of(context).pop(),
+                    size: 36,
                   ),
                 ],
               ),
@@ -1238,10 +1239,7 @@ class _GameTabletRankRailState extends State<GameTabletRankRail> {
                 color: c.accentInk,
               ),
               const SizedBox(width: 6),
-              Text(
-                '排行榜',
-                style: context.heading(size: 18, color: c.ink),
-              ),
+              Text('排行榜', style: context.heading(size: 18, color: c.ink)),
               const SizedBox(width: AppSpacing.x1),
               Flexible(
                 child: Text(

@@ -23,9 +23,8 @@ import '../todo/todo_ai.dart';
 import '../todo/todo_models.dart';
 import '../todo/todo_store.dart';
 import '../theme/app_theme.dart';
-import '../theme/native.dart';
-import '../theme/tokens.dart';
 import '../theme/motion.dart';
+import '../theme/tokens.dart';
 import '../widgets/cici_chat_kit.dart';
 import '../widgets/cici_composer.dart';
 import '../widgets/modal.dart';
@@ -384,24 +383,11 @@ class _AiChatSheetState extends State<_AiChatSheet>
     required VoidCallback onTap,
   }) {
     final c = context.c;
-    return Semantics(
+    return CitroGlassIconButton(
+      icon: AppIcon(strokeSvg(icon, width: 2), size: 18, color: c.ink2),
       label: tooltip,
-      button: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: c.surface2,
-            shape: BoxShape.circle,
-            border: Border.all(color: c.line2),
-          ),
-          child: Center(
-            child: AppIcon(strokeSvg(icon, width: 2), size: 18, color: c.ink2),
-          ),
-        ),
-      ),
+      onTap: onTap,
+      size: 36,
     );
   }
 
@@ -691,7 +677,9 @@ class _AiChatSheetState extends State<_AiChatSheet>
     final c = context.c;
     final size = MediaQuery.sizeOf(context);
     final inset = MediaQuery.viewInsetsOf(context).bottom;
-    final available = size.height - inset;
+    // 这个弹层不是 Flutter 默认的 bottom sheet 内容布局，键盘弹出时
+    // 必须自己按 viewInsets 把整块面板抬到键盘上方，否则输入栏会被键盘盖住。
+    final available = math.max(0.0, size.height - inset);
     final height = math.min(available, math.max(360.0, available * .9));
     return Padding(
       padding: EdgeInsets.only(bottom: inset),
@@ -1311,6 +1299,8 @@ class _AiChatSheetState extends State<_AiChatSheet>
                     child: Center(
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
+                        switchInCurve: CitroMotion.easeOut,
+                        switchOutCurve: CitroMotion.exit,
                         transitionBuilder: (child, animation) =>
                             ScaleTransition(
                               scale: animation,
@@ -1470,12 +1460,10 @@ class _PersonaSheetState extends State<_PersonaSheet> {
     final current = _text.text.trim();
     return Padding(
       padding: EdgeInsets.only(bottom: inset),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(CitroColors.radii.card),
-          ),
+      child: CitroGlassPanel(
+        readableText: true,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.card),
         ),
         child: SafeArea(
           top: false,
@@ -1506,24 +1494,15 @@ class _PersonaSheetState extends State<_PersonaSheet> {
                       ),
                     ),
                     const Spacer(),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: c.surface2,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.line2),
-                        ),
-                        child: Center(
-                          child: AppIcon(
-                            strokeSvg(AppIcons.close, width: 2.2),
-                            size: 18,
-                            color: c.inkSoft,
-                          ),
-                        ),
+                    CitroGlassIconButton(
+                      icon: AppIcon(
+                        strokeSvg(AppIcons.close, width: 2.2),
+                        size: 18,
+                        color: c.inkSoft,
                       ),
+                      label: '关闭',
+                      onTap: () => Navigator.of(context).pop(),
+                      size: 38,
                     ),
                   ],
                 ),
@@ -1650,11 +1629,10 @@ Color _glassFill(CitroColors c) =>
 /// 玻璃不画白边：这里只给分隔线用，取一条很淡的墨色细线。
 Color _glassRim(CitroColors c) => c.ink.withValues(alpha: c.dark ? .10 : .08);
 
-/// CiCi 对话面板：盖在页面上的一整块磨砂玻璃。
+/// CiCi 对话面板：盖在页面上的高模糊液态玻璃。
 ///
-/// 背后真实模糊（面板打开时下面的页面是静止的，只需模糊一次就被光栅
-/// 缓存，不随消息滚动重算）；底色是页面色的半透明版，顶部一道高光、
-/// 上沿一圈亮边。轻量模式（Web / 入门机 / 减少动态）不做模糊，底色加厚。
+/// 使用上游 regular 光学，并显式提高模糊半径，确保长文本阅读时底页内容
+/// 不会与气泡、输入框竞争注意力。
 class _CiciGlassPanel extends StatelessWidget {
   final double radius;
   final Widget child;
@@ -1663,30 +1641,37 @@ class _CiciGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    final lite = CitroMotion.lite(context);
-    final r = BorderRadius.vertical(top: Radius.circular(radius));
-    final base = c.bg;
-    final panelColor = base.withValues(alpha: lite ? 1 : (c.dark ? .48 : .62));
-    final body = DecoratedBox(
-      decoration: BoxDecoration(borderRadius: r, color: panelColor),
-      child: child,
-    );
-    final edged = CustomPaint(
-      foregroundPainter: GlassEdgePainter(
-        radius: radius,
-        color: c.glassBorder,
-      ),
-      child: body,
-    );
+    final dark = context.c.dark;
+    final panel = dark ? const Color(0x991C1B1F) : const Color(0x80FFFFFF);
     return ClipRRect(
-      borderRadius: r,
-      child: lite
-          ? edged
-          : BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 38, sigmaY: 38),
-              child: edged,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+      child: Stack(
+        children: [
+          // 磨砂背景单独铺一层，不把内容当成 BackdropFilter 的 child：
+          // 这样输入框自己的玻璃仍能正常采样，不会被嵌套滤镜吃掉。
+          Positioned.fill(
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: ColoredBox(color: panel),
             ),
+          ),
+          child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: dark ? .18 : .45),
+                      width: .8,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

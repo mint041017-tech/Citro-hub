@@ -7,11 +7,7 @@ import 'package:web/web.dart' as web;
 
 import 'liquid_board_metrics.dart';
 import 'game_common.dart' show showGameLeaderboard;
-import 'game_ui.dart'
-    show
-        GameActionButton,
-        GameIcons,
-        GameScaffold;
+import 'game_ui.dart' show GameActionButton, GameIcons, GameScaffold;
 import 'game_web_shell.dart';
 
 /// Web 端用 iframe 装载同一份 liquid2048 资源；桌面 / iPad 与 Web 统一标准骨架。
@@ -128,7 +124,8 @@ class _GameLiquidPageState extends State<GameLiquidPage>
         GameActionButton(
           label: '排行榜',
           icon: GameIcons.trophy,
-          onTap: () => showGameLeaderboard(context, game: 'liquid', title: '咕噜果冻铺'),
+          onTap: () =>
+              showGameLeaderboard(context, game: 'liquid', title: '咕噜果冻铺'),
         ),
       ],
       boardGap: 12,

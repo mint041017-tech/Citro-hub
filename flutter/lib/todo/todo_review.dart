@@ -49,13 +49,10 @@ class _ReviewSheetState extends State<_ReviewSheet> {
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
-        child: Container(
+        child: CitroGlassPanel(
           margin: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.modal)),
-            border: Border.all(color: c.line),
-            boxShadow: CitroColors.shadows.lg(c),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CitroColors.radii.modal),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Column(

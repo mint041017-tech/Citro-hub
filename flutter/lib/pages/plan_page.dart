@@ -60,58 +60,58 @@ class PlanPage extends StatelessWidget {
                       // 这三张卡原本是 Bento 格子里的固定档位，内部大量用
                       // Expanded / Spacer；竖排时得显式给高度，否则在
                       // 「高度不受限的滚动视图」里会直接报 flex 冲突。
-                      return GlassCardsScope(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const CitroPageTitle('计划', ''),
-                            const SizedBox(height: AppSpacing.block),
-                            const CitroFieldScope(tone: FieldTone.light, child: _TodayCard()),
-                            const SizedBox(height: AppSpacing.block),
-                            if (windows)
-                              // Windows 宽屏：待办在左、记账在右，同高并排。
-                              SizedBox(
-                                height: (w * .72).clamp(300.0, 360.0),
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(
-                                      child: const CitroFieldScope(
-                                        tone: FieldTone.primary,
-                                        child: TodoHomeCard(globalAccent: true),
-                                      ),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const CitroPageTitle('计划', ''),
+                          const SizedBox(height: AppSpacing.block),
+                          const CitroFieldScope(
+                            tone: FieldTone.light,
+                            child: _TodayCard(),
+                          ),
+                          const SizedBox(height: AppSpacing.block),
+                          if (windows)
+                            // Windows 宽屏：待办在左、记账在右，同高并排。
+                            SizedBox(
+                              height: (w * .72).clamp(300.0, 360.0),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: const CitroFieldScope(
+                                      tone: FieldTone.primary,
+                                      child: TodoHomeCard(globalAccent: true),
                                     ),
-                                    const SizedBox(width: AppSpacing.grid + 4),
-                                    Expanded(
+                                  ),
+                                  const SizedBox(width: AppSpacing.grid + 4),
+                                  Expanded(
                                     child: const CitroFieldScope(
                                       tone: FieldTone.deep,
                                       child: LedgerHomeCard(),
                                     ),
                                   ),
-                                  ],
-                                ),
-                              )
-                            else ...[
-                              SizedBox(
-                                height: (w * .82).clamp(250.0, 380.0),
-                                // 计划页的待办卡用全局品牌色，和下面的记账卡同一套强调色。
-                                child: const CitroFieldScope(
-                                  tone: FieldTone.primary,
-                                  child: TodoHomeCard(globalAccent: true),
-                                ),
+                                ],
                               ),
-                              const SizedBox(height: AppSpacing.block),
-                              SizedBox(
-                                height: (w * .64).clamp(190.0, 280.0),
-                                child: const CitroFieldScope(
-                                  tone: FieldTone.deep,
-                                  child: LedgerHomeCard(),
-                                ),
+                            )
+                          else ...[
+                            SizedBox(
+                              height: (w * .82).clamp(250.0, 380.0),
+                              // 计划页的待办卡用全局品牌色，和下面的记账卡同一套强调色。
+                              child: const CitroFieldScope(
+                                tone: FieldTone.primary,
+                                child: TodoHomeCard(globalAccent: true),
                               ),
-                            ],
+                            ),
+                            const SizedBox(height: AppSpacing.block),
+                            SizedBox(
+                              height: (w * .64).clamp(190.0, 280.0),
+                              child: const CitroFieldScope(
+                                tone: FieldTone.deep,
+                                child: LedgerHomeCard(),
+                              ),
+                            ),
                           ],
-                        ),
+                        ],
                       );
                     },
                   ),
@@ -172,7 +172,9 @@ class _TodayCardState extends State<_TodayCard> {
                     height: 32,
                     decoration: BoxDecoration(
                       color: c.accentLt,
-                      borderRadius: BorderRadius.circular(CitroColors.radii.small - 2),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.small - 2,
+                      ),
                     ),
                     child: Center(
                       child: AppIcon(

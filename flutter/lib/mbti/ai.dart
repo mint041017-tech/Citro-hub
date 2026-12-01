@@ -20,7 +20,11 @@ class MbtiAi {
       final meta = bank.dimensions[dim]!;
       dimLines.add(
         '$dim：${meta.leftName}${s.pctLeft}% / ${meta.rightName}${s.pctRight}%'
-        '（${s.band == DimBand.center ? '贴线，倾向不明显' : s.band == DimBand.mild ? '倾向温和' : '倾向明确'}）',
+        '（${s.band == DimBand.center
+            ? '贴线，倾向不明显'
+            : s.band == DimBand.mild
+            ? '倾向温和'
+            : '倾向明确'}）',
       );
     }
     final prompt =

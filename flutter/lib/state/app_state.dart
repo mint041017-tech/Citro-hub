@@ -5,11 +5,13 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../calendar/calendar_store.dart';
 import '../checkin/checkin_store.dart';
 import '../data/cards.dart';
+import '../ledger/ledger_store.dart';
+import '../todo/todo_store.dart';
 import '../mbti/store.dart';
 import '../kei/store.dart';
-import '../services/ai.dart';
 import '../services/api.dart';
 import '../services/location.dart';
 import '../services/models.dart';
@@ -17,6 +19,7 @@ import '../services/prefs.dart';
 import '../services/notifications.dart';
 import '../services/push_notifications.dart';
 import '../services/weather_api.dart';
+import '../theme/glass.dart';
 
 /// 服务端抽好的具体签位置，必须是 0..5；旧响应没有这个字段时返回 null。
 int? _fortuneSlotValue(Object? raw) {
@@ -30,6 +33,7 @@ class AppState extends ChangeNotifier {
   AppState._();
 
   ThemeMode themeMode = ThemeMode.system;
+  CitroGlassVariant glassVariant = CitroGlassVariant.tinted;
   User? user;
   bool booting = true;
   bool online = true;
@@ -104,6 +108,12 @@ class AppState extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
+    glassVariant = switch (Prefs.getString(PrefKeys.glassVariant)) {
+      // 旧版本把「透明」叫 frosted，升级后沿用同一个清透外观。
+      'transparent' || 'frosted' => CitroGlassVariant.transparent,
+      _ => CitroGlassVariant.tinted,
+    };
+    glassVariantNotifier.value = glassVariant;
     gid = Prefs.getString(PrefKeys.gid) ?? '';
     if (gid.isEmpty) {
       gid = _randomId(20);
@@ -183,6 +193,12 @@ class AppState extends ChangeNotifier {
         unawaited(MbtiStore.syncFromAccount(account: u.name, force: true));
         unawaited(KeiStore.syncFromAccount(account: u.name, force: true));
       }
+    } on ApiException catch (e) {
+      // 401 说明服务端会话已经失效，继续显示“已登录”会让所有写操作静默失败。
+      if (e.code == 401 && loggedIn) {
+        await _clearAuth();
+      }
+      // 其他错误（离线、超时）保留本地登录态，网络恢复后再校验。
     } catch (_) {
       // 离线时保留本地登录态，网络恢复后再校验。
     }
@@ -217,6 +233,12 @@ class AppState extends ChangeNotifier {
     unread = 0;
     _cloudStreak = 0;
     _cloudCheckedToday = false;
+    // 401 后本地仍可能留着上一账号的待办/账本/日历/打卡缓存；必须先按
+    // 当前账号清掉，否则下次登录另一个账号时 previous 已为空，旧数据
+    // 会被当成新账号的本地数据推上云端。
+    try {
+      await _clearAccountLocalData();
+    } catch (_) {}
     user = null;
     Api.token = null;
     unawaited(CheckinStore.instance.onAccountChanged(null));
@@ -233,14 +255,50 @@ class AppState extends ChangeNotifier {
     await Prefs.setString(PrefKeys.cardOwner, null);
     if (epoch != _authEpoch) return;
     await _clearLocalCardState();
+    // 401 后 previous 已为空，换号时不会触发 _dropPreviousAccountData；
+    // 这里兜底清掉游戏最高分/游玩记录/抽卡缓存等设备级账号数据。
+    await Prefs.clearAccountData(shouldStop: () => epoch != _authEpoch);
+  }
+
+  /// 同一台设备换账号时，把上一个账号的本地业务数据全部清掉。
+  /// 不能只清 token：待办/账本/日历/打卡缓存都是设备级键，留着会被
+  /// 下一个账号的 [TodoStore.syncFromAccount] / [CalendarStore.syncFromAccount]
+  /// 当作本地最新数据推上云端。
+  /// 按当前账号清掉设备上的本地业务数据。
+  ///
+  /// 401 过期与换账号都会走这里；调用时 [user] 必须仍是旧账号，
+  /// 这样 CheckinStore 才能按旧账号键删除缓存。
+  Future<void> _clearAccountLocalData() async {
+    await TodoStore.instance.clearLocal();
+    await CalendarStore.instance.clearLocal();
+    await LedgerStore.instance.clearLocal();
+    await CheckinStore.instance.clearLocalForDeletedAccount();
+    await MbtiStore.clearLocal();
+    await KeiStore.clearLocal();
+  }
+
+  Future<void> _dropPreviousAccountData(String? previous) async {
+    if (previous == null || previous.isEmpty || previous == user?.name) return;
+    _postSeeded = false;
+    _lastPostTs = null;
+    unread = 0;
+    ciciPersona = '';
+    _blockedUsers = <String>{};
+    await _clearAccountLocalData();
+    await _clearLocalCardState();
+    // 兜底清掉游戏最高分、游玩记录、抽卡缓存等设备级账号数据，
+    // 避免换号后 A 的记录出现在 B 账号上。
+    await Prefs.clearAccountData();
   }
 
   Future<void> login(String account, String password) async {
+    final previous = Prefs.getString(PrefKeys.cardOwner) ?? user?.name;
     final j = await Api.login(account, password);
     Api.token = j['token']?.toString();
     user = User.fromJson(j['user']);
     _pushBindingBlocked = false;
     _authEpoch++;
+    await _dropPreviousAccountData(previous);
     await _persistAuth();
     notifyListeners();
     unawaited(CheckinStore.instance.onAccountChanged(user?.name));
@@ -253,10 +311,12 @@ class AppState extends ChangeNotifier {
 
   /// 扫码登录成功：桌面端轮询拿到 token 与用户信息后落到本地会话。
   Future<void> applyQrLogin(String token, Map<String, dynamic> userJson) async {
+    final previous = Prefs.getString(PrefKeys.cardOwner) ?? user?.name;
     Api.token = token;
     user = User.fromJson(userJson);
     _pushBindingBlocked = false;
     _authEpoch++;
+    await _dropPreviousAccountData(previous);
     await _persistAuth();
     notifyListeners();
     unawaited(CheckinStore.instance.onAccountChanged(user?.name));
@@ -273,6 +333,7 @@ class AppState extends ChangeNotifier {
     required String name,
     required String password,
   }) async {
+    final previous = Prefs.getString(PrefKeys.cardOwner) ?? user?.name;
     final j = await Api.register(
       phone: phone,
       email: email,
@@ -283,6 +344,7 @@ class AppState extends ChangeNotifier {
     user = User.fromJson(j['user']);
     _pushBindingBlocked = false;
     _authEpoch++;
+    await _dropPreviousAccountData(previous);
     await _persistAuth();
     notifyListeners();
     unawaited(CheckinStore.instance.onAccountChanged(user?.name));
@@ -297,8 +359,7 @@ class AppState extends ChangeNotifier {
     _pushBindingBlocked = true;
     final account = user?.name;
     final authToken = Api.token;
-    await MbtiStore.clearLocal();
-    await KeiStore.clearLocal();
+    // 本地业务数据统一由 _clearAuth() 按账号清理，避免重复写磁盘。
     // 服务端退登要清 Cookie / 推送绑定，但绝不能挡登录页：先把 token
     // 抓在手里，后台拿 Push token 再发请求；UI 走本地优先的 _clearAuth。
     final serverLogout = () async {
@@ -325,9 +386,7 @@ class AppState extends ChangeNotifier {
   /// 注销账号：服务端删除账号与全部个人数据，本机同步清理登录态与账号缓存。
   Future<void> deleteAccount(String password) async {
     await Api.deleteAccount(password);
-    await CheckinStore.instance.clearLocalForDeletedAccount();
-    await MbtiStore.clearLocal();
-    await KeiStore.clearLocal();
+    // 本地业务数据统一由 _clearAuth() 清理，避免重复写磁盘。
     await _clearAuth();
     try {
       await Prefs.clearAccountData();
@@ -571,6 +630,17 @@ class AppState extends ChangeNotifier {
   void setThemeMode(ThemeMode mode) {
     themeMode = mode;
     Prefs.setString(PrefKeys.theme, themeModeKey);
+    notifyListeners();
+  }
+
+  void setGlassVariant(CitroGlassVariant variant) {
+    if (glassVariant == variant) return;
+    glassVariant = variant;
+    glassVariantNotifier.value = variant;
+    Prefs.setString(PrefKeys.glassVariant, switch (variant) {
+      CitroGlassVariant.tinted => 'tinted',
+      CitroGlassVariant.transparent => 'transparent',
+    });
     notifyListeners();
   }
 
@@ -1269,8 +1339,9 @@ class AppState extends ChangeNotifier {
     final last = Prefs.getString(PrefKeys.checkinLast) ?? '';
     final today = _dayKey(DateTime.now());
     final yesterday = _dayKey(DateTime.now().subtract(const Duration(days: 1)));
-    if (last == today || last == yesterday)
+    if (last == today || last == yesterday) {
       return Prefs.getInt(PrefKeys.checkinStreak, 0);
+    }
     return 0;
   }
 

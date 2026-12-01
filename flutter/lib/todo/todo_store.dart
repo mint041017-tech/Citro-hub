@@ -58,6 +58,16 @@ class TodoStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 登出/切换账号时清掉本机待办，避免把上一个账号的数据推到新账号云端。
+  Future<void> clearLocal() async {
+    _pushTimer?.cancel();
+    _pushTimer = null;
+    await Prefs.setString(PrefKeys.todo, '');
+    resetForTest();
+    unawaited(reschedule());
+    notifyListeners();
+  }
+
   /// 测试用：清空内存状态，让下一次 [ensureInit] 重新读本地缓存。
   void resetForTest() {
     _pushTimer?.cancel();
@@ -153,9 +163,16 @@ class TodoStore extends ChangeNotifier {
     if (platform.isTest) return;
     if (!force && _accountSynced) return;
     if (!AppState.instance.loggedIn) return;
+    final account = AppState.instance.user?.name;
     _accountSynced = true;
     try {
       final json = await Api.todoGet();
+      // 网络返回时已换号/退出：旧账号数据不能再覆盖新账号。
+      if (account == null ||
+          account != AppState.instance.user?.name ||
+          !AppState.instance.loggedIn) {
+        return;
+      }
       final remote = json['todo'];
       final at = json['at'] is num ? (json['at'] as num).toInt() : 0;
       if (remote is Map && at > _updatedAt) {
@@ -453,6 +470,7 @@ class TodoStore extends ChangeNotifier {
 
   int get todayDone => doneOn(DateTime.now());
   int get todayTotal => totalOn(DateTime.now());
+
   /// 连续完成天数：今天有完成就从今天算，否则从昨天往前算。
   int get streak {
     var cursor = dayOf(DateTime.now());

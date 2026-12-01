@@ -284,6 +284,7 @@ class Notifications {
       debugPrint('notification schedule failed: $error');
     }
   }
+
   static Future<void> cancel(int id) async {
     _windowsTimers.remove(id)?.cancel();
     if (platform.isWindows) return;

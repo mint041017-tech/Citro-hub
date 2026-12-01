@@ -31,10 +31,7 @@ import '../widgets/desktop_shell.dart';
 import '../widgets/paper.dart';
 import '../widgets/shared_element.dart';
 import 'game_common.dart'
-    show
-        GameTabletRankRail,
-        sameLiveList,
-        showGameAccount;
+    show GameTabletRankRail, sameLiveList, showGameAccount;
 import 'game_identity.dart';
 
 /// 游戏身份作用域。
@@ -52,7 +49,8 @@ class GameIdentityScope extends InheritedWidget {
 
   /// 取当前游戏身份；页面外使用（弹层、测试）回落到中性身份，不会炸。
   static GameIdentity of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<GameIdentityScope>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<GameIdentityScope>();
     return scope?.identity ?? identityOf('');
   }
 
@@ -321,10 +319,7 @@ class _GameScaffoldState extends State<GameScaffold> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            identity.primary.withAlpha(c.dark ? 34 : 30),
-            c.bg,
-          ],
+          colors: [identity.primary.withAlpha(c.dark ? 34 : 30), c.bg],
           stops: const [0, 0.62],
         ),
       ),
@@ -400,36 +395,36 @@ class _GameScaffoldState extends State<GameScaffold> {
           top: 6,
           bottom: 6,
         ),
-          child: Row(
-            children: [
+        child: Row(
+          children: [
+            _RoundIconButton(
+              onTap: widget.onBack ?? () => popOrHome(context),
+              size: 40,
+              child: gameIcon(GameIcons.arrowLeft, size: 18, color: c.ink2),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: compact
+                  ? _compactHeader(context)
+                  : _centeredTitle(context),
+            ),
+            const SizedBox(width: 10),
+            if (rank != null)
               _RoundIconButton(
-                onTap: widget.onBack ?? () => popOrHome(context),
+                key: rank.key,
+                onTap: rank.onTap,
                 size: 40,
-                child: gameIcon(GameIcons.arrowLeft, size: 18, color: c.ink2),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: compact
-                    ? _compactHeader(context)
-                    : _centeredTitle(context),
-              ),
-              const SizedBox(width: 10),
-              if (rank != null)
-                _RoundIconButton(
-                  key: rank.key,
-                  onTap: rank.onTap,
-                  size: 40,
-                  child: gameIcon(
-                    rank.icon ?? GameIcons.trophy,
-                    size: 18,
-                    color: c.ink2,
-                  ),
-                )
-              else
-                const SizedBox(width: 40),
-            ],
-          ),
+                child: gameIcon(
+                  rank.icon ?? GameIcons.trophy,
+                  size: 18,
+                  color: c.ink2,
+                ),
+              )
+            else
+              const SizedBox(width: 40),
+          ],
         ),
+      ),
     );
   }
 
@@ -454,9 +449,7 @@ class _GameScaffoldState extends State<GameScaffold> {
         // 系统大字号都会把单行顶爆，这时自动退回标题下的那一行。
         final single =
             !box.maxWidth.isFinite ||
-            _titleRowWidth(context) +
-                    24 +
-                    _statsClusterWidth(context, stats) <=
+            _titleRowWidth(context) + 24 + _statsClusterWidth(context, stats) <=
                 box.maxWidth;
         if (single) {
           return Row(
@@ -491,10 +484,7 @@ class _GameScaffoldState extends State<GameScaffold> {
             color: identity.primary,
             shape: BoxShape.circle,
             boxShadow: [
-              BoxShadow(
-                color: identity.primary.withAlpha(120),
-                blurRadius: 6,
-              ),
+              BoxShadow(color: identity.primary.withAlpha(120), blurRadius: 6),
             ],
           ),
         ),
@@ -602,7 +592,8 @@ class _GameScaffoldState extends State<GameScaffold> {
   Widget _hudBar(BuildContext context) {
     final c = context.c;
     final identity = _identity;
-    final inner = widget.hud ??
+    final inner =
+        widget.hud ??
         Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -1226,20 +1217,15 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     final identity = GameIdentityScope.of(context);
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: CitroGlassPanel(
         width: size,
         height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: c.surface2,
-          shape: BoxShape.circle,
-          border: Border.all(color: identity.primary.withAlpha(60)),
-        ),
-        child: child,
+        borderRadius: BorderRadius.circular(size / 2),
+        tint: identity.primary.withAlpha(30),
+        child: Center(child: child),
       ),
     );
   }

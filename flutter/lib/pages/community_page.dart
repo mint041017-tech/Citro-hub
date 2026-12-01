@@ -539,10 +539,8 @@ class _CommunityPageState extends State<CommunityPage>
           cacheWidth: cacheWidth,
         ),
         transitionsBuilder: (ctx, animation, secondary, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: CitroMotion.easeOut,
-            reverseCurve: CitroMotion.exit,
+          final curved = animation.drive(
+            CurveTween(curve: CitroMotion.easeOut),
           );
           return FadeTransition(opacity: curved, child: child);
         },
@@ -607,7 +605,10 @@ class _CommunityPageState extends State<CommunityPage>
         CitroReveal(
           rise: 8,
           delay: CitroMotion.staggerStep,
-          child: CitroFieldScope(tone: FieldTone.primary, child: Builder(builder: (context) => _cover(context, app))),
+          child: CitroFieldScope(
+            tone: FieldTone.primary,
+            child: Builder(builder: (context) => _cover(context, app)),
+          ),
         ),
         if (showSearch) ...[const SizedBox(height: 12), _searchBox(context)],
         const SizedBox(height: AppSpacing.block - 4),
@@ -732,23 +733,15 @@ class _CommunityPageState extends State<CommunityPage>
                     bottom:
                         MediaQuery.paddingOf(context).bottom +
                         (tabletNav || (kIsWeb && width >= 1025) ? 24 : 96),
-                    child: GestureDetector(
+                    child: CitroGlassIconButton(
+                      label: '发布动态',
                       onTap: _compose,
-                      child: Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: c.accent2,
-                          shape: BoxShape.circle,
-                          boxShadow: CitroColors.shadows.glow(c),
-                        ),
-                        child: Center(
-                          child: AppIcon(
-                            strokeSvg(AppIcons.plus, width: 2.4),
-                            size: 24,
-                            color: c.onAccent,
-                          ),
-                        ),
+                      size: 56,
+                      tint: c.accent.withValues(alpha: .18),
+                      icon: AppIcon(
+                        strokeSvg(AppIcons.plus, width: 2.4),
+                        size: 24,
+                        color: c.accent,
                       ),
                     ),
                   ),
@@ -769,33 +762,33 @@ class _CommunityPageState extends State<CommunityPage>
       child: RepaintBoundary(
         // 色场：动态卡是白玻璃块（字多，保证可读）。
         child: CitroFieldScope(
-        tone: FieldTone.glass,
-        child: _PostCard(
-        key: ValueKey('post-${p.id}'),
-        post: p,
-        onAvatar: p.mine
-            ? () => _openUserPosts(mine: true)
-            : (p.anon
-                  ? null
-                  : () => _openUserPosts(nick: p.nick, avatar: p.av)),
-        onLike: () => _like(p),
-        onDelete: () => _deletePost(p),
-        onComment: (text, {replyId, image, voice, voiceDur = 0}) =>
-            _sendComment(
-              p,
-              text,
-              replyId: replyId,
-              image: image,
-              voice: voice,
-              voiceDur: voiceDur,
-            ),
-        onDeleteComment: (comment) => _deleteComment(p, comment),
-        onViewImage: _viewImages,
-        onReportPost: () => _reportPost(context, p),
-        onReportComment: (comment) => _reportComment(context, p, comment),
-        onBlockUser: (nick) => _blockNick(context, nick),
-      ),
-      ),
+          tone: FieldTone.glass,
+          child: _PostCard(
+            key: ValueKey('post-${p.id}'),
+            post: p,
+            onAvatar: p.mine
+                ? () => _openUserPosts(mine: true)
+                : (p.anon
+                      ? null
+                      : () => _openUserPosts(nick: p.nick, avatar: p.av)),
+            onLike: () => _like(p),
+            onDelete: () => _deletePost(p),
+            onComment: (text, {replyId, image, voice, voiceDur = 0}) =>
+                _sendComment(
+                  p,
+                  text,
+                  replyId: replyId,
+                  image: image,
+                  voice: voice,
+                  voiceDur: voiceDur,
+                ),
+            onDeleteComment: (comment) => _deleteComment(p, comment),
+            onViewImage: _viewImages,
+            onReportPost: () => _reportPost(context, p),
+            onReportComment: (comment) => _reportComment(context, p, comment),
+            onBlockUser: (nick) => _blockNick(context, nick),
+          ),
+        ),
       ),
     );
   }
@@ -933,14 +926,10 @@ class _CommunityPageState extends State<CommunityPage>
             children: [
               GestureDetector(
                 onTap: _openInbox,
-                child: Container(
+                child: CitroGlassPanel(
                   height: 42,
                   padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
-                  decoration: BoxDecoration(
-                    color: c.surface2,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                    border: Border.all(color: c.line),
-                  ),
+                  borderRadius: BorderRadius.circular(CitroColors.radii.chip),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -987,21 +976,27 @@ class _CommunityPageState extends State<CommunityPage>
                 ),
               ),
               const SizedBox(width: 8),
-              GestureDetector(
-                onTap: _toggleSearch,
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: showSearch ? c.ink : c.surface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: showSearch ? c.ink : c.line2),
-                  ),
-                  child: Center(
-                    child: AppIcon(
-                      strokeSvg(AppIcons.search, width: 2),
-                      size: 20,
-                      color: showSearch ? c.bg : c.ink2,
+              Tooltip(
+                message: showSearch ? '关闭搜索' : '搜索动态',
+                excludeFromSemantics: true,
+                child: Semantics(
+                  button: true,
+                  label: showSearch ? '关闭搜索' : '搜索动态',
+                  child: Pressable(
+                    onTap: _toggleSearch,
+                    borderRadius: BorderRadius.circular(
+                      CitroColors.radii.avatar,
+                    ),
+                    child: CitroGlassIconButton(
+                      label: showSearch ? '关闭搜索' : '搜索动态',
+                      onTap: _toggleSearch,
+                      size: AppSpacing.touch,
+                      tint: showSearch ? c.ink.withValues(alpha: .16) : null,
+                      icon: AppIcon(
+                        strokeSvg(AppIcons.search, width: 2),
+                        size: 20,
+                        color: showSearch ? c.ink : c.ink2,
+                      ),
                     ),
                   ),
                 ),
@@ -1015,14 +1010,10 @@ class _CommunityPageState extends State<CommunityPage>
 
   Widget _searchBox(BuildContext context) {
     final c = context.c;
-    return Container(
+    return CitroGlassPanel(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-        border: Border.all(color: c.line2),
-      ),
+      borderRadius: BorderRadius.circular(CitroColors.radii.chip),
       child: Row(
         children: [
           AppIcon(
@@ -1372,28 +1363,57 @@ class _PostCardState extends State<_PostCard> {
                 ),
               ),
               if (p.mine)
-                GestureDetector(
-                  onTap: widget.onDelete,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: AppIcon(
-                      strokeSvg(AppIcons.trash, width: 2),
-                      size: 18,
-                      color: c.inkSoft,
+                Tooltip(
+                  message: '删除动态',
+                  excludeFromSemantics: true,
+                  child: Semantics(
+                    button: true,
+                    label: '删除动态',
+                    child: Pressable(
+                      onTap: widget.onDelete,
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.avatar,
+                      ),
+                      child: SizedBox(
+                        width: AppSpacing.touch,
+                        height: AppSpacing.touch,
+                        child: Center(
+                          child: AppIcon(
+                            strokeSvg(AppIcons.trash, width: 2),
+                            size: 18,
+                            color: c.inkSoft,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 )
               else
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () =>
-                      _showActions(onReport: widget.onReportPost, nick: widget.post.nick),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: AppIcon(
-                      strokeSvg(_moreIcon, width: 2),
-                      size: 18,
-                      color: c.inkSoft,
+                Tooltip(
+                  message: '更多操作',
+                  excludeFromSemantics: true,
+                  child: Semantics(
+                    button: true,
+                    label: '更多操作',
+                    child: Pressable(
+                      onTap: () => _showActions(
+                        onReport: widget.onReportPost,
+                        nick: widget.post.nick,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.avatar,
+                      ),
+                      child: SizedBox(
+                        width: AppSpacing.touch,
+                        height: AppSpacing.touch,
+                        child: Center(
+                          child: AppIcon(
+                            strokeSvg(_moreIcon, width: 2),
+                            size: 18,
+                            color: c.inkSoft,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1887,13 +1907,9 @@ class _PostCardState extends State<_PostCard> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         top: false,
-        child: Container(
+        child: CitroGlassPanel(
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(CitroColors.radii.modal),
-            boxShadow: CitroColors.shadows.lg(c),
-          ),
+          borderRadius: BorderRadius.circular(CitroColors.radii.modal),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2432,10 +2448,8 @@ class _UserPostsSheetState extends State<_UserPostsSheet> {
           cacheWidth: cacheWidth,
         ),
         transitionsBuilder: (ctx, animation, secondary, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: CitroMotion.easeOut,
-            reverseCurve: CitroMotion.exit,
+          final curved = animation.drive(
+            CurveTween(curve: CitroMotion.easeOut),
           );
           return FadeTransition(opacity: curved, child: child);
         },
@@ -2454,15 +2468,15 @@ class _UserPostsSheetState extends State<_UserPostsSheet> {
         .toList();
     final likes = visiblePosts.fold<int>(0, (s, p) => s + p.likes);
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 160),
+      duration: CitroMotion.panel,
+      curve: CitroMotion.easeOut,
       padding: EdgeInsets.only(bottom: insets),
-      child: Container(
+      child: CitroGlassPanel(
+        readableText: true,
         height: sheetH,
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(CitroColors.radii.modal),
-          ),
+        blurSigma: 10,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.modal),
         ),
         child: SafeArea(
           top: false,
@@ -2512,24 +2526,15 @@ class _UserPostsSheetState extends State<_UserPostsSheet> {
                         ],
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: c.surface2,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.line2),
-                        ),
-                        child: Center(
-                          child: AppIcon(
-                            strokeSvg(AppIcons.close, width: 2.2),
-                            size: 18,
-                            color: c.inkSoft,
-                          ),
-                        ),
+                    CitroGlassIconButton(
+                      icon: AppIcon(
+                        strokeSvg(AppIcons.close, width: 2.2),
+                        size: 18,
+                        color: c.inkSoft,
                       ),
+                      label: '关闭',
+                      onTap: () => Navigator.pop(context),
+                      size: 40,
                     ),
                   ],
                 ),
@@ -2622,13 +2627,13 @@ class _InboxSheetState extends State<_InboxSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
+    return CitroGlassPanel(
       height: MediaQuery.sizeOf(context).height * .64,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(CitroColors.radii.modal),
-        ),
+      blurSigma: 12,
+      readableText: true,
+      whiteVeil: true,
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(CitroColors.radii.modal),
       ),
       child: SafeArea(
         top: false,
@@ -2649,24 +2654,15 @@ class _InboxSheetState extends State<_InboxSheet> {
                 children: [
                   Text('收件箱', style: context.heading(size: CitroType.title)),
                   const Spacer(),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: c.surface2,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: c.line2),
-                      ),
-                      child: Center(
-                        child: AppIcon(
-                          strokeSvg(AppIcons.close, width: 2.2),
-                          size: 18,
-                          color: c.inkSoft,
-                        ),
-                      ),
+                  CitroGlassIconButton(
+                    icon: AppIcon(
+                      strokeSvg(AppIcons.close, width: 2.2),
+                      size: 18,
+                      color: c.inkSoft,
                     ),
+                    label: '关闭',
+                    onTap: () => Navigator.of(context).pop(),
+                    size: 40,
                   ),
                 ],
               ),
@@ -2683,7 +2679,7 @@ class _InboxSheetState extends State<_InboxSheet> {
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                       itemCount: widget.items.length,
-                      separatorBuilder: (_, __) => CitroDivider(
+                      separatorBuilder: (_, _) => CitroDivider(
                         margin: const EdgeInsets.symmetric(vertical: 4),
                       ),
                       itemBuilder: (_, i) {

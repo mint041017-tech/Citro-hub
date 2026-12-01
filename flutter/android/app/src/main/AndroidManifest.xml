@@ -92,6 +92,11 @@
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
             android:value="true" />
+        <!-- 原生真折射液态玻璃需要 Flutter GPU（预览特性）；
+             不开就退回 liquid_glass_widgets 的 2D 玻璃着色器。 -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableFlutterGPU"
+            android:value="true" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

@@ -11,11 +11,7 @@ class LedgerBarChart extends StatelessWidget {
   final List<({DateTime day, int expense, int income})> data;
   final double height;
 
-  const LedgerBarChart({
-    super.key,
-    required this.data,
-    this.height = 132,
-  });
+  const LedgerBarChart({super.key, required this.data, this.height = 132});
 
   @override
   Widget build(BuildContext context) {

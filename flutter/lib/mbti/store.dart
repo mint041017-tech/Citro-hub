@@ -36,10 +36,7 @@ class MbtiRecord {
 
   int get effectiveUpdatedAt => updatedAtMs > 0 ? updatedAtMs : takenAtMs;
 
-  MbtiRecord copyWith({
-    String? aiInsight,
-    int? updatedAtMs,
-  }) => MbtiRecord(
+  MbtiRecord copyWith({String? aiInsight, int? updatedAtMs}) => MbtiRecord(
     id: id,
     takenAtMs: takenAtMs,
     result: result,

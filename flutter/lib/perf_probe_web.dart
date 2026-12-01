@@ -21,7 +21,11 @@ class PerfProbe {
     debugPrint('CITRO_PERF web_start');
   }
 
-  static void homeReady(void Function(int) switchTab) {
+  static void homeReady(
+    void Function(int) switchTab, {
+    Future<void> Function(String route)? openRoute,
+    Future<void> Function()? closeRoute,
+  }) {
     if (!enabled || kReleaseMode) return;
     debugPrint('CITRO_PERF home_ready_ms=${_clock.elapsedMilliseconds}');
   }

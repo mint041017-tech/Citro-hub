@@ -232,19 +232,19 @@ class CitroColors {
   ///
   /// 弹层 / 底部面板这类盖在内容上的表面要不透明，用 [CitroSurfaceX.sheet]。
   static const light = CitroColors(
-    bg: Color(0xFFF2F1F6),
-    bg2: Color(0xFFE8E7EE),
+    bg: Color(0xFFEAE9F0),
+    bg2: Color(0xFFE0DFE8),
     surface: Color(0x8CFFFFFF),
     surface2: Color(0x1F767680),
     ink: Color(0xFF1C1B1F),
     ink2: Color(0xFF3E3B44),
     // 元信息：玻璃是半透明的、底下是彩色背景，灰字要比纯白底上深一档，
     // 在 55% 白玻璃 + 自适应罩面上 ≥ 4.5:1。
-    inkSoft: Color(0xFF615D69),
+    inkSoft: Color(0xFF4E4A56),
     line: Color(0x2E3C3C43),
     line2: Color(0x4A3C3C43),
     accent: Color(0xFF2FA597),
-    accent2: Color(0xFF238A7E),
+    accent2: Color(0xFF1C7A70),
     accentLt: Color(0xFFD3EEEA),
     accentInk: Color(0xFF13665C),
     onAccent: Color(0xFFFFFFFF),
@@ -255,7 +255,7 @@ class CitroColors {
     mintLine: Color(0x5934C759),
     // 提醒 / 逾期 / 「宜」：暖橙。
     stamp: Color(0xFFE0783C),
-    danger: Color(0xFFE5484D),
+    danger: Color(0xFFC92F35),
     dangerSoft: Color(0x1FE5484D),
     hl: Color(0x402FA597),
     hlInk: Color(0xCC2FA597),
@@ -267,15 +267,15 @@ class CitroColors {
     dark: false,
   );
 
-  /// 深色：近黑底 + 10% 白色磨砂覆层，描边用白透明。
+  /// 深色：只比浅色略压暗的深灰底，避免近黑背景压过玻璃与内容。
   static const darkColors = CitroColors(
-    bg: Color(0xFF17161D),
-    bg2: Color(0xFF111016),
-    surface: Color(0x24FFFFFF),
-    surface2: Color(0x3D767680),
+    bg: Color(0xFF232429),
+    bg2: Color(0xFF1B1C21),
+    surface: Color(0x2EFFFFFF),
+    surface2: Color(0x40767A83),
     ink: Color(0xFFF5F4F8),
     ink2: Color(0xFFD8D5DE),
-    inkSoft: Color(0xFFB2AEBA),
+    inkSoft: Color(0xFFC0BEC7),
     line: Color(0x26FFFFFF),
     line2: Color(0x3DFFFFFF),
     accent: Color(0xFF4CC2B4),
@@ -611,12 +611,6 @@ class FieldSwatch {
 extension CitroFieldX on CitroColors {
   static double _cl(double v, double lo, double hi) => v.clamp(lo, hi);
 
-  static double _contrast(Color a, Color b) {
-    final la = a.computeLuminance() + .05;
-    final lb = b.computeLuminance() + .05;
-    return la > lb ? la / lb : lb / la;
-  }
-
   /// 按色块亮度选前景：浅块用同色相的深墨，深块用白。
   static Color _ink(Color bg, double hue, double sat) =>
       bg.computeLuminance() > .36
@@ -666,7 +660,7 @@ extension CitroFieldX on CitroColors {
         bg = dark ? hsl(-8, sat * .30, .13) : hsl(-8, sat * .28, .88);
         accentIn = dark ? hsl(24, sat * .9, .70) : hsl(-8, sat * .8, .38);
       case FieldTone.glass:
-        final glass = dark ? const Color(0x6E2A2834) : const Color(0xADFFFFFF);
+        final glass = dark ? const Color(0x9921262C) : const Color(0xADFFFFFF);
         return FieldSwatch(
           bg: glass,
           fg: ink,
@@ -726,13 +720,13 @@ extension CitroSurfaceX on CitroColors {
   /// 不能透出底下的字。等于把半透明 [surface] 叠在 [bg] 上的结果。
   Color get sheet => Color.alphaBlend(surface, bg);
 
+  /// 分段控件与选中控件的浮起滑块。
+  Color get controlKnob =>
+      dark ? const Color(0xFF484B53) : const Color(0xFFFFFFFF);
+
   /// 磨砂材质的边缘线：深色使用同色玻璃描边，浅色保留亮边。
   Color get rim =>
       dark ? surface.withValues(alpha: .28) : const Color(0x8CFFFFFF);
-
-  /// 更薄的一档毛玻璃材质：首页小组件、问候区底。
-  Color get glassThin =>
-      dark ? const Color(0x3325232F) : const Color(0x70FFFFFF);
 
   /// 页面罩面：铺在背景图之上、内容之下，保证任何图上的字都读得清。
   Color get wash => bg.withValues(alpha: dark ? .58 : .55);

@@ -17,7 +17,6 @@ import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../utils/lunar.dart';
-import '../widgets/browser_effects.dart';
 import '../widgets/paper.dart';
 import 'ai_chat.dart';
 import 'card_draw.dart';
@@ -38,23 +37,16 @@ Future<void> showFortuneOverlay(BuildContext context) async {
         Positioned.fill(
           child: GestureDetector(
             onTap: () => Navigator.of(ctx).maybePop(),
-            child: CitroBackdropBlur(
-              sigma: 14,
-              child: Container(color: ctx.c.scrim),
-            ),
+            child: Container(color: ctx.c.sheet),
           ),
         ),
         FadeTransition(
-          opacity: CurvedAnimation(
-            parent: anim,
-            curve: CitroMotion.easeOut,
-            reverseCurve: CitroMotion.exit,
-          ),
+          opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
           child: ScaleTransition(
             scale: Tween(
               begin: .92,
               end: 1.0,
-            ).animate(CurvedAnimation(parent: anim, curve: CitroMotion.settle)),
+            ).animate(anim.drive(CurveTween(curve: CitroMotion.settle))),
             child: const Material(
               type: MaterialType.transparency,
               child: _FortuneDialog(),
@@ -645,10 +637,19 @@ class _FortuneDialogState extends State<_FortuneDialog>
     if (lu != null) tags.add(_tag(context, lu.name, type: 'lunar'));
 
     final back = _buildBack(context);
+    final sheet = c.sheet;
     final frontGradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: c.dark ? [c.surface2, c.bg2] : [c.surface, c.tintYellow],
+      colors: c.dark
+          ? [
+              Color.alphaBlend(c.surface2, sheet),
+              Color.alphaBlend(c.bg2, sheet),
+            ]
+          : [
+              Color.alphaBlend(c.surface, sheet),
+              Color.alphaBlend(c.tintYellow, sheet),
+            ],
     );
 
     // 揭晓时的「星尘」粒子要能跑出卡片圆角，所以单独一层画在整张卡之上。
@@ -1127,7 +1128,9 @@ class _FortuneDialogState extends State<_FortuneDialog>
               color: done ? c.mintSoft : c.surface2,
               borderRadius: BorderRadius.circular(CitroColors.radii.inner),
               border: Border.all(
-                color: done ? c.mintLine : c.line2.withValues(alpha: c.line2.a * (120) / 255),
+                color: done
+                    ? c.mintLine
+                    : c.line2.withValues(alpha: c.line2.a * (120) / 255),
               ),
             ),
       child: Column(
@@ -1375,9 +1378,13 @@ class _FortuneDialogState extends State<_FortuneDialog>
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
         decoration: BoxDecoration(
-          color: c.surface.withValues(alpha: c.surface.a * (c.dark ? 44 : 190) / 255),
+          color: c.surface.withValues(
+            alpha: c.surface.a * (c.dark ? 44 : 190) / 255,
+          ),
           borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-          border: Border.all(color: c.line2.withValues(alpha: c.line2.a * (120) / 255)),
+          border: Border.all(
+            color: c.line2.withValues(alpha: c.line2.a * (120) / 255),
+          ),
         ),
         child: Row(
           children: [
@@ -1622,7 +1629,9 @@ class _FortuneDialogState extends State<_FortuneDialog>
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
             decoration: BoxDecoration(
-              color: c.tintYellow.withValues(alpha: c.tintYellow.a * (c.dark ? 36 : 150) / 255),
+              color: c.tintYellow.withValues(
+                alpha: c.tintYellow.a * (c.dark ? 36 : 150) / 255,
+              ),
               borderRadius: BorderRadius.circular(CitroColors.radii.inner),
               border: Border.all(color: c.accent.withAlpha(55)),
             ),
@@ -1637,9 +1646,13 @@ class _FortuneDialogState extends State<_FortuneDialog>
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: c.surface.withValues(alpha: c.surface.a * (c.dark ? 40 : 180) / 255),
+                color: c.surface.withValues(
+                  alpha: c.surface.a * (c.dark ? 40 : 180) / 255,
+                ),
                 borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-                border: Border.all(color: c.line2.withValues(alpha: c.line2.a * (120) / 255)),
+                border: Border.all(
+                  color: c.line2.withValues(alpha: c.line2.a * (120) / 255),
+                ),
               ),
               child: _reflectionRow(context, embedded: true),
             ),
@@ -1828,14 +1841,20 @@ class _FortuneDialogState extends State<_FortuneDialog>
                   Expanded(flex: 3, child: signPage),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Container(width: 1, color: c.line2.withValues(alpha: c.line2.a * (120) / 255)),
+                    child: Container(
+                      width: 1,
+                      color: c.line2.withValues(alpha: c.line2.a * (120) / 255),
+                    ),
                   ),
                   Expanded(flex: 2, child: todayPage),
                 ],
               ),
             ),
           const SizedBox(height: 18),
-          Container(height: 1, color: c.line2.withValues(alpha: c.line2.a * (110) / 255)),
+          Container(
+            height: 1,
+            color: c.line2.withValues(alpha: c.line2.a * (110) / 255),
+          ),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1887,7 +1906,9 @@ class _FortuneDialogState extends State<_FortuneDialog>
       decoration: BoxDecoration(
         color: c.surface2,
         borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-        border: Border.all(color: c.line2.withValues(alpha: c.line2.a * (90) / 255)),
+        border: Border.all(
+          color: c.line2.withValues(alpha: c.line2.a * (90) / 255),
+        ),
       ),
       child: Row(
         children: [
@@ -2034,7 +2055,10 @@ class _FortuneDialogState extends State<_FortuneDialog>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [c.surface2, c.bg2],
+                  colors: [
+                    Color.alphaBlend(c.surface2, c.sheet),
+                    Color.alphaBlend(c.bg2, c.sheet),
+                  ],
                 ),
               ),
             ),
@@ -2266,9 +2290,15 @@ class _FlipShine extends StatelessWidget {
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
                             colors: [
-                              c.surface.withValues(alpha: c.surface.a * (0) / 255),
-                              c.surface.withValues(alpha: c.surface.a * (58) / 255),
-                              c.surface.withValues(alpha: c.surface.a * (0) / 255),
+                              c.surface.withValues(
+                                alpha: c.surface.a * (0) / 255,
+                              ),
+                              c.surface.withValues(
+                                alpha: c.surface.a * (58) / 255,
+                              ),
+                              c.surface.withValues(
+                                alpha: c.surface.a * (0) / 255,
+                              ),
                             ],
                           ),
                         ),
@@ -2288,9 +2318,15 @@ class _FlipShine extends StatelessWidget {
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
                             colors: [
-                              c.surface.withValues(alpha: c.surface.a * (0) / 255),
-                              c.surface.withValues(alpha: c.surface.a * (150) / 255),
-                              c.surface.withValues(alpha: c.surface.a * (0) / 255),
+                              c.surface.withValues(
+                                alpha: c.surface.a * (0) / 255,
+                              ),
+                              c.surface.withValues(
+                                alpha: c.surface.a * (150) / 255,
+                              ),
+                              c.surface.withValues(
+                                alpha: c.surface.a * (0) / 255,
+                              ),
                             ],
                           ),
                         ),

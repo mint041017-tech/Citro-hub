@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -186,7 +186,10 @@ class _QrLoginViewState extends State<QrLoginView> {
                   errorStateBuilder: (context, error) => Center(
                     child: Text(
                       '二维码生成失败',
-                      style: context.body(size: CitroType.caption, color: c.stamp),
+                      style: context.body(
+                        size: CitroType.caption,
+                        color: c.stamp,
+                      ),
                     ),
                   ),
                 ),

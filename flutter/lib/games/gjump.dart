@@ -383,7 +383,13 @@ class _GameJumpPageState extends State<GameJumpPage>
       _themeSynced = true;
       if (_blocks.isNotEmpty && !_over) {
         _blocks = [
-          _JumpBlock(x: 0, y: 0, w: 56, h: 34, style: _jumpStyles(_identity)[5]),
+          _JumpBlock(
+            x: 0,
+            y: 0,
+            w: 56,
+            h: 34,
+            style: _jumpStyles(_identity)[5],
+          ),
         ];
         _genNext();
         _genNext();
@@ -541,8 +547,9 @@ class _GameJumpPageState extends State<GameJumpPage>
   }
 
   Future<void> _save() async {
-    await context.app.saveLocalBest('jump', _score);
-    await context.app.submitScore('jump', _score);
+    final app = context.app;
+    await app.saveLocalBest('jump', _score);
+    await app.submitScore('jump', _score);
   }
 
   void _end() {
@@ -754,8 +761,9 @@ class _GameJumpPageState extends State<GameJumpPage>
     } else if (_state == 'ready') {
       // 待机悬浮：生产随墙钟相位上下浮动；播种（golden 预览）模式下冻结在中位，
       // 避免首帧像素随 Stopwatch 流逝相位漂移。
-      final idleBob =
-          GameRandom.debugSeed == null ? math.sin(now * .004) * 1.5 : 0.0;
+      final idleBob = GameRandom.debugSeed == null
+          ? math.sin(now * .004) * 1.5
+          : 0.0;
       z += 1.5 + idleBob;
     }
     var groundH = b?.h ?? 0;
@@ -960,9 +968,7 @@ class GameJumpView extends StatelessWidget {
                 height: h,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.card,
-                    ),
+                    borderRadius: BorderRadius.circular(CitroColors.radii.card),
                     boxShadow: CitroColors.shadows.card(c),
                   ),
                   child: Container(
@@ -1074,10 +1080,7 @@ class GameJumpView extends StatelessWidget {
       gameKey: 'gjump',
       title: '跳一跳',
       hud: hud,
-      hudStats: [
-        GameHudStat('分数', '$score'),
-        GameHudStat('最高分', '$best'),
-      ],
+      hudStats: [GameHudStat('分数', '$score'), GameHudStat('最高分', '$best')],
       actions: [
         GameActionButton(
           label: '新游戏',
@@ -1638,7 +1641,15 @@ class _JumpPainter extends CustomPainter {
     }
     if (b.special == 'manhole') {
       _drawCyl(canvas, b, _manholeStyle(identity), 1);
-      _isoRing(canvas, b.x, b.y, b.h, b.w * .66, identity.ink.withAlpha(90), 2.5);
+      _isoRing(
+        canvas,
+        b.x,
+        b.y,
+        b.h,
+        b.w * .66,
+        identity.ink.withAlpha(90),
+        2.5,
+      );
       _isoRing(canvas, b.x, b.y, b.h, b.w * .30, identity.ink.withAlpha(80), 2);
       return;
     }

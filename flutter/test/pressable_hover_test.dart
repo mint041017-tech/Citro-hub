@@ -35,16 +35,31 @@ void main() {
       ),
     );
     List<BoxShadow> shadows() {
-      final container = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(Pressable),
-          matching: find.byType(AnimatedContainer),
-        ),
-      );
-      return (container.decoration! as BoxDecoration).boxShadow!;
+      final decoration = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(Pressable),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((widget) => widget.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((decoration) => decoration.boxShadow != null);
+      return decoration.boxShadow!;
     }
 
+    double shadowOpacity() => tester
+        .widgetList<AnimatedOpacity>(
+          find.descendant(
+            of: find.byType(Pressable),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .first
+        .opacity;
+
     expect(scale().scale, 1);
+    expect(shadowOpacity(), 0);
     expect(shadows(), hasLength(1));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
@@ -53,13 +68,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(scale().scale, greaterThan(1));
+    expect(shadowOpacity(), 1);
     expect(shadows(), hasLength(1));
-    final container = tester.widget<AnimatedContainer>(
-      find.descendant(
-        of: find.byType(Pressable),
-        matching: find.byType(AnimatedContainer),
-      ),
-    );
-    expect(container.transform, isNotNull);
+    expect(tester.takeException(), isNull);
   });
 }

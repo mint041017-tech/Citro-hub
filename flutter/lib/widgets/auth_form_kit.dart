@@ -311,16 +311,19 @@ class _AuthFormKitState extends State<AuthFormKit> {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1, right: 5),
-                child: AppIcon(AppIcons.info, size: 12, color: c.stamp),
+                child: AppIcon(AppIcons.info, size: 12, color: c.danger),
               ),
               Expanded(
-                child: Text(
-                  error!,
-                  style: context.body(
-                    size: CitroType.caption,
-                    weight: CitroType.medium,
-                    color: c.stamp,
-                    height: 1.45,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error!,
+                    style: context.body(
+                      size: CitroType.caption,
+                      weight: CitroType.medium,
+                      color: c.danger,
+                      height: 1.45,
+                    ),
                   ),
                 ),
               ),
@@ -461,9 +464,7 @@ class _AuthFormKitState extends State<AuthFormKit> {
           duration: const Duration(milliseconds: 200),
           height: 34,
           decoration: BoxDecoration(
-            color: active
-                ? (c.dark ? const Color(0xFF636366) : const Color(0xFFFFFFFF))
-                : Colors.transparent,
+            color: active ? c.controlKnob : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             boxShadow: active
                 ? const [

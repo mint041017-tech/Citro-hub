@@ -87,7 +87,11 @@ class _LanternWelcome extends StatelessWidget {
           Text(
             '月圆人圆，灯谜开猜。\n三十道灯谜，答对一题记一分。\n请登录后作答，${window.welcomeDeadline} 收卷。',
             textAlign: TextAlign.center,
-            style: context.body(size: CitroType.body, color: c.ink2, height: 1.75),
+            style: context.body(
+              size: CitroType.body,
+              color: c.ink2,
+              height: 1.75,
+            ),
           ),
           const SizedBox(height: 12),
           Text(
@@ -360,7 +364,10 @@ class _LanternDialogState extends State<_LanternDialog> {
               Text('猜灯谜', style: context.heading(size: 24)),
               Text(
                 'Mid-Autumn · Lantern Riddles',
-                style: context.display(size: CitroType.caption, color: c.inkSoft),
+                style: context.display(
+                  size: CitroType.caption,
+                  color: c.inkSoft,
+                ),
               ),
             ],
           ),
@@ -469,7 +476,6 @@ class _LanternDialogState extends State<_LanternDialog> {
     final me = _state?.meName;
     return CitroCard(
       padding: const EdgeInsets.all(14),
-      color: c.dark ? c.surface2 : c.tintYellow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -483,7 +489,11 @@ class _LanternDialogState extends State<_LanternDialog> {
           const SizedBox(height: 4),
           Text(
             '答对一题记 1 分\n同分比谁先解出',
-            style: context.body(size: CitroType.small, color: c.inkSoft, height: 1.55),
+            style: context.body(
+              size: CitroType.small,
+              color: c.inkSoft,
+              height: 1.55,
+            ),
           ),
           const SizedBox(height: 12),
           if (board.isEmpty)
@@ -807,7 +817,6 @@ class _LanternDialogState extends State<_LanternDialog> {
     final total = emoji?.total ?? 30;
     return CitroCard(
       padding: const EdgeInsets.all(16),
-      color: c.dark ? c.surface2 : c.tintBlue,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -824,7 +833,10 @@ class _LanternDialogState extends State<_LanternDialog> {
                   const SizedBox(height: 3),
                   Text(
                     '抽取制 · 答对自动下一题 · 每题 0.5 分 · 共 30 题',
-                    style: context.body(size: CitroType.small, color: c.inkSoft),
+                    style: context.body(
+                      size: CitroType.small,
+                      color: c.inkSoft,
+                    ),
                   ),
                 ],
               ),
@@ -863,7 +875,10 @@ class _LanternDialogState extends State<_LanternDialog> {
     if (!AppState.instance.loggedIn) {
       return Column(
         children: [
-          Text('登录后参与附加题', style: context.body(size: CitroType.caption, color: c.inkSoft)),
+          Text(
+            '登录后参与附加题',
+            style: context.body(size: CitroType.caption, color: c.inkSoft),
+          ),
           const SizedBox(height: 10),
           AccentButton(text: '去登录', outlined: true, height: 38, onTap: _login),
         ],
@@ -920,10 +935,14 @@ class _LanternDialogState extends State<_LanternDialog> {
                         vertical: 12,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.small,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.small,
+                        ),
                         borderSide: BorderSide(color: c.accent),
                       ),
                     ),

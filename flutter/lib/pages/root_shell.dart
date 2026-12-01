@@ -28,6 +28,7 @@ import 'me_page.dart';
 import 'games_page.dart';
 import 'community_page.dart';
 import '../widgets/paper.dart';
+import '../theme/glass.dart';
 
 class RootShell extends StatefulWidget {
   final int initialIndex;
@@ -107,7 +108,17 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _warmAssets());
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => PerfProbe.homeReady(switchTo),
+      (_) => PerfProbe.homeReady(
+        switchTo,
+        openRoute: (route) {
+          unawaited(Navigator.of(context).pushNamed(route));
+          return Future<void>.value();
+        },
+        closeRoute: () async {
+          final nav = Navigator.of(context);
+          if (nav.canPop()) await nav.maybePop();
+        },
+      ),
     );
     // 空闲时按顺序预挂载其余 Tab（Offstage），首次切过去不再整页构建。
     // 错开时间，避免同一次 setState 里连续挂载多个页面。
@@ -333,6 +344,8 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
     // 关键：隐藏页和显示页必须返回同一棵 widget 结构，否则 Flutter 会整页重建，
     // 每次切 Tab 都重放入场动画并闪一下。
     final page = RepaintBoundary(
+      // 离开页的内部动效要和入场时保持一致，不能为了省帧把 Ticker 停掉；
+      // 实测停掉后切页 raster 没有下降，反而让退场显得“僵住”。
       child: TickerMode(enabled: active || leaving, child: _pages[i]),
     );
     return Positioned.fill(
@@ -399,9 +412,9 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
   Widget _pageAt(int i) {
     switch (i) {
       case 1:
-        return const PlanPage();
+        return CitroGlassGroup(child: const PlanPage());
       case 2:
-        return const GamesPage();
+        return CitroGlassGroup(child: const GamesPage());
       case 3:
         return const CommunityPage();
       case 4:

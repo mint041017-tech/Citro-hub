@@ -54,6 +54,7 @@ class _GameIdiomPageState extends State<GameIdiomPage> {
     final rs = _readings(needChar).toList()..sort();
     return rs.length <= 1 ? needChar : '$needChar（${rs.join('/')}）';
   }
+
   bool running = false;
   bool over = false;
   bool won = false;
@@ -65,6 +66,7 @@ class _GameIdiomPageState extends State<GameIdiomPage> {
   int deadline = 60;
   late final WordToast toast;
   late final WordCountdown countdown;
+  Timer? _aiTurnTimer;
   String endTitle = '时间到';
   String endSub = '60 秒内没接上，本局结束';
   final _progress = ValueNotifier<String>('');
@@ -93,6 +95,7 @@ class _GameIdiomPageState extends State<GameIdiomPage> {
   void dispose() {
     WidgetsBinding.instance.removeObserver(_kbObserver);
     focus.removeListener(_onFocus);
+    _aiTurnTimer?.cancel();
     countdown.dispose();
     toast.dispose();
     input.dispose();
@@ -262,7 +265,8 @@ class _GameIdiomPageState extends State<GameIdiomPage> {
     _progress.value = '接龙 $count · 得分 $score';
     scrollWordChainLatest(scroll);
     countdown.cancel();
-    Future.delayed(const Duration(milliseconds: 650), _aiTurn);
+    _aiTurnTimer?.cancel();
+    _aiTurnTimer = Timer(const Duration(milliseconds: 650), _aiTurn);
   }
 
   Future<void> _aiTurn() async {
@@ -357,7 +361,8 @@ class _GameIdiomPageState extends State<GameIdiomPage> {
       onAgain: _start,
       onSubmit: _submit,
       onEnter: _submitFromEnter,
-      onRank: () => showGameLeaderboard(context, game: 'idiom', title: '成语接龙 · 玩家排行'),
+      onRank: () =>
+          showGameLeaderboard(context, game: 'idiom', title: '成语接龙 · 玩家排行'),
     );
   }
 }
@@ -457,11 +462,7 @@ class GameIdiomView extends StatelessWidget {
         WordSeg('只要尾字与首字同音', em: true),
         WordSeg('即可，不区分声调'),
       ],
-      [
-        WordSeg('每回合 '),
-        WordSeg('60 秒', em: true),
-        WordSeg('，超时即结束本局'),
-      ],
+      [WordSeg('每回合 '), WordSeg('60 秒', em: true), WordSeg('，超时即结束本局')],
       [
         WordSeg('接对一个基础 '),
         WordSeg('+10 分', em: true),
@@ -526,9 +527,7 @@ class GameIdiomView extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: id.soft,
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.chip,
-                    ),
+                    borderRadius: BorderRadius.circular(CitroColors.radii.chip),
                   ),
                   child: Text.rich(
                     TextSpan(
@@ -613,7 +612,9 @@ class GameIdiomView extends StatelessWidget {
     final bar = item.role == 'ai'
         ? id.deep
         : (item.role == 'you' ? id.primary : id.ink);
-    final tagText = item.role == 'ai' ? 'AI' : (item.role == 'you' ? '你' : '起手');
+    final tagText = item.role == 'ai'
+        ? 'AI'
+        : (item.role == 'you' ? '你' : '起手');
     final text = item.text;
     return WordChainRow(
       bar: bar,

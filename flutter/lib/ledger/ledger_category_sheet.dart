@@ -140,7 +140,9 @@ class _CategorySheetState extends State<_CategorySheet> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: c.line2,
-                      borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.chip,
+                      ),
                     ),
                   ),
                 ),
@@ -274,7 +276,9 @@ class _CategorySheetState extends State<_CategorySheet> {
                         onTap: () => _edit(category),
                         scale: .9,
                         hoverLift: 0,
-                        borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.small,
+                        ),
                         child: LedgerIconTile(
                           iconKey: category.iconKey,
                           tint: category.tint,

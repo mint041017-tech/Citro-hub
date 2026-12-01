@@ -403,10 +403,7 @@ class KeiRecord {
   int get effectiveUpdatedAt => updatedAtMs > 0 ? updatedAtMs : takenAtMs;
 
   /// 复制记录并按需更新 AI 解读或修改时间戳。
-  KeiRecord copyWith({
-    String? aiInsight,
-    int? updatedAtMs,
-  }) => KeiRecord(
+  KeiRecord copyWith({String? aiInsight, int? updatedAtMs}) => KeiRecord(
     id: id,
     takenAtMs: takenAtMs,
     result: result,

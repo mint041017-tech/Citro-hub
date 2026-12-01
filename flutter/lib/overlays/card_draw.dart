@@ -33,14 +33,14 @@ class CardFaceImage extends StatelessWidget {
     // 卡面原图已打包进包内（assets/card/），直接读本地，不再走网络。
     final ImageFrameBuilder frameBuilder =
         (BuildContext context, Widget child, int? frame, bool sync) {
-      if (sync) return child;
-      return AnimatedOpacity(
-        opacity: frame == null ? 0 : 1,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOut,
-        child: child,
-      );
-    };
+          if (sync) return child;
+          return AnimatedOpacity(
+            opacity: frame == null ? 0 : 1,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOut,
+            child: child,
+          );
+        };
     final errorBuilder = (_, __, ___) => const _CardImagePlaceholder();
     final Image image;
     if (card.isAsset) {
@@ -190,11 +190,7 @@ Future<void> showCardDrawOverlay(
     transitionDuration: CitroMotion.modal,
     pageBuilder: (_, __, ___) => const SizedBox.shrink(),
     transitionBuilder: (ctx, anim, _, __) => FadeTransition(
-      opacity: CurvedAnimation(
-        parent: anim,
-        curve: CitroMotion.easeOut,
-        reverseCurve: CitroMotion.exit,
-      ),
+      opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
       child: _CardDrawDialog(card: card!, wasOwned: wasOwned),
     ),
   );
@@ -351,24 +347,15 @@ class _CardDrawDialogState extends State<_CardDrawDialog>
                     alignment: Alignment.topRight,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(0, 8, 12, 0),
-                      child: Pressable(
-                        onTap: () => Navigator.of(context).maybePop(),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: c.surface.withValues(alpha: c.surface.a * (180) / 255),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: c.line),
-                          ),
-                          child: Center(
-                            child: AppIcon(
-                              strokeSvg(AppIcons.close, width: 2),
-                              size: 18,
-                              color: c.ink2,
-                            ),
-                          ),
+                      child: CitroGlassIconButton(
+                        icon: AppIcon(
+                          strokeSvg(AppIcons.close, width: 2),
+                          size: 18,
+                          color: c.ink2,
                         ),
+                        label: '关闭',
+                        onTap: () => Navigator.of(context).maybePop(),
+                        size: 36,
                       ),
                     ),
                   ),
@@ -537,13 +524,7 @@ class _CardDrawDialogState extends State<_CardDrawDialog>
                   painter: _BurstPainter(
                     animation: _burst,
                     origin: Offset(size.width / 2, size.height * .46),
-                    colors: [
-                      c.accent,
-                      c.mint,
-                      c.stamp,
-                      c.accentLt,
-                      c.surface,
-                    ],
+                    colors: [c.accent, c.mint, c.stamp, c.accentLt, c.surface],
                   ),
                 ),
               ),
@@ -576,9 +557,7 @@ class _CardBack extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(CitroColors.radii.card),
               child: CustomPaint(
-                painter: _BackPatternPainter(
-                  color: c.accent.withAlpha(28),
-                ),
+                painter: _BackPatternPainter(color: c.accent.withAlpha(28)),
               ),
             ),
           ),
@@ -720,7 +699,9 @@ class _CardFront extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: Colors.black.withAlpha(90),
-                      borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.chip,
+                      ),
                       border: Border.all(color: Colors.white.withAlpha(60)),
                     ),
                     child: Text(
@@ -811,19 +792,13 @@ class _BurstPainter extends CustomPainter {
     required this.animation,
     required this.origin,
     required this.colors,
-  })  : _angles = List<double>.generate(
-          _count,
-          (i) => i * 2.399963 + (i % 5) * .13,
-        ),
-        _speeds = List<double>.generate(
-          _count,
-          (i) => 120 + (i * 37 % 190),
-        ),
-        _radii = List<double>.generate(
-          _count,
-          (i) => i % 3 == 0 ? 3.2 : 2.0,
-        ),
-        super(repaint: animation);
+  }) : _angles = List<double>.generate(
+         _count,
+         (i) => i * 2.399963 + (i % 5) * .13,
+       ),
+       _speeds = List<double>.generate(_count, (i) => 120 + (i * 37 % 190)),
+       _radii = List<double>.generate(_count, (i) => i % 3 == 0 ? 3.2 : 2.0),
+       super(repaint: animation);
 
   static const int _count = 46;
 
@@ -846,18 +821,15 @@ class _BurstPainter extends CustomPainter {
     for (var i = 0; i < _count; i++) {
       final dist = _speeds[i] * eased;
       final gravity = 150 * eased * eased;
-      final p = origin +
+      final p =
+          origin +
           Offset(math.cos(_angles[i]), math.sin(_angles[i]) * .82) * dist +
           Offset(0, gravity);
       paint.color = colors[i % colors.length].withAlpha((235 * fade).round());
       final radius = _radii[i] * (0.6 + .4 * fade);
       if (i % 4 == 0) {
         canvas.drawRect(
-          Rect.fromCenter(
-            center: p,
-            width: radius * 3,
-            height: radius * 1.3,
-          ),
+          Rect.fromCenter(center: p, width: radius * 3, height: radius * 1.3),
           paint,
         );
       } else {

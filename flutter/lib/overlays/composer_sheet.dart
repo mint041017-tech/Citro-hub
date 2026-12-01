@@ -173,15 +173,12 @@ class _ComposerState extends State<_Composer> {
         MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Container(
+      child: CitroGlassPanel(
+        readableText: true,
         height: h * .82,
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(CitroColors.radii.card),
-          ),
-          border: Border.all(color: c.line),
-          boxShadow: CitroColors.shadows.lg(c),
+        blurSigma: 10,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.card),
         ),
         child: SafeArea(
           top: false,
@@ -202,16 +199,15 @@ class _ComposerState extends State<_Composer> {
                   children: [
                     Text('发布动态', style: context.heading(size: 20)),
                     const Spacer(),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: AppIcon(
-                          strokeSvg(AppIcons.close, width: 2.2),
-                          size: 18,
-                          color: c.inkSoft,
-                        ),
+                    CitroGlassIconButton(
+                      icon: AppIcon(
+                        strokeSvg(AppIcons.close, width: 2.2),
+                        size: 18,
+                        color: c.inkSoft,
                       ),
+                      label: '关闭',
+                      onTap: () => Navigator.of(context).pop(),
+                      size: 36,
                     ),
                   ],
                 ),
@@ -225,7 +221,7 @@ class _ComposerState extends State<_Composer> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: c.surface2,
+                          color: Colors.transparent,
                           borderRadius: BorderRadius.circular(
                             CitroColors.radii.small,
                           ),
@@ -459,16 +455,13 @@ class _ComposerState extends State<_Composer> {
                     const Spacer(),
                     Pressable(
                       onTap: _send,
-                      child: Container(
+                      child: CitroGlassPanel(
                         height: 40,
                         padding: const EdgeInsets.symmetric(horizontal: 22),
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          borderRadius: BorderRadius.circular(
-                            CitroColors.radii.chip,
-                          ),
-                          boxShadow: CitroColors.shadows.sm(c),
+                        borderRadius: BorderRadius.circular(
+                          CitroColors.radii.chip,
                         ),
+                        tint: c.accent.withValues(alpha: .24),
                         child: Center(
                           child: loading
                               ? SizedBox(
@@ -483,8 +476,8 @@ class _ComposerState extends State<_Composer> {
                                   '发布',
                                   style: context.body(
                                     size: CitroType.body,
-                                    weight: CitroType.medium,
-                                    color: c.onAccent,
+                                    weight: CitroType.strong,
+                                    color: c.ink,
                                   ),
                                 ),
                         ),
@@ -506,23 +499,21 @@ class _ComposerState extends State<_Composer> {
     VoidCallback onTap, {
     bool active = false,
   }) {
-    return GestureDetector(
+    final label = switch (icon) {
+      AppIcons.image => '选择图片',
+      AppIcons.camera => '拍照',
+      AppIcons.mic => '录音',
+      _ => '发布工具',
+    };
+    return CitroGlassIconButton(
+      label: label,
       onTap: onTap,
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: active ? c.dangerSoft : c.surface2,
-          borderRadius: BorderRadius.circular(CitroColors.radii.small),
-          border: Border.all(color: active ? c.accent : c.line),
-        ),
-        child: Center(
-          child: AppIcon(
-            strokeSvg(icon, width: 2),
-            size: 18,
-            color: active ? c.stamp : c.accentInk,
-          ),
-        ),
+      size: 38,
+      tint: active ? c.danger.withValues(alpha: .16) : null,
+      icon: AppIcon(
+        strokeSvg(icon, width: 2),
+        size: 18,
+        color: active ? c.stamp : c.accent,
       ),
     );
   }

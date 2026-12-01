@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/modal.dart';
 
@@ -145,6 +146,8 @@ class _CoinDialogState extends State<_CoinDialog>
           const SizedBox(height: 4),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),
+            switchInCurve: CitroMotion.easeOut,
+            switchOutCurve: CitroMotion.exit,
             child: Text(
               copy.$2,
               key: ValueKey(copy.$2),

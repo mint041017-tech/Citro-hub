@@ -26,7 +26,9 @@ Future<void> _loadFonts() async {
 
 /// 设计系统预览：确认令牌、字体与基础组件渲染正常，并生成 golden 供人工查看。
 Widget _preview(Brightness brightness) {
-  final colors = brightness == Brightness.dark ? CitroColors.darkColors : CitroColors.light;
+  final colors = brightness == Brightness.dark
+      ? CitroColors.darkColors
+      : CitroColors.light;
   return MaterialApp(
     theme: buildCitroTheme(colors),
     debugShowCheckedModeBanner: false,
@@ -43,9 +45,18 @@ Widget _preview(Brightness brightness) {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('页面标题', style: context.heading(size: CitroType.heading)),
+                    Text(
+                      '页面标题',
+                      style: context.heading(size: CitroType.heading),
+                    ),
                     const SizedBox(height: 4),
-                    Text('副标题 · 圆体 400', style: context.body(size: CitroType.body, color: c.inkSoft)),
+                    Text(
+                      '副标题 · 圆体 400',
+                      style: context.body(
+                        size: CitroType.body,
+                        color: c.inkSoft,
+                      ),
+                    ),
                     const SizedBox(height: 20),
                     CitroCard(
                       onTap: () {},
@@ -57,23 +68,41 @@ Widget _preview(Brightness brightness) {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('卡片标题', style: context.heading(size: CitroType.title)),
+                                Text(
+                                  '卡片标题',
+                                  style: context.heading(size: CitroType.title),
+                                ),
                                 const SizedBox(height: 2),
-                                Text('卡片描述文字', style: context.body(size: CitroType.meta, color: c.inkSoft)),
+                                Text(
+                                  '卡片描述文字',
+                                  style: context.body(
+                                    size: CitroType.meta,
+                                    color: c.inkSoft,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
-                          AppIcon(strokeSvg(AppIcons.arrowRight, width: 2), size: 18, color: c.inkSoft),
+                          AppIcon(
+                            strokeSvg(AppIcons.arrowRight, width: 2),
+                            size: 18,
+                            color: c.inkSoft,
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
                     CitroCard(
-                      color: c.tintYellow,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('数据读出', style: context.body(size: CitroType.meta, color: c.inkSoft)),
+                          Text(
+                            '数据读出',
+                            style: context.body(
+                              size: CitroType.meta,
+                              color: c.inkSoft,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Row(
                             children: [
@@ -83,12 +112,26 @@ Widget _preview(Brightness brightness) {
                                   alignment: Alignment.centerLeft,
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.baseline,
                                     textBaseline: TextBaseline.alphabetic,
                                     children: [
-                                      Text('1195', style: context.hand(size: 40, weight: CitroType.strong, color: c.ink)),
+                                      Text(
+                                        '1195',
+                                        style: context.hand(
+                                          size: 40,
+                                          weight: CitroType.strong,
+                                          color: c.ink,
+                                        ),
+                                      ),
                                       const SizedBox(width: 4),
-                                      Text('/ 2000 kcal', style: context.body(size: CitroType.meta, color: c.inkSoft)),
+                                      Text(
+                                        '/ 2000 kcal',
+                                        style: context.body(
+                                          size: CitroType.meta,
+                                          color: c.inkSoft,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -125,8 +168,19 @@ Widget _preview(Brightness brightness) {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        CitroChip('标签', icon: AppIcon(strokeSvg(AppIcons.sparkle, width: 2), size: 13, color: c.accent)),
-                        CitroChip('已完成', background: c.mintSoft, color: c.mintInk),
+                        CitroChip(
+                          '标签',
+                          icon: AppIcon(
+                            strokeSvg(AppIcons.sparkle, width: 2),
+                            size: 13,
+                            color: c.accent,
+                          ),
+                        ),
+                        CitroChip(
+                          '已完成',
+                          background: c.mintSoft,
+                          color: c.mintInk,
+                        ),
                         CitroChip('提醒', background: c.tintPink, color: c.stamp),
                       ],
                     ),
@@ -137,7 +191,14 @@ Widget _preview(Brightness brightness) {
                       action: CitroChip('操作', background: c.surface2),
                     ),
                     const SizedBox(height: 12),
-                    CitroTextField(hint: '搜索点什么', prefix: AppIcon(strokeSvg(AppIcons.search, width: 2), size: 18, color: c.inkSoft)),
+                    CitroTextField(
+                      hint: '搜索点什么',
+                      prefix: AppIcon(
+                        strokeSvg(AppIcons.search, width: 2),
+                        size: 18,
+                        color: c.inkSoft,
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -158,9 +219,22 @@ Widget _preview(Brightness brightness) {
                             padding: const EdgeInsets.all(20),
                             child: Column(
                               children: [
-                                Text('「每日一言」', style: context.heading(size: CitroType.titleLg, color: c.ink, height: 1.6)),
+                                Text(
+                                  '「每日一言」',
+                                  style: context.heading(
+                                    size: CitroType.titleLg,
+                                    color: c.ink,
+                                    height: 1.6,
+                                  ),
+                                ),
                                 const SizedBox(height: 4),
-                                Text('— quote', style: context.body(size: CitroType.meta, color: c.inkSoft)),
+                                Text(
+                                  '— quote',
+                                  style: context.body(
+                                    size: CitroType.meta,
+                                    color: c.inkSoft,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -183,13 +257,19 @@ void main() {
     await tester.runAsync(_loadFonts);
     await tester.pumpWidget(_preview(Brightness.light));
     await tester.pumpAndSettle();
-    await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/nosh-light.png'));
+    await expectLater(
+      find.byType(Scaffold),
+      matchesGoldenFile('goldens/nosh-light.png'),
+    );
   });
 
   testWidgets('nosh dark preview', (tester) async {
     await tester.runAsync(_loadFonts);
     await tester.pumpWidget(_preview(Brightness.dark));
     await tester.pumpAndSettle();
-    await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/nosh-dark.png'));
+    await expectLater(
+      find.byType(Scaffold),
+      matchesGoldenFile('goldens/nosh-dark.png'),
+    );
   });
 }

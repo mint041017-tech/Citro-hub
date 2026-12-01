@@ -13,7 +13,8 @@ Future<void> openCitroResource(
   List<ResourceVersion> versions = const [],
   bool download = false,
 }) async {
-  final isDownload = download ||
+  final isDownload =
+      download ||
       RegExp(
         r'\.(exe|zip|7z|apk|msi)(\?|$)',
         caseSensitive: false,

@@ -166,16 +166,10 @@ class LedgerMonthSwitcher extends StatelessWidget {
           onTap: showBackToNow && !isNow ? () => onChanged(nowKey) : null,
           scale: .96,
           borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          child: Container(
+          child: CitroGlassPanel(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              // 当前月用 accent 软底，深浅色下都保持同一套语义。
-              color: isNow ? c.accent.withAlpha(24) : c.surface2,
-              borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-              border: Border.all(
-                color: isNow ? c.accent.withAlpha(90) : c.line,
-              ),
-            ),
+            tint: isNow ? c.accent.withValues(alpha: .12) : null,
+            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -222,27 +216,11 @@ class _MonthArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Semantics(
-      button: true,
+    return CitroGlassIconButton(
       label: label,
-      child: Pressable(
-        onTap: onTap,
-        scale: .9,
-        hoverLift: 0,
-        borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-        child: Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: c.surface2,
-            shape: BoxShape.circle,
-            border: Border.all(color: c.line),
-          ),
-          child: Center(
-            child: AppIcon(strokeSvg(icon, width: 2), size: 15, color: c.ink2),
-          ),
-        ),
-      ),
+      onTap: onTap,
+      size: 30,
+      icon: AppIcon(strokeSvg(icon, width: 2), size: 15, color: c.ink2),
     );
   }
 }
@@ -644,11 +622,13 @@ class _CategoryCell extends StatelessWidget {
         curve: CitroMotion.easeColor,
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
         decoration: BoxDecoration(
-          color: selected ? category.tint.withAlpha(38) : c.surface2,
+          color: selected
+              ? category.tint.withAlpha(34)
+              : c.surface.withAlpha(110),
           borderRadius: BorderRadius.circular(CitroColors.radii.inner),
           border: Border.all(
-            color: selected ? category.tint.withAlpha(160) : c.line,
-            width: selected ? 1.4 : 1,
+            color: selected ? category.tint.withAlpha(190) : c.line2,
+            width: selected ? 1.6 : 1,
           ),
         ),
         child: Column(
@@ -667,9 +647,9 @@ class _CategoryCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.lui(
-                size: CitroType.caption,
-                weight: selected ? CitroType.strong : CitroType.regular,
-                color: selected ? category.tint : c.ink2,
+                size: CitroType.meta,
+                weight: selected ? CitroType.strong : CitroType.medium,
+                color: c.ink,
               ),
             ),
           ],

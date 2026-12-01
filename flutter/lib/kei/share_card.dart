@@ -8,10 +8,7 @@ import 'models.dart';
 const String keiTestUrl = 'https://chimu-claw.xyz/#/kei';
 
 /// 分享/复制十二系测评的纯文本摘要。
-String keiShareText({
-  required KeiResult result,
-  required KeiPrototype? proto,
-}) {
+String keiShareText({required KeiResult result, required KeiPrototype? proto}) {
   final tagline = proto?.tagline ?? '';
   final aux = result.ranked.length > 1
       ? ' · 次核 ${result.ranked[1].name} ${result.ranked[1].pct.toStringAsFixed(1)}%'
@@ -182,10 +179,7 @@ class KeiShareCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    '五维关系坐标',
-                    style: context.heading(size: 12, color: _ink),
-                  ),
+                  Text('五维关系坐标', style: context.heading(size: 12, color: _ink)),
                   const SizedBox(height: 8),
                   for (var i = 0; i < result.dimensions.length; i++) ...[
                     _shareDimRow(context, result.dimensions[i]),

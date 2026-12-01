@@ -1,15 +1,16 @@
-/// Citro 的「原生规范层」：把间距、材质、字体与触感对齐各端原生表达，
-/// 同时保持 nosh 式的干净表面（大圆角、柔和阴影、中性色）：
-/// - iOS / iPadOS：真实背景模糊 + 发丝描边 + 内高光（Liquid Glass 的轻量版）；
-/// - Android：tonal surface（Material 的原生语言），不使用玻璃模糊；
-/// - Windows / Web：半透明表面 + 发丝边（避免大面积 BackdropFilter 重绘）。
+/// Citro 的「原生规范层」：间距、字体与触感对齐各端原生表达。
+/// 玻璃材质统一走 [CitroGlassStyle] 的上游 iOS 27 预设：
+/// - 原生：liquid_glass_renderer 的 Impeller + Flutter GPU 真折射；
+/// - Web / Windows：liquid_glass_widgets 的 premium / standard 降级路径。
 library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassQuality;
 
 import 'app_theme.dart';
+import 'glass.dart';
 import 'tokens.dart';
 
 /// 平台能力与原生行为判定。
@@ -66,141 +67,52 @@ extension CitroNativeType on BuildContext {
   }
 }
 
-/// 玻璃 / tonal 材质的配色。采用高模糊磨砂底色 + 柔和半透白边缘高光，
-/// 在透出背景色彩波动的同时保证文字与控件的可读性。
+/// 玻璃周边 UI 的分隔线配色；玻璃本体颜色由上游 shader 预设决定。
 extension CitroMaterialColors on CitroColors {
-  /// 导航栏、侧栏、浮动胶囊的磨砂底色。
-  Color get glassTint =>
-      dark ? const Color(0x5225232F) : const Color(0x8CFFFFFF);
-
-  /// 对话框 / 弹层用的更厚实的磨砂底色，保证正文对比度。
-  Color get glassTintStrong =>
-      dark ? const Color(0x78262430) : const Color(0xB3FFFFFF);
-
-  /// 磨砂玻璃的柔和高光边缘。
   Color get glassBorder =>
       dark ? const Color(0x29FFFFFF) : const Color(0x8CFFFFFF);
-
-  /// 顶部内高光，模拟磨砂玻璃边缘漫反射。
-  Color get glassHighlight =>
-      dark ? const Color(0x18FFFFFF) : const Color(0x40FFFFFF);
 }
 
-/// 平台自适应的毛玻璃材质表面。
+/// 平台自适应的液态玻璃表面。
 ///
-/// 全站统一采用磨砂雾面玻璃（高高斯模糊 + 雾化面纱 + 柔和饱和度提升 +
-/// 细微漫反射边缘），兼顾清晰度与层次感。
+/// 直接使用 [CitroGlassStyle] 的上游 iOS 27 预设；边缘、折射、雾层与高光
+/// 全部由上游 shader 绘制，不再叠加应用层描边。
 class CitroGlass extends StatelessWidget {
   final Widget child;
   final BorderRadius borderRadius;
-  final bool blur;
-  final double? sigma;
-  final Color? tint;
-  final Color? borderColor;
-  final bool highlight;
-  final List<BoxShadow>? shadow;
+  final CitroGlassMaterial material;
   final EdgeInsetsGeometry? padding;
   final double? height;
   final double? width;
-
-  /// 全站默认毛玻璃模糊半径，避免未显式传 sigma 时退化成清玻璃。
-  static const double defaultBlurSigma = 28.0;
+  final double? blurSigma;
+  final GlassQuality? quality;
+  final Color? tint;
 
   const CitroGlass({
     super.key,
     required this.child,
     this.borderRadius = const BorderRadius.all(Radius.circular(24)),
-    this.blur = true,
-    this.sigma,
-    this.tint,
-    this.borderColor,
-    this.highlight = false,
-    this.shadow,
+    this.material = CitroGlassMaterial.regular,
     this.padding,
     this.height,
     this.width,
+    this.blurSigma,
+    this.quality,
+    this.tint,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.c;
-    final line = CitroNative.hairline(context);
-    final radius = borderRadius.topLeft.x;
-    final base = LiquidGlassSettings.ios27(context);
-    final tintColor = tint ?? colors.glassTint;
-    final edgeColor = borderColor ??
-        (colors.dark
-            ? Colors.white.withValues(alpha: .16)
-            : Colors.white.withValues(alpha: .58));
-    final settings = base.copyWith(
-      glassColor: tintColor,
-      bodyMode: GlassBodyMode.adaptive,
-      shadow: shadow ?? base.shadow,
-      frost: 14,
-      frostOpacity: colors.dark ? 0.62 : 0.70,
-      bodyShade: colors.dark ? 0.04 : 0.0,
-      saturation: 1.18,
-      lightIntensity: highlight
-          ? (colors.dark ? 0.14 : 0.24)
-          : (colors.dark ? 0.06 : 0.12),
-      ambientStrength: colors.dark ? 0.04 : 0.10,
-      fresnelStrength: 0,
-      edgeAbsorption: 0,
-      glowIntensity: 0,
-      rimLight: 0,
-      rimShade: 0,
-      whitenStrength: colors.dark ? 0.01 : 0.08,
-      blur: blur ? (sigma ?? defaultBlurSigma) : 0,
-    );
-    Widget surface = GlassContainer(
-      width: width,
-      height: height,
+    return CitroGlassSurface(
+      borderRadius: borderRadius,
+      material: material,
       padding: padding,
-      clipBehavior: Clip.antiAlias,
-      quality: GlassQuality.minimal,
-      useOwnLayer: true,
-      settings: settings,
-      shape: LiquidRoundedSuperellipse(borderRadius: radius),
+      height: height,
+      width: width,
+      blurSigma: blurSigma,
+      quality: quality,
+      tint: tint,
       child: child,
     );
-    surface = CustomPaint(
-      foregroundPainter: _GlassBorderPainter(
-        radius: radius,
-        color: edgeColor,
-        width: line,
-      ),
-      child: surface,
-    );
-    return surface;
   }
-}
-
-class _GlassBorderPainter extends CustomPainter {
-  final double radius;
-  final Color color;
-  final double width;
-
-  const _GlassBorderPainter({
-    required this.radius,
-    required this.color,
-    required this.width,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final rect = (Offset.zero & size).deflate(width / 2);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(radius - width / 2)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..isAntiAlias = true
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_GlassBorderPainter old) =>
-      old.radius != radius || old.color != color || old.width != width;
 }

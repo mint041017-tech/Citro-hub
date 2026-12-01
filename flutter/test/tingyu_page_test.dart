@@ -42,7 +42,9 @@ void main() {
     home: const TingyuPage(),
   );
 
-  testWidgets('tingyu page renders in phone and desktop widths', (tester) async {
+  testWidgets('tingyu page renders in phone and desktop widths', (
+    tester,
+  ) async {
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
 
@@ -63,5 +65,39 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  });
+
+  testWidgets('focus duration settings never inherit text underlines', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host());
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('专注').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.ensureVisible(find.byTooltip('调节时长与间隔'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('调节时长与间隔'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('时长与间隔'), findsOneWidget);
+    for (final finder in [
+      find.text('时长与间隔'),
+      find.text('专注时长'),
+      find.text('短休息'),
+      find.text('长休息'),
+      find.text('长休息间隔'),
+    ]) {
+      for (final element in finder.evaluate()) {
+        expect(
+          DefaultTextStyle.of(element).style.decoration,
+          isNot(TextDecoration.underline),
+        );
+      }
+    }
+    expect(tester.takeException(), isNull);
   });
 }

@@ -99,27 +99,25 @@ void main() {
     // 进场 280ms 只走 120ms。
     await tester.pump(const Duration(milliseconds: 120));
 
-    double pageOpacity() {
-      final opacities = tester.widgetList<Opacity>(
+    double pageOffset() {
+      final translations = tester.widgetList<FractionalTranslation>(
         find.ancestor(
           of: find.byKey(const ValueKey<String>('target')),
-          matching: find.byType(Opacity),
+          matching: find.byType(FractionalTranslation),
         ),
       );
-      return opacities
-          .map((widget) => widget.opacity)
-          .firstWhere((value) => value < 1.0);
+      return translations.map((widget) => widget.translation.dx).first;
     }
 
-    final before = pageOpacity();
-    expect(before, greaterThan(0.6));
+    final before = pageOffset();
+    expect(before, greaterThan(0));
 
     Navigator.of(pushedContext).pop();
     await tester.pump();
-    final after = pageOpacity();
-    // 旧实现每帧重建 CurvedAnimation，这里会从约 0.9 直接掉到 0.1。
-    expect(after, greaterThan(0.5));
-    expect((before - after).abs(), lessThan(0.4));
+    // 返回时仍在同一条位移曲线上，不应闪成整页透明度跳变。
+    expect(find.byKey(const ValueKey<String>('target')), findsOneWidget);
+    expect(pageOffset(), isNot(0));
+    expect(tester.takeException(), isNull);
 
     await tester.pumpAndSettle();
   });

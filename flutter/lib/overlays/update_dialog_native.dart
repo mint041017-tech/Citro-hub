@@ -291,7 +291,10 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           Container(
             width: 22,
             height: 22,
-            decoration: BoxDecoration(color: c.accentLt.withAlpha(c.dark ? 60 : 150), shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: c.accentLt.withAlpha(c.dark ? 60 : 150),
+              shape: BoxShape.circle,
+            ),
             child: Center(
               child: AppIcon(
                 strokeSvg(AppIcons.arrowRight, width: 2.2),
@@ -355,7 +358,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           Expanded(
             child: Text(
               text,
-              style: context.body(size: CitroType.meta, color: c.ink2, height: 1.55),
+              style: context.body(
+                size: CitroType.meta,
+                color: c.ink2,
+                height: 1.55,
+              ),
             ),
           ),
         ],
@@ -402,7 +409,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         if (widget.info.force) ...[
           Text(
             '此版本包含重要更新，完成更新后才能继续使用。',
-            style: context.body(size: CitroType.caption, color: c.stamp, height: 1.5),
+            style: context.body(
+              size: CitroType.caption,
+              color: c.stamp,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 10),
         ],
@@ -480,7 +491,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       children: [
         Text(
           'Android 需要先允许 Citro 安装应用。授权后回到这里继续安装。',
-          style: context.body(size: CitroType.caption, color: c.ink2, height: 1.55),
+          style: context.body(
+            size: CitroType.caption,
+            color: c.ink2,
+            height: 1.55,
+          ),
         ),
         const SizedBox(height: 12),
         AccentButton(text: '去系统设置', onTap: _openSettings),
@@ -501,7 +516,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       children: [
         Text(
           _error ?? '安装失败，请重试',
-          style: context.body(size: CitroType.caption, color: c.stamp, height: 1.55),
+          style: context.body(
+            size: CitroType.caption,
+            color: c.stamp,
+            height: 1.55,
+          ),
         ),
         const SizedBox(height: 12),
         AccentButton(text: '重试', onTap: _startDownload),

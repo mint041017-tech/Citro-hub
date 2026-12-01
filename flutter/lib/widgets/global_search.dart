@@ -390,15 +390,12 @@ class _GlobalSearchState extends State<GlobalSearch>
               : Alignment.bottomLeft,
           offset: Offset(0, _panelBelow ? 8 : -8),
           child: FadeTransition(
-            opacity: CurvedAnimation(parent: anim, curve: CitroMotion.easeOut),
+            opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
             child: SlideTransition(
-              position:
-                  Tween<Offset>(
-                    begin: Offset(0, _panelBelow ? -0.06 : 0.06),
-                    end: Offset.zero,
-                  ).animate(
-                    CurvedAnimation(parent: anim, curve: CitroMotion.easeOut),
-                  ),
+              position: Tween<Offset>(
+                begin: Offset(0, _panelBelow ? -0.06 : 0.06),
+                end: Offset.zero,
+              ).animate(anim.drive(CurveTween(curve: CitroMotion.easeOut))),
               child: TextFieldTapRegion(
                 groupId: _tapGroup,
                 child: Material(
@@ -517,32 +514,28 @@ class _GlobalSearchState extends State<GlobalSearch>
 
   Widget _buildPanel(BuildContext context) {
     final c = context.c;
-    return Container(
+    return ConstrainedBox(
       key: const ValueKey('globalSearchPanel'),
       constraints: BoxConstraints(maxHeight: _panelMaxHeight),
-      decoration: BoxDecoration(
-        color: c.surface,
+      child: CitroGlassPanel(
         borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        border: Border.all(color: c.line),
-        boxShadow: CitroColors.shadows.lg(c),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
-          if (_controller.text.trim().isEmpty && _history.isNotEmpty)
-            _panelHeader(context, '最近搜索', clear: true),
-          for (var i = 0; i < _rows.length; i++) _resultRow(context, i),
-          if (_rows.isEmpty || _emptyLocalQuery)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-              child: Text(
-                _rows.isEmpty ? '输入关键词搜索站内功能，回车必应' : '站内无匹配，回车直接必应搜索',
-                style: context.body(size: 12, color: c.inkSoft),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            if (_controller.text.trim().isEmpty && _history.isNotEmpty)
+              _panelHeader(context, '最近搜索', clear: true),
+            for (var i = 0; i < _rows.length; i++) _resultRow(context, i),
+            if (_rows.isEmpty || _emptyLocalQuery)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                child: Text(
+                  _rows.isEmpty ? '输入关键词搜索站内功能，回车必应' : '站内无匹配，回车直接必应搜索',
+                  style: context.body(size: 12, color: c.inkSoft),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -662,13 +655,9 @@ class _GlobalSearchState extends State<GlobalSearch>
       link: _link,
       child: Focus(
         onKeyEvent: _onKey,
-        child: Container(
+        child: CitroGlassPanel(
           height: 44,
-          decoration: BoxDecoration(
-            color: c.surface2.withValues(alpha: c.surface2.a * (c.dark ? 225 : 245) / 255),
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: CitroColors.shadows.card(c),
-          ),
+          borderRadius: BorderRadius.circular(14),
           child: CustomPaint(
             foregroundPainter: _SearchBorderPainter(
               color: focused ? c.accent : c.line2,

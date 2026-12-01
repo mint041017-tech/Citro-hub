@@ -14,6 +14,7 @@ import '../services/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/breakpoints.dart';
+import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_image.dart';
 import '../widgets/modal.dart';
@@ -449,14 +450,10 @@ class _CookEditorState extends State<_CookEditor> {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final c = ctx.c;
-        return Container(
+        return CitroGlassPanel(
           height: 306,
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(CitroColors.radii.card),
-            ),
-            border: Border.all(color: c.line),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CitroColors.radii.card),
           ),
           child: SafeArea(
             top: false,
@@ -754,7 +751,6 @@ class _CookEditorState extends State<_CookEditor> {
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(CitroColors.radii.card),
               ),
-              border: Border.all(color: c.line),
             ),
             child: SafeArea(
               top: false,
@@ -783,24 +779,15 @@ class _CookEditorState extends State<_CookEditor> {
                           padding: const EdgeInsets.fromLTRB(10, 3, 10, 4),
                           child: Row(
                             children: [
-                              GestureDetector(
-                                onTap: _tryClose,
-                                child: Container(
-                                  width: 42,
-                                  height: 42,
-                                  decoration: BoxDecoration(
-                                    color: c.surface2,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: c.line2),
-                                  ),
-                                  child: Center(
-                                    child: AppIcon(
-                                      strokeSvg(AppIcons.close, width: 2.2),
-                                      size: 22,
-                                      color: c.inkSoft,
-                                    ),
-                                  ),
+                              CitroGlassIconButton(
+                                icon: AppIcon(
+                                  strokeSvg(AppIcons.close, width: 2.2),
+                                  size: 22,
+                                  color: c.inkSoft,
                                 ),
+                                label: '关闭',
+                                onTap: _tryClose,
+                                size: 42,
                               ),
                               const SizedBox(width: 10),
                               Text(
@@ -830,6 +817,8 @@ class _CookEditorState extends State<_CookEditor> {
                       padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
+                        switchInCurve: CitroMotion.easeOut,
+                        switchOutCurve: CitroMotion.exit,
                         child: KeyedSubtree(
                           key: ValueKey(step),
                           child: _panel(c),
@@ -910,6 +899,7 @@ class _CookEditorState extends State<_CookEditor> {
                   onTap: () => _goStep(i + 1),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
+                    curve: CitroMotion.easeOut,
                     height: 38,
                     decoration: BoxDecoration(
                       color: step == i + 1 ? c.ink : Colors.transparent,
@@ -1302,13 +1292,10 @@ class _CookEditorState extends State<_CookEditor> {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final c = ctx.c;
-        return Container(
+        return CitroGlassPanel(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(CitroColors.radii.modal),
-            ),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CitroColors.radii.modal),
           ),
           child: SafeArea(
             top: false,
@@ -1691,13 +1678,10 @@ class _CookEditorState extends State<_CookEditor> {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final c = ctx.c;
-        return Container(
+        return CitroGlassPanel(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(CitroColors.radii.modal),
-            ),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CitroColors.radii.modal),
           ),
           child: SafeArea(
             top: false,
@@ -1992,6 +1976,7 @@ class _CookEditorState extends State<_CookEditor> {
       onTap: () => setState(() => visibilityPublic = pub),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
+        curve: CitroMotion.easeOut,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
         decoration: BoxDecoration(
           color: on ? c.ink : c.surface2,
@@ -2066,6 +2051,7 @@ class _CookEditorState extends State<_CookEditor> {
             onTap: () => onSelected(option),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 140),
+              curve: CitroMotion.easeOut,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: value == option ? c.ink : c.surface2,
@@ -2495,13 +2481,9 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
       return Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.all(18),
-        child: Container(
+        child: CitroGlassPanel(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-            border: Border.all(color: c.line),
-          ),
+          borderRadius: BorderRadius.circular(CitroColors.radii.inner),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2528,13 +2510,9 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(18),
-      child: Container(
+      child: CitroGlassPanel(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-          border: Border.all(color: c.line),
-        ),
+        borderRadius: BorderRadius.circular(CitroColors.radii.inner),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2961,6 +2939,7 @@ Future<FridgeItem?> showFridgeDialog(
                       onTap: () => setState(() => unit = u),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
+                        curve: CitroMotion.easeOut,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
@@ -3253,13 +3232,12 @@ class _FoodSheetState extends State<_FoodSheet> {
         onVerticalDragUpdate: _dragUpdate,
         onVerticalDragEnd: _dragEnd,
         onVerticalDragCancel: _dragCancel,
-        child: Container(
+        child: CitroGlassPanel(
+          readableText: true,
           height: height,
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(CitroColors.radii.modal),
-            ),
+          blurSigma: 10,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CitroColors.radii.modal),
           ),
           child: SafeArea(
             top: false,
@@ -3288,24 +3266,15 @@ class _FoodSheetState extends State<_FoodSheet> {
                             style: context.heading(size: CitroType.subtitle),
                           ),
                           const Spacer(),
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: c.surface2,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: c.line2),
-                              ),
-                              child: Center(
-                                child: AppIcon(
-                                  strokeSvg(AppIcons.close, width: 2.2),
-                                  size: 22,
-                                  color: c.inkSoft,
-                                ),
-                              ),
+                          CitroGlassIconButton(
+                            icon: AppIcon(
+                              strokeSvg(AppIcons.close, width: 2.2),
+                              size: 22,
+                              color: c.inkSoft,
                             ),
+                            label: '关闭',
+                            onTap: () => Navigator.pop(context),
+                            size: 42,
                           ),
                         ],
                       ),
@@ -3370,6 +3339,8 @@ class _FoodSheetState extends State<_FoodSheet> {
                                           duration: const Duration(
                                             milliseconds: 80,
                                           ),
+                                          switchInCurve: CitroMotion.easeOut,
+                                          switchOutCurve: CitroMotion.exit,
                                           transitionBuilder: (child, anim) =>
                                               ScaleTransition(
                                                 scale: Tween(
@@ -3462,6 +3433,7 @@ class _FoodSheetState extends State<_FoodSheet> {
       onTap: () => _select(value),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
+        curve: CitroMotion.easeOut,
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(

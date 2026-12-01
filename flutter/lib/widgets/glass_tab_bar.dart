@@ -44,7 +44,7 @@ class GlassTab {
   });
 }
 
-/// 模块页自带的底部导航：和首页 [CitroTabBar] 同一套液态玻璃材质。
+/// 模块页自带的底部导航：和首页 [CitroTabBar] 同一套液态玻璃材质与弹簧镜片。
 ///
 /// 左边几格平分剩余宽度，[showCici] 时最右侧挂一颗 CICI 圆形按钮；
 /// 整条浮在内容之上，贴屏幕底部、左右各留 8pt、避开安全区。
@@ -91,30 +91,35 @@ class GlassTabBar extends StatelessWidget {
     final reduce = CitroMotion.reduced(context);
     const double barHeight = 62;
     const double ciciSize = 62;
-    // 与主导航一致：选中强调色，未选中半透明墨色。
     final active = activeColor ?? c.accentInk;
     final inactive =
-        inactiveColor ?? c.ink.withValues(alpha: c.dark ? .58 : .52);
+        inactiveColor ?? c.ink.withValues(alpha: c.dark ? .78 : .84);
 
     Widget bar(BuildContext context) {
       final tabs = tabsBuilder?.call(context) ?? this.tabs;
-      // 与主导航一致：按内容收窄、居中，每格固定 68 宽。
       return Row(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CitroDock(
+          CitroTabDock(
             height: barHeight,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: CitroTabStrip(
-                index: index,
-                itemWidth: 70,
-                height: barHeight,
-                items: [
-                  for (var i = 0; i < tabs.length; i++)
-                    _slot(context, tabs[i], i, active, inactive, reduce, c),
-                ],
-              ),
+            itemWidth: 70,
+            itemCount: tabs.length,
+            child: CitroTabStrip(
+              index: index,
+              itemWidth: 70,
+              height: barHeight,
+              onChanged: onChanged,
+              activeColor: active,
+              inactiveColor: inactive,
+              items: [
+                for (final tab in tabs)
+                  CitroTabItem(
+                    label: tab.label,
+                    semanticLabel: tab.semanticsLabel,
+                    icon: _tabIcon(context, tab, active),
+                  ),
+              ],
             ),
           ),
           if (showCici) ...[
@@ -134,11 +139,11 @@ class GlassTabBar extends StatelessWidget {
       bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.x1,
       child: AnimatedSlide(
         offset: visible ? Offset.zero : const Offset(0, 1.5),
-        duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+        duration: reduce ? Duration.zero : CitroMotion.popover,
         curve: CitroMotion.easeOut,
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+          duration: reduce ? Duration.zero : CitroMotion.popover,
           child: IgnorePointer(
             ignoring: !visible,
             // 子树统一补上 CitroSkin：听隅的 Theme 没有这个扩展，
@@ -146,8 +151,6 @@ class GlassTabBar extends StatelessWidget {
             child: Theme(
               data: Theme.of(context).copyWith(extensions: [CitroSkin(c)]),
               child: RepaintBoundary(
-                // Builder 保证 bar 拿到的是 Theme 之下的 context（听隅子树没有
-                // CitroSkin，slot 里的 context.body / context.c 都依赖它）。
                 child: Builder(
                   builder: (context) => listenable == null
                       ? bar(context)
@@ -164,117 +167,60 @@ class GlassTabBar extends StatelessWidget {
     );
   }
 
-  Widget _slot(
-    BuildContext context,
-    GlassTab tab,
-    int slot,
-    Color active,
-    Color inactive,
-    bool reduce,
-    CitroColors c,
-  ) {
-    final isActive = index == slot;
-    // 选中态：强调色图标 + 文字，底下垫一枚浅胶囊。
-    final fg = isActive ? active : inactive;
+  Widget _tabIcon(BuildContext context, GlassTab tab, Color active) {
+    final c = context.c;
     final icon = tab.svg != null
-        ? AppIcon(strokeSvg(tab.svg!, width: isActive ? 2.3 : 2), size: 22, color: fg)
+        ? AppIcon(strokeSvg(tab.svg!, width: 2.2), size: 22)
         : tab.icon != null
-        ? Icon(tab.icon, size: 22, color: fg)
+        ? Icon(tab.icon, size: 22)
         : const SizedBox.shrink();
-    return Semantics(
-      button: true,
-      selected: isActive,
-      label: tab.semanticsLabel ?? tab.label,
-      child: Pressable(
-        key: tab.key,
-        onTap: () => onChanged(slot),
-        hoverLift: 0,
-        hoverShadow: false,
-        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-        // 选中项垫一枚强调色浅胶囊（iOS 26 标签栏的选中态）。
-        child: AnimatedContainer(
-          duration: reduce ? Duration.zero : CitroMotion.hover,
-          curve: CitroMotion.easeColor,
-          height: 50,
-          // 选中底由 CitroTabStrip 的滑动指示器画。
-          decoration: const BoxDecoration(),
-          child: Center(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedScale(
-                  scale: isActive ? 1 : .94,
-                  duration: reduce ? Duration.zero : CitroMotion.press,
-                  curve: CitroMotion.easeOut,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      icon,
-                      const SizedBox(height: 2),
-                      // 文字不再自带语义：外面已经用 Semantics(label:) 报了 Tab 名。
-                      ExcludeSemantics(
-                        child: Text(
-                          tab.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.body(
-                            size: 10.5,
-                            weight: isActive
-                                ? CitroType.strong
-                                : CitroType.medium,
-                            color: fg,
-                            height: 1,
-                          ),
-                        ),
+    return KeyedSubtree(
+      key: tab.key,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          icon,
+          if (tab.badge > 0)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: CitroPop(
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: _badgeSide(tab.badge),
+                    height: _badgeSide(tab.badge),
+                    decoration: BoxDecoration(
+                      color: c.danger,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      tab.badge > 99 ? '99+' : '${tab.badge}',
+                      style: context.body(
+                        size: 8,
+                        weight: CitroType.strong,
+                        color: c.bg,
+                        height: 1,
                       ),
-                    ],
+                    ),
                   ),
                 ),
-                if (tab.badge > 0)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: CitroPop(
-                      child: ExcludeSemantics(
-                        child: Container(
-                          // 圆形角标：直径随字数长，始终是正圆（不再是胶囊）。
-                          width: _badgeSide(tab.badge),
-                          height: _badgeSide(tab.badge),
-                          decoration: BoxDecoration(
-                            color: c.danger,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            tab.badge > 99 ? '99+' : '${tab.badge}',
-                            style: context.body(
-                              size: 8,
-                              weight: CitroType.strong,
-                              color: c.bg,
-                              height: 1,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (tab.dot)
-                  Positioned(
-                    right: -4,
-                    top: -2,
-                    child: Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: tab.dotColor ?? active,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
-          ),
-        ),
+          if (tab.dot)
+            Positioned(
+              right: -4,
+              top: -2,
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: tab.dotColor ?? active,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

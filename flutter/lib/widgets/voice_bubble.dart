@@ -137,10 +137,7 @@ class _VoiceBubbleState extends State<VoiceBubble> {
             Container(
               width: 26,
               height: 26,
-              decoration: BoxDecoration(
-                color: c.ink,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle),
               child: Center(
                 child: Icon(
                   playing ? Icons.pause : Icons.play_arrow,

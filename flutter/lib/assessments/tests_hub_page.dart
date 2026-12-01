@@ -146,9 +146,15 @@ class _TestsHubPageState extends State<TestsHubPage> {
               Positioned(
                 top: 8,
                 left: 8,
-                child: IconButton(
-                  icon: Icon(Icons.close_rounded, color: c.ink),
-                  onPressed: () => Navigator.of(context).pop(),
+                child: CitroGlassIconButton(
+                  icon: AppIcon(
+                    strokeSvg(AppIcons.close, width: 2.2),
+                    size: 18,
+                    color: c.ink,
+                  ),
+                  label: '关闭',
+                  onTap: () => Navigator.of(context).pop(),
+                  size: 40,
                 ),
               ),
             ],

@@ -18,10 +18,7 @@ void main() {
     });
 
     test('整张图无彩色时返回 null', () {
-      expect(
-        extractAccentColor(10, 10, (_, _) => (90, 90, 90)),
-        isNull,
-      );
+      expect(extractAccentColor(10, 10, (_, _) => (90, 90, 90)), isNull);
     });
   });
 
@@ -79,9 +76,9 @@ void main() {
         final l = AmbientPalette.light;
         final d = AmbientPalette.dark;
         expect(_contrast(l.accentInk, l.accentLt), greaterThanOrEqualTo(4.5));
-        expect(_contrast(l.onAccent, l.accent), greaterThanOrEqualTo(4.5));
+        expect(_contrast(l.onAccent, l.accent2), greaterThanOrEqualTo(4.5));
         expect(_contrast(d.accentInk, d.accentLt), greaterThanOrEqualTo(4.5));
-        expect(_contrast(d.onAccent, d.accent), greaterThanOrEqualTo(4.5));
+        expect(_contrast(d.onAccent, d.accent2), greaterThanOrEqualTo(4.5));
       }
     });
   });

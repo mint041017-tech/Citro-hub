@@ -204,9 +204,7 @@ class _CiciComposerState extends State<CiciComposer>
       });
       _hideOverlay();
       AppToast.show(context, '麦克风没有启动，再说一次试试');
-      unawaited(
-        _showVoiceHelp(title: '麦克风没有启动', note: '录音启动超时。'),
-      );
+      unawaited(_showVoiceHelp(title: '麦克风没有启动', note: '录音启动超时。'));
     });
     final started = await starting;
     _startingTimer?.cancel();
@@ -352,18 +350,15 @@ class _CiciComposerState extends State<CiciComposer>
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final c = ctx.c;
-        return Container(
+        return CitroGlassPanel(
           padding: EdgeInsets.fromLTRB(
             18,
             14,
             18,
             MediaQuery.paddingOf(ctx).bottom + 16,
           ),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(CitroColors.radii.modal),
-            ),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CitroColors.radii.modal),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -441,11 +436,14 @@ class _CiciComposerState extends State<CiciComposer>
         right: 16,
         bottom: _overlayBottom,
         child: FadeTransition(
-          opacity: CurvedAnimation(parent: anim, curve: CitroMotion.easeOut),
+          opacity: anim.drive(CurveTween(curve: CitroMotion.easeOut)),
           child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, .05), end: Offset.zero)
-                .animate(
-                  CurvedAnimation(parent: anim, curve: CitroMotion.easeOut),
+            position:
+                Tween<Offset>(
+                  begin: const Offset(0, .05),
+                  end: Offset.zero,
+                ).animate(
+                  anim.drive(CurveTween(curve: CitroMotion.easeOut)),
                 ),
             child: _buildOverlayBody(context),
           ),
@@ -545,8 +543,8 @@ class _CiciComposerState extends State<CiciComposer>
                     _startingMic
                         ? '正在启动麦克风…'
                         : _slideCancel
-                            ? '松开取消'
-                            : (_recognizing ? '正在识别…' : '松开发送'),
+                        ? '松开取消'
+                        : (_recognizing ? '正在识别…' : '松开发送'),
                     style: context.ui(
                       size: CitroType.caption,
                       weight: CitroType.strong,
@@ -583,10 +581,8 @@ class _CiciComposerState extends State<CiciComposer>
                     _preview.isNotEmpty
                         ? _preview
                         : (_startingMic
-                            ? '正在启动麦克风…'
-                            : (_recognizing
-                                ? '正在转成文字…'
-                                : '正在听，说完松手')),
+                              ? '正在启动麦克风…'
+                              : (_recognizing ? '正在转成文字…' : '正在听，说完松手')),
                     style: context.ui(
                       size: CitroType.bodyLg,
                       color: _preview.isNotEmpty ? c.bg : c.bg.withAlpha(150),
@@ -714,56 +710,58 @@ class _CiciComposerState extends State<CiciComposer>
         MediaQuery.paddingOf(context).bottom + 8,
       ),
       child: Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        // 玻璃胶囊输入栏：叠在 CiCi 面板玻璃上的二层玻璃 + 亮边。
         decoration: BoxDecoration(
-          color: c.dark ? const Color(0x1AFFFFFF) : const Color(0x99FFFFFF),
           borderRadius: BorderRadius.circular(CitroColors.radii.chip),
           boxShadow: CitroColors.shadows.sm(c),
         ),
-        child: Row(
-          children: [
-            round(
-              AppIcons.image,
-              onTap: widget.picking || widget.sending
-                  ? null
-                  : widget.onPickImage,
-              child: widget.picking
-                  ? SizedBox(
-                      width: 15,
-                      height: 15,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.8,
-                        color: c.accent,
-                      ),
-                    )
-                  : null,
-            ),
-            Expanded(child: input),
-            // 麦克风：短按切换「按住说话」模式，长按直接开始录音。
-            Listener(
-              onPointerDown: (_) => _micDown(),
-              onPointerUp: (_) => _micUp(),
-              onPointerCancel: (_) => _micUp(),
-              child: Semantics(
-                label: '点按切换语音，长按说话',
-                button: true,
-                child: round(
-                  AppIcons.mic,
-                  active: _voiceMode,
-                  onTap: () {
-                    if (_micLongPressed) {
-                      _micLongPressed = false;
-                      return;
-                    }
-                    if (!widget.sending) _toggleVoice();
-                  },
+        child: CitroGlass(
+          height: 58,
+          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          tint: c.dark ? const Color(0x33000000) : const Color(0x40FFFFFF),
+          child: Row(
+            children: [
+              round(
+                AppIcons.image,
+                onTap: widget.picking || widget.sending
+                    ? null
+                    : widget.onPickImage,
+                child: widget.picking
+                    ? SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: c.accent,
+                        ),
+                      )
+                    : null,
+              ),
+              Expanded(child: input),
+              // 麦克风：短按切换「按住说话」模式，长按直接开始录音。
+              Listener(
+                onPointerDown: (_) => _micDown(),
+                onPointerUp: (_) => _micUp(),
+                onPointerCancel: (_) => _micUp(),
+                child: Semantics(
+                  label: '点按切换语音，长按说话',
+                  button: true,
+                  child: round(
+                    AppIcons.mic,
+                    active: _voiceMode,
+                    onTap: () {
+                      if (_micLongPressed) {
+                        _micLongPressed = false;
+                        return;
+                      }
+                      if (!widget.sending) _toggleVoice();
+                    },
+                  ),
                 ),
               ),
-            ),
-            // 只留麦克风：发送交给键盘的回车，语音/文字切换也靠它。
-          ],
+              // 只留麦克风：发送交给键盘的回车，语音/文字切换也靠它。
+            ],
+          ),
         ),
       ),
     );

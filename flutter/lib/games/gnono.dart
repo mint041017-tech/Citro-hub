@@ -14,11 +14,12 @@ import '../services/game_sfx.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import '../widgets/browser_effects.dart';
 import 'game_identity.dart';
 import 'game_random.dart';
 import 'game_ui.dart';
 import 'game_common.dart' show showGameLeaderboard, fmtDuration;
+import '../theme/glass.dart';
+import '../widgets/paper.dart';
 
 class GameNonoPage extends StatefulWidget {
   const GameNonoPage({super.key});
@@ -557,12 +558,7 @@ class _NonoBoardState extends State<_NonoBoard> {
     );
   }
 
-  Widget _grid(
-    double cell,
-    double hintColW,
-    double hintRowH,
-    Color paper,
-  ) {
+  Widget _grid(double cell, double hintColW, double hintRowH, Color paper) {
     // 纸面谜题：空格与提示区铺同一张纸，格线由 2px 间隙里的
     // identity.soft 低透明透出来；浅色用固定纸白，深色用深卡面。
     final gap = const SizedBox(width: _gap, height: _gap);
@@ -664,25 +660,25 @@ class _RowHint extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-          for (var i = 0; i < hints.length; i++) ...[
-            if (i > 0) const SizedBox(width: 3),
-            Text(
-              '${hints[i]}',
-              style: context
-                  .body(
-                    size: CitroType.meta,
-                    weight: CitroType.strong,
-                    // 完成行：划线 + 降饱和的深色，不用低对比的浅色。
-                    color: done ? doneInk : hintInk,
-                  )
-                  .copyWith(
-                    decoration: done ? TextDecoration.lineThrough : null,
-                    decorationColor: doneInk,
-                    decorationThickness: 1.5,
-                  ),
-            ),
+            for (var i = 0; i < hints.length; i++) ...[
+              if (i > 0) const SizedBox(width: 3),
+              Text(
+                '${hints[i]}',
+                style: context
+                    .body(
+                      size: CitroType.meta,
+                      weight: CitroType.strong,
+                      // 完成行：划线 + 降饱和的深色，不用低对比的浅色。
+                      color: done ? doneInk : hintInk,
+                    )
+                    .copyWith(
+                      decoration: done ? TextDecoration.lineThrough : null,
+                      decorationColor: doneInk,
+                      decorationThickness: 1.5,
+                    ),
+              ),
+            ],
           ],
-        ],
         ),
       ),
     );
@@ -776,7 +772,9 @@ class _NonoCell extends StatelessWidget {
                   style: context.body(
                     size: (size * 0.42).clamp(14.0, 26.0),
                     weight: CitroType.strong,
-                    color: c.dark ? Color.lerp(c.ink, id.primary, .18) : id.deep,
+                    color: c.dark
+                        ? Color.lerp(c.ink, id.primary, .18)
+                        : id.deep,
                   ),
                 ),
               )
@@ -801,36 +799,27 @@ class _NonoOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final id = GameIdentityScope.of(context);
-    return ClipRRect(
+    return CitroGlassPanel(
       borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      child: CitroBackdropBlur(
-        sigma: 6,
-        child: Container(
-          decoration: BoxDecoration(
-            color: c.surface.withValues(alpha: 0.96),
-            border: Border.all(color: id.deep.withAlpha(80)),
-            borderRadius: BorderRadius.circular(CitroColors.radii.card),
+      material: CitroGlassMaterial.regular,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '恭喜完成！',
+            style: context.heading(
+              size: CitroType.heading,
+              color: c.dark ? id.onDark() : id.primaryInk,
+            ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                '恭喜完成！',
-                style: context.heading(
-                  size: CitroType.heading,
-                  color: c.dark ? id.onDark() : id.primaryInk,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '用时 ${fmtDuration(seconds)} · 得分 $score',
-                style: context.body(size: CitroType.meta, color: c.ink2),
-              ),
-              const SizedBox(height: 10),
-              GameActionButton(label: '再来一局', primary: true, onTap: onRetry),
-            ],
+          const SizedBox(height: 6),
+          Text(
+            '用时 ${fmtDuration(seconds)} · 得分 $score',
+            style: context.body(size: CitroType.meta, color: c.ink2),
           ),
-        ),
+          const SizedBox(height: 10),
+          GameActionButton(label: '再来一局', primary: true, onTap: onRetry),
+        ],
       ),
     );
   }

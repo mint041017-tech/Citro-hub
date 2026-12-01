@@ -100,8 +100,8 @@ class CitroTabletSidebar extends StatelessWidget {
         ),
       ),
       child: CitroBackground(
-          // 侧栏透明：露出壳层那张沉浸背景。
-          color: Colors.transparent,
+        // 侧栏透明：露出壳层那张沉浸背景。
+        color: Colors.transparent,
         child: SafeArea(
           right: false,
           child: Padding(
@@ -222,16 +222,9 @@ class CitroTabletSidebar extends StatelessWidget {
                 const SizedBox(height: 8),
                 Pressable(
                   onTap: () => openMePage(context),
-                  child: Container(
+                  child: CitroGlassPanel(
                     padding: const EdgeInsets.all(AppSpacing.x1 + 4),
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.card,
-                      ),
-                      border: Border.all(color: c.line),
-                      boxShadow: CitroColors.shadows.card(c),
-                    ),
+                    borderRadius: BorderRadius.circular(CitroColors.radii.card),
                     child: Row(
                       children: [
                         CitroHero(
@@ -330,8 +323,8 @@ class CitroDuoRightRail extends StatelessWidget {
         border: Border(left: BorderSide(color: c.line)),
       ),
       child: CitroBackground(
-          // 侧栏透明：露出壳层那张沉浸背景。
-          color: Colors.transparent,
+        // 侧栏透明：露出壳层那张沉浸背景。
+        color: Colors.transparent,
         child: Padding(
           padding: EdgeInsets.fromLTRB(0, topInset, 12, 24),
           child: Column(
@@ -441,8 +434,8 @@ class CitroDuoCookRail extends StatelessWidget {
         border: Border(left: BorderSide(color: c.line)),
       ),
       child: CitroBackground(
-          // 侧栏透明：露出壳层那张沉浸背景。
-          color: Colors.transparent,
+        // 侧栏透明：露出壳层那张沉浸背景。
+        color: Colors.transparent,
         child: Padding(
           padding: EdgeInsets.fromLTRB(0, topInset, 12, 24),
           child: SingleChildScrollView(
@@ -493,8 +486,8 @@ class CitroDuoBackRail extends StatelessWidget {
         border: Border(left: BorderSide(color: c.line)),
       ),
       child: CitroBackground(
-          // 侧栏透明：露出壳层那张沉浸背景。
-          color: Colors.transparent,
+        // 侧栏透明：露出壳层那张沉浸背景。
+        color: Colors.transparent,
         child: Padding(
           padding: EdgeInsets.fromLTRB(0, topInset, 12, 8),
           child: Column(
@@ -784,7 +777,9 @@ class _SidebarItem extends StatelessWidget {
                   color: active ? c.accent : c.surface2,
                   borderRadius: BorderRadius.circular(AppSpacing.x1),
                   border: Border.all(
-                    color: active ? c.accent : c.line.withValues(alpha: c.line.a * (180) / 255),
+                    color: active
+                        ? c.accent
+                        : c.line.withValues(alpha: c.line.a * (180) / 255),
                   ),
                 ),
                 child: Center(

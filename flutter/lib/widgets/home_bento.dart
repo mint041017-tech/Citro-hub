@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/motion.dart';
@@ -87,6 +89,7 @@ class _BentoEntranceState extends State<_BentoEntrance>
     end: Offset.zero,
   ).animate(_t);
   bool _started = false;
+  Timer? _stagger;
 
   @override
   void didChangeDependencies() {
@@ -96,13 +99,14 @@ class _BentoEntranceState extends State<_BentoEntrance>
     if (CitroMotion.lite(context)) return;
     _ctrl.value = 0;
     final delay = CitroMotion.staggerStep * widget.order.clamp(0, 8);
-    Future.delayed(delay, () {
+    _stagger = Timer(delay, () {
       if (mounted) _ctrl.forward();
     });
   }
 
   @override
   void dispose() {
+    _stagger?.cancel();
     _ctrl.dispose();
     super.dispose();
   }

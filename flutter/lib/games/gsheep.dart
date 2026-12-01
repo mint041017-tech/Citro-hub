@@ -13,6 +13,8 @@ import '../theme/tokens.dart';
 import 'game_random.dart';
 import 'game_ui.dart';
 import 'game_common.dart' show showGameLeaderboard;
+import '../theme/glass.dart';
+import '../widgets/paper.dart';
 
 // ---------------------------------------------------------------------------
 // 羊了个羊 —— 复刻 web 原版 #gsheepPage（index.html 内联脚本 gsheep* 系列）。
@@ -1489,12 +1491,9 @@ class GameSheepView extends StatelessWidget {
     final id = GameIdentityScope.of(context);
     return GestureDetector(
       onTap: () {},
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surface.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(CitroColors.radii.card),
-          border: Border.all(color: id.deep.withAlpha(80)),
-        ),
+      child: CitroGlassPanel(
+        borderRadius: BorderRadius.circular(CitroColors.radii.card),
+        material: CitroGlassMaterial.regular,
         padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

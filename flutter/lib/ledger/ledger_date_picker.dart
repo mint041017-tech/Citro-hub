@@ -125,10 +125,7 @@ class _LedgerDateTimeDialogState extends State<_LedgerDateTimeDialog> {
           if (_showDate) _calendar(context),
           if (_showDate && _showTime) const SizedBox(height: 8),
           if (_showTime) _timeBox(context),
-          if (_showQuickChips) ...[
-            const SizedBox(height: 10),
-            _quickChips(),
-          ],
+          if (_showQuickChips) ...[const SizedBox(height: 10), _quickChips()],
           const SizedBox(height: 14),
           Row(
             children: [
@@ -228,13 +225,12 @@ class _LedgerDateTimeDialogState extends State<_LedgerDateTimeDialog> {
               child: GridView.builder(
                 padding: EdgeInsets.zero,
                 physics: const NeverScrollableScrollPhysics(),
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 7,
-                      mainAxisSpacing: 1,
-                      crossAxisSpacing: 1,
-                      childAspectRatio: 1,
-                    ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 1,
+                  crossAxisSpacing: 1,
+                  childAspectRatio: 1,
+                ),
                 itemCount: total,
                 itemBuilder: (context, index) {
                   final dayNumber = index - lead + 1;
@@ -466,10 +462,7 @@ class _LedgerQuickTimeChip extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
 
-  const _LedgerQuickTimeChip({
-    required this.text,
-    required this.onTap,
-  });
+  const _LedgerQuickTimeChip({required this.text, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

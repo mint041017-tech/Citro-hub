@@ -102,5 +102,9 @@
 	<string>用于获取你所在城市的天气；拒绝后仍可使用默认城市。</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>用于识别你所在城市并提供当地天气。</string>
+	<!-- 原生真折射液态玻璃需要 Flutter GPU（预览特性）；
+	     不开就退回 liquid_glass_widgets 的 2D 玻璃着色器。 -->
+	<key>FLTEnableFlutterGPU</key>
+	<true/>
 </dict>
 </plist>

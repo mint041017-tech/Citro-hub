@@ -147,8 +147,8 @@ class CitroCardFlight {
       return;
     }
     final overlay = Overlay.of(context, rootOverlay: true);
-    final image = await snapshotOf(context, rect);
     final theme = context.c;
+    final image = await snapshotOf(context, rect);
 
     final vsync = _TickerProvider();
 

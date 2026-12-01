@@ -15,6 +15,7 @@ import 'game_common.dart';
 import 'game_identity.dart';
 import 'game_random.dart';
 import 'game_ui.dart';
+import '../theme/glass.dart';
 
 class GameSnakePage extends StatefulWidget {
   const GameSnakePage({super.key});
@@ -23,11 +24,7 @@ class GameSnakePage extends StatefulWidget {
 }
 
 class _GameSnakePageState extends State<GameSnakePage> {
-  static const _diffs = <String, int>{
-    'easy': 160,
-    'std': 110,
-    'hard': 70,
-  };
+  static const _diffs = <String, int>{'easy': 160, 'std': 110, 'hard': 70};
   static const gridSize = 17;
 
   String diff = 'std';
@@ -298,54 +295,53 @@ class GameSnakeView extends StatelessWidget {
       boardGap: 0,
       // 棋盘尺寸只吃内容区约束：竖屏扣除方向盘与键盘提示，横屏 / 平板与
       // 方向盘并排，不再读 MediaQuery（按屏幕宽算在横屏必然裁切）。
-      board: LayoutBuilder(builder: (context, cons) {
-        final w = cons.maxWidth.isFinite ? cons.maxWidth : 360.0;
-        final h = cons.maxHeight.isFinite ? cons.maxHeight : double.infinity;
-        final wide = w >= 600;
-        final keyboard = keyboardMode && !kIsWeb;
-        const dpad = 240.0;
-        final hint = (keyboard || kIsWeb) ? 26.0 : 0.0;
-        var maxW = w;
-        var maxH = h;
-        // 竖屏棋盘按内容宽算：方向盘在棋盘下方，整页可滚，不必给它预留高度
-        // （棋盘区在 SingleChildScrollView 里，maxHeight 恒为无限，扣了只会
-        // 白白把棋盘压小）。横屏 / 平板与方向盘并排时才扣宽度。
-        if (keyboard) {
-          if (h.isFinite) maxH = h - hint;
-        } else if (wide) {
-          maxW = w - dpad - 24;
-          if (kIsWeb && h.isFinite) maxH = h - hint;
-        }
-        final boardW = math.max(140.0, math.min(520.0, math.min(maxW, maxH)));
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (keyboard) ...[
-              _board(context, boardW),
-              const SizedBox(height: 8),
-              _hint(context),
-            ] else if (wide)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  _board(context, boardW),
-                  const SizedBox(width: 24),
-                  _dpad(context),
-                ],
-              )
-            else ...[
-              _board(context, boardW),
-              const SizedBox(height: 6),
-              _dpad(context),
+      board: LayoutBuilder(
+        builder: (context, cons) {
+          final w = cons.maxWidth.isFinite ? cons.maxWidth : 360.0;
+          final h = cons.maxHeight.isFinite ? cons.maxHeight : double.infinity;
+          final wide = w >= 600;
+          final keyboard = keyboardMode && !kIsWeb;
+          const dpad = 240.0;
+          final hint = (keyboard || kIsWeb) ? 26.0 : 0.0;
+          var maxW = w;
+          var maxH = h;
+          // 竖屏棋盘按内容宽算：方向盘在棋盘下方，整页可滚，不必给它预留高度
+          // （棋盘区在 SingleChildScrollView 里，maxHeight 恒为无限，扣了只会
+          // 白白把棋盘压小）。横屏 / 平板与方向盘并排时才扣宽度。
+          if (keyboard) {
+            if (h.isFinite) maxH = h - hint;
+          } else if (wide) {
+            maxW = w - dpad - 24;
+            if (kIsWeb && h.isFinite) maxH = h - hint;
+          }
+          final boardW = math.max(140.0, math.min(520.0, math.min(maxW, maxH)));
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (keyboard) ...[
+                _board(context, boardW),
+                const SizedBox(height: 8),
+                _hint(context),
+              ] else if (wide)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _board(context, boardW),
+                    const SizedBox(width: 24),
+                    _dpad(context),
+                  ],
+                )
+              else ...[
+                _board(context, boardW),
+                const SizedBox(height: 6),
+                _dpad(context),
+              ],
+              if (kIsWeb) ...[const SizedBox(height: 8), _hint(context)],
             ],
-            if (kIsWeb) ...[
-              const SizedBox(height: 8),
-              _hint(context),
-            ],
-          ],
-        );
-      }),
+          );
+        },
+      ),
     );
   }
 
@@ -419,12 +415,9 @@ class GameSnakeView extends StatelessWidget {
   Widget _overlay(BuildContext context) {
     final c = context.c;
     final identity = GameIdentityScope.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface.withValues(alpha: 0.96),
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      ),
+    return CitroGlassPanel(
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
+      material: CitroGlassMaterial.regular,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -610,8 +603,7 @@ class _SnakeBoardPainter extends CustomPainter {
     if (snake.isEmpty) return;
 
     // 蛇身：圆角折线穿过每个格子中心。
-    final path = Path()
-      ..moveTo(center(snake.first.x), center(snake.first.y));
+    final path = Path()..moveTo(center(snake.first.x), center(snake.first.y));
     for (var i = 1; i < snake.length; i++) {
       path.lineTo(center(snake[i].x), center(snake[i].y));
     }

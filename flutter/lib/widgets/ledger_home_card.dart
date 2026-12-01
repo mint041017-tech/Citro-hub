@@ -392,7 +392,7 @@ class _LedgerHomeCardState extends State<LedgerHomeCard> {
     final c = context.c;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           // 与待办卡的指标块一致：一层很淡的强调色玻璃。
           color: c.accent.withValues(alpha: c.dark ? .16 : .10),

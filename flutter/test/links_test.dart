@@ -18,4 +18,11 @@ void main() {
     expect(normalizeWebUrl(' https://example.com/a '), 'https://example.com/a');
     expect(normalizeWebUrl(''), isNull);
   });
+
+  test('only http/https URLs survive normalization', () {
+    expect(normalizeWebUrl('javascript:alert(1)'), isNull);
+    expect(normalizeWebUrl('intent://scan/#Intent;end'), isNull);
+    expect(normalizeWebUrl('file:///etc/passwd'), isNull);
+    expect(normalizeWebUrl('http://example.com/a'), 'http://example.com/a');
+  });
 }

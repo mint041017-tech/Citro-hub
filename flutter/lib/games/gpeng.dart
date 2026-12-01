@@ -524,7 +524,12 @@ class _GamePengPageState extends State<GamePengPage>
     _bounces++;
     _score += _bouncePts.toInt();
     _burst(x, y, _identity.primary, 8);
-    _addFloat('+2', x, y - 16 * _layout.sc, color: pengPalette(_identity, _colors).floatInk);
+    _addFloat(
+      '+2',
+      x,
+      y - 16 * _layout.sc,
+      color: pengPalette(_identity, _colors).floatInk,
+    );
     _shake = math.min(8, _shake + 2);
     GameSfx.bounce();
   }
@@ -587,8 +592,9 @@ class _GamePengPageState extends State<GamePengPage>
     _frameTicker.resetElapsed();
     _syncScene(_clock.elapsedMilliseconds.toDouble());
     setState(() {});
-    await context.app.saveLocalBest('peng', _score);
-    await context.app.submitScore('peng', _score);
+    final app = context.app;
+    await app.saveLocalBest('peng', _score);
+    await app.submitScore('peng', _score);
     if (mounted) setState(() {});
   }
 
@@ -931,9 +937,7 @@ class GamePengView extends StatelessWidget {
                 onPointerMove: overlayVisible
                     ? null
                     : (e) => onPointerMove?.call(e.localPosition),
-                onPointerUp: overlayVisible
-                    ? null
-                    : (_) => onPointerUp?.call(),
+                onPointerUp: overlayVisible ? null : (_) => onPointerUp?.call(),
                 onPointerCancel: overlayVisible
                     ? null
                     : (_) => onPointerUp?.call(),
@@ -981,20 +985,14 @@ class GamePengView extends StatelessWidget {
                                     .clamp(0.0, 1.0)
                                     .toDouble(),
                                 heightFactor: 1,
-                                child: ColoredBox(
-                                  color: palette.timebarFill,
-                                ),
+                                child: ColoredBox(color: palette.timebarFill),
                               )
                             : ValueListenableBuilder<double>(
                                 valueListenable: barProgress!,
                                 builder: (_, v, __) => FractionallySizedBox(
-                                  widthFactor: v
-                                      .clamp(0.0, 1.0)
-                                      .toDouble(),
+                                  widthFactor: v.clamp(0.0, 1.0).toDouble(),
                                   heightFactor: 1,
-                                  child: ColoredBox(
-                                    color: palette.timebarFill,
-                                  ),
+                                  child: ColoredBox(color: palette.timebarFill),
                                 ),
                               ),
                       ),
@@ -1049,8 +1047,7 @@ class GamePengView extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    if (overlayImproved)
-                      const TextSpan(text: '· 新纪录诞生！'),
+                    if (overlayImproved) const TextSpan(text: '· 新纪录诞生！'),
                   ],
                 ),
               ),
@@ -1072,11 +1069,8 @@ class _GapIv {
 }
 
 class _PengPainter extends CustomPainter {
-  _PengPainter(
-    this.data, {
-    Listenable? repaint,
-    required this.palette,
-  }) : super(repaint: repaint);
+  _PengPainter(this.data, {Listenable? repaint, required this.palette})
+    : super(repaint: repaint);
 
   final _PengFrameData data;
   final PengPalette palette;
@@ -1090,7 +1084,6 @@ class _PengPainter extends CustomPainter {
   double get nowMs => data.nowMs;
   String get state => data.state;
   double get addGapT => data.addGapT;
-
 
   @override
   void paint(Canvas canvas, Size size) {

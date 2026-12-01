@@ -20,12 +20,10 @@ Future<int?> showTimerMinutesSheet(
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final c = ctx.c;
-      return Container(
+      return CitroGlassPanel(
         height: 342,
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(CitroColors.radii.card)),
-          border: Border.all(color: c.line),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(CitroColors.radii.card),
         ),
         child: SafeArea(
           top: false,
@@ -52,7 +50,10 @@ Future<int?> showTimerMinutesSheet(
                         padding: const EdgeInsets.all(8),
                         child: Text(
                           '取消',
-                          style: ctx.body(size: CitroType.caption, color: c.inkSoft),
+                          style: ctx.body(
+                            size: CitroType.caption,
+                            color: c.inkSoft,
+                          ),
                         ),
                       ),
                     ),
@@ -109,14 +110,10 @@ Future<void> showTimerManageSheet(BuildContext context) async {
         builder: (ctx, _) {
           final tick = timer.tick;
           if (tick == null) {
-            return Container(
+            return CitroGlassPanel(
               padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(CitroColors.radii.card),
-                ),
-                border: Border.all(color: c.line),
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(CitroColors.radii.card),
               ),
               child: SafeArea(
                 top: false,
@@ -136,14 +133,10 @@ Future<void> showTimerManageSheet(BuildContext context) async {
             );
           }
           final total = math.max(1, tick.remainingSeconds);
-          return Container(
+          return CitroGlassPanel(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(CitroColors.radii.card),
-                ),
-              border: Border.all(color: c.line),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(CitroColors.radii.card),
             ),
             child: SafeArea(
               top: false,
@@ -163,16 +156,15 @@ Future<void> showTimerManageSheet(BuildContext context) async {
                     children: [
                       Text('计时中', style: ctx.heading(size: 20)),
                       const Spacer(),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(ctx),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: AppIcon(
-                            strokeSvg(AppIcons.close, width: 2.2),
-                            size: 18,
-                            color: c.inkSoft,
-                          ),
+                      CitroGlassIconButton(
+                        icon: AppIcon(
+                          strokeSvg(AppIcons.close, width: 2.2),
+                          size: 18,
+                          color: c.inkSoft,
                         ),
+                        label: '关闭',
+                        onTap: () => Navigator.pop(ctx),
+                        size: 32,
                       ),
                     ],
                   ),
@@ -264,7 +256,11 @@ Widget _option(BuildContext context, String label, VoidCallback onTap) {
       ),
       child: Text(
         label,
-        style: context.body(size: CitroType.small, weight: CitroType.medium, color: c.ink2),
+        style: context.body(
+          size: CitroType.small,
+          weight: CitroType.medium,
+          color: c.ink2,
+        ),
       ),
     ),
   );

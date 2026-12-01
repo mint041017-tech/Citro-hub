@@ -466,6 +466,7 @@ class NookController extends ChangeNotifier {
     for (final entry in _players.entries.toList()) {
       if (!ids.contains(entry.key)) {
         await entry.value.stop();
+        await entry.value.dispose();
         _loadedSources.remove(entry.key);
         _contextReady.remove(entry.key);
         _players.remove(entry.key);
@@ -513,7 +514,10 @@ class NookController extends ChangeNotifier {
     final player = _players.remove(id);
     _loadedSources.remove(id);
     _contextReady.remove(id);
-    if (player != null) await player.stop();
+    if (player != null) {
+      await player.stop();
+      await player.dispose();
+    }
     await _write('draft', jsonEncode(_draft()));
   }
 
@@ -548,7 +552,9 @@ class NookController extends ChangeNotifier {
     await dir.create(recursive: true);
     final id = 'local:${DateTime.now().millisecondsSinceEpoch}';
     final ext = (picked.extension ?? 'audio').toLowerCase();
-    final path = '${dir.path}/$id.$ext';
+    // Windows 文件名不允许 ':'，本地音频 id 带前缀会直接写失败。
+    final fileName = id.replaceAll(':', '_');
+    final path = '${dir.path}/$fileName.$ext';
     await File(path).writeAsBytes(bytes, flush: true);
     final probe = AudioPlayer();
     try {
@@ -586,7 +592,10 @@ class NookController extends ChangeNotifier {
     final player = _players.remove(id);
     _loadedSources.remove(id);
     _contextReady.remove(id);
-    if (player != null) await player.stop();
+    if (player != null) {
+      await player.stop();
+      await player.dispose();
+    }
     final path = local['path'] as String?;
     if (path != null && path.isNotEmpty) {
       try {

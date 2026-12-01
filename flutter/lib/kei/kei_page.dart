@@ -212,6 +212,7 @@ class _KeiPageState extends State<KeiPage> {
       final text = keiShareText(result: r.result, proto: proto);
       final fileName = 'Citro-Kei-${r.result.typeId}.png';
       final file = XFile.fromData(bytes, mimeType: 'image/png', name: fileName);
+      if (!target.mounted) return;
       final shareBox = target.findRenderObject();
       final shareOrigin = shareBox is RenderBox && shareBox.hasSize
           ? shareBox.localToGlobal(Offset.zero) & shareBox.size
@@ -246,20 +247,23 @@ class _KeiPageState extends State<KeiPage> {
     final c = context.c;
     final quit = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: c.sheet,
-        title: Text('退出测试？', style: context.heading(color: c.ink)),
-        content: Text('本次作答不会保存。', style: context.body(color: c.ink2)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('继续作答', style: context.body(color: c.accentInk)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('退出', style: context.body(color: c.danger)),
-          ),
-        ],
+      builder: (ctx) => CitroGlassPanel(
+        borderRadius: BorderRadius.circular(CitroColors.radii.modal),
+        child: AlertDialog(
+          backgroundColor: Colors.transparent,
+          title: Text('退出测试？', style: context.heading(color: c.ink)),
+          content: Text('本次作答不会保存。', style: context.body(color: c.ink2)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('继续作答', style: context.body(color: c.accentInk)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text('退出', style: context.body(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
     if (quit == true && mounted) Navigator.of(context).pop();
@@ -309,9 +313,15 @@ class _KeiPageState extends State<KeiPage> {
         Positioned(
           top: 8,
           left: 8,
-          child: IconButton(
-            icon: Icon(Icons.close_rounded, color: c.ink),
-            onPressed: onClose ?? () => Navigator.of(context).pop(),
+          child: CitroGlassIconButton(
+            icon: AppIcon(
+              strokeSvg(AppIcons.close, width: 2.2),
+              size: 18,
+              color: c.ink,
+            ),
+            label: '关闭',
+            onTap: onClose ?? () => Navigator.of(context).pop(),
+            size: 40,
           ),
         ),
       ],
@@ -871,38 +881,45 @@ class _KeiPageState extends State<KeiPage> {
     const labels = ['画像与占比', '五维与效度', '关系动力学'];
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      ),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => resultTab = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: resultTab == i ? c.surface : Colors.transparent,
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.inner,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      labels[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.body(
-                        size: CitroType.caption,
-                        weight: resultTab == i
-                            ? CitroType.strong
-                            : CitroType.medium,
-                        color: resultTab == i ? c.ink : c.inkSoft,
-                      ),
-                    ),
+              child: Semantics(
+                selected: resultTab == i,
+                child: Pressable(
+                  onTap: () => setState(() => resultTab = i),
+                  borderRadius: BorderRadius.circular(999),
+                  child: SizedBox(
+                    height: 38,
+                    child: resultTab == i
+                        ? CitroGlassPanel(
+                            borderRadius: BorderRadius.circular(999),
+                            child: Center(
+                              child: Text(
+                                labels[i],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.body(
+                                  size: CitroType.caption,
+                                  weight: CitroType.strong,
+                                  color: c.ink,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: Text(
+                              labels[i],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.body(
+                                size: CitroType.caption,
+                                weight: CitroType.medium,
+                                color: c.inkSoft,
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),

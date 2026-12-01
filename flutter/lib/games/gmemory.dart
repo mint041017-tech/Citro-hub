@@ -8,11 +8,12 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
-import '../widgets/browser_effects.dart';
 import 'game_identity.dart';
 import 'game_ui.dart';
 import 'game_common.dart' show showGameLeaderboard;
 import 'game_random.dart';
+import '../theme/glass.dart';
+import '../widgets/paper.dart';
 
 /// 记忆卡牌（web `#gmemPage`：index.html:8109-8143 + gmem JS 18096-18239）。
 ///
@@ -286,7 +287,9 @@ class GameMemoryView extends StatelessWidget {
           final w = cons.maxWidth.isFinite ? cons.maxWidth : 358.0;
           final h = cons.maxHeight.isFinite ? cons.maxHeight : 480.0;
           final portrait = h >= w;
-          final maxW = portrait ? math.min(w * 0.92, 480.0) : math.min(w, 480.0);
+          final maxW = portrait
+              ? math.min(w * 0.92, 480.0)
+              : math.min(w, 480.0);
           return _MemoryBoard(
             cards: cards,
             cols: meta.cols,
@@ -449,32 +452,27 @@ class _MemoryOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final identity = GameIdentityScope.of(context);
-    return ClipRRect(
+    return CitroGlassPanel(
       borderRadius: BorderRadius.circular(CitroColors.radii.card),
-      child: CitroBackdropBlur(
-        sigma: 6,
-        child: Container(
-          color: c.surface.withValues(alpha: 0.94),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                '配对完成！',
-                style: context.heading(
-                  size: CitroType.heading,
-                  color: identity.primaryInk,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '用时 $seconds 秒 · 步数 $moves · 得分 $score',
-                style: context.body(size: CitroType.meta, color: c.ink2),
-              ),
-              const SizedBox(height: 10),
-              GameActionButton(label: '再来一局', primary: true, onTap: onRetry),
-            ],
+      material: CitroGlassMaterial.regular,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '配对完成！',
+            style: context.heading(
+              size: CitroType.heading,
+              color: identity.primaryInk,
+            ),
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            '用时 $seconds 秒 · 步数 $moves · 得分 $score',
+            style: context.body(size: CitroType.meta, color: c.ink2),
+          ),
+          const SizedBox(height: 10),
+          GameActionButton(label: '再来一局', primary: true, onTap: onRetry),
+        ],
       ),
     );
   }

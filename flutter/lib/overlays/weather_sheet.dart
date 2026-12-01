@@ -290,27 +290,15 @@ class _CityPickerDialogState extends State<_CityPickerDialog> {
                   ],
                 ),
               ),
-              Pressable(
-                onTap: () => Navigator.of(context).pop(),
-                hoverLift: 0,
-                hoverShadow: false,
-                borderRadius: BorderRadius.circular(99),
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: c.surface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.line),
-                  ),
-                  child: Center(
-                    child: AppIcon(
-                      strokeSvg(AppIcons.close, width: 2.2),
-                      size: 14,
-                      color: c.ink2,
-                    ),
-                  ),
+              CitroGlassIconButton(
+                icon: AppIcon(
+                  strokeSvg(AppIcons.close, width: 2.2),
+                  size: 14,
+                  color: c.ink2,
                 ),
+                label: '关闭',
+                onTap: () => Navigator.of(context).pop(),
+                size: 32,
               ),
             ],
           ),

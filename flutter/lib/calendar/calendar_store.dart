@@ -36,6 +36,15 @@ class CalendarStore extends ChangeNotifier {
     unawaited(syncFromAccount());
   }
 
+  /// 登出/切换账号时清掉本机纪念日，避免串到下一个账号。
+  Future<void> clearLocal() async {
+    _pushTimer?.cancel();
+    _pushTimer = null;
+    await Prefs.setString(PrefKeys.calendarMarks, '');
+    resetForTest();
+    notifyListeners();
+  }
+
   /// 测试用：清空内存状态，让下一次 [ensureInit] 重新读本地缓存。
   void resetForTest() {
     _pushTimer?.cancel();
@@ -120,9 +129,16 @@ class CalendarStore extends ChangeNotifier {
     if (platform.isTest) return;
     if (!force && _accountSynced) return;
     if (!AppState.instance.loggedIn) return;
+    final account = AppState.instance.user?.name;
     _accountSynced = true;
     try {
       final json = await Api.calendarGet();
+      // 网络返回时已换号/退出：旧账号标记不能再写进新账号。
+      if (account == null ||
+          account != AppState.instance.user?.name ||
+          !AppState.instance.loggedIn) {
+        return;
+      }
       final remote = json['calendar'];
       final at = json['at'] is num ? (json['at'] as num).toInt() : 0;
       if (remote is Map && at > _updatedAt) {

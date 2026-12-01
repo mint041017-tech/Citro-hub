@@ -251,7 +251,6 @@ class _LedgerDraftSheetState extends State<_LedgerDraftSheet> {
       opacity: edit.selected ? 1 : .55,
       child: CitroCard(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        color: c.surface2,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
