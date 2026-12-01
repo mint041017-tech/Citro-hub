@@ -1,10 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../data/resources.dart';
 import '../services/platform.dart' as platform;
 import '../widgets/desktop_shell.dart';
 import '../theme/app_theme.dart';
-import '../theme/desktop_visual.dart';
 import '../theme/tokens.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/paper.dart';
@@ -38,8 +37,10 @@ class _ResPageState extends State<ResPage> {
     final hideDrivers =
         platform.isIOS && (widget.embedded || (layout?.tabletNav ?? false));
     return Scaffold(
+      // 资源库自身也铺统一背景：桌面端不再透出壳层（否则会出现整页白底），
+      // 手机端同样使用沉浸背景，避免 Scaffold 主题色露白。
+      backgroundColor: Colors.transparent,
       body: CitroBackground(
-        color: CitroDesktopVisual.active ? Colors.transparent : null,
         child: SafeArea(
           bottom: false,
           child: Center(

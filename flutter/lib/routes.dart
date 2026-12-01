@@ -189,7 +189,7 @@ class CitroRoutes {
     // 资源库：非 Windows 直接开独立页；Windows 落进 RootShell 的第 5 个 Tab
     // （见 CitroRoutes.tabs 与 RootShell._pageAt）。
     if (route == resources && !platform.isWindows) {
-      return CitroGlassGroup(child: const ResPage());
+      return const ResPage();
     }
     if (route == play) {
       return CitroLazyPage(

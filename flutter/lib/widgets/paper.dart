@@ -79,6 +79,7 @@ class _ImmersiveBackdrop extends StatelessWidget {
     return ValueListenableBuilder<CitroGlassVariant>(
       valueListenable: glassVariantNotifier,
       builder: (context, variant, _) => Stack(
+        fit: StackFit.expand,
         children: [
           Positioned.fill(child: ColoredBox(color: c.bg)),
           Positioned.fill(
