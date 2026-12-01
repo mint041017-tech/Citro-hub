@@ -50,6 +50,21 @@ const buildArgs = ['build', 'apk', '--' + buildType, '--dart-define=APP_VERSION=
 if (buildType === 'release') {
   buildArgs.push('--target-platform', 'android-arm64');
 }
+
+// Flutter 3.50 起 Android 侧要求 AGP 9，几个第三方插件仍是 AGP 8 的构建脚本，
+// 每次构建前按需打补丁（幂等，只改 android/build.gradle 的构建配置）。
+try {
+  cp.execFileSync(process.execPath, [path.join(dir, 'tool', 'patch_android_plugins.mjs')], {
+    cwd: dir,
+    stdio: 'inherit',
+    env,
+    windowsHide: true,
+  });
+} catch (e) {
+  console.error('\n❌ AGP 9 插件补丁失败');
+  process.exit(1);
+}
+
 console.log(`> flutter build apk --${buildType}${buildType === 'release' ? ' --target-platform android-arm64' : ''}  (v${version})`);
 try {
   cp.execFileSync(flutterBin, buildArgs, {

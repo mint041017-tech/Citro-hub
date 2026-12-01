@@ -4,7 +4,7 @@ import 'package:citro/games/sudoku/sudoku_puzzle.dart';
 import 'package:citro/games/sudoku/sudoku_solver.dart';
 import 'package:citro/theme/app_theme.dart';
 import 'package:citro/theme/tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<int> _classicSolution() => [

@@ -1,7 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'games/game_loader.dart';
 import 'services/platform.dart' as platform;

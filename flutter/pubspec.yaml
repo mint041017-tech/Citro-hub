@@ -13,6 +13,10 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # Flutter 3.50 起 package:flutter/material.dart、cupertino.dart 迁出 SDK，
+  # 分别由 material_ui / cupertino_ui 提供（旧导入仍可用但已弃用）。
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
   cupertino_icons: ^1.0.8
   http: ^1.2.2
   crypto: ^3.0.7

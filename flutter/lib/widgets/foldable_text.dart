@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 信息流里的长文折叠：超过 [maxLines] 行才出现「展开全文」。
 ///

@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+// Material/Cupertino 的本地化 delegate 已随 widget 库迁到 material_ui / cupertino_ui，
+// flutter_localizations 只保留 Widgets 层，避免同名符号冲突。
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart' as renderer;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../assessments/tests_hub_page.dart' deferred as testsPage;
 import '../kei/models.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 折叠屏四角的屏幕曲率远大于普通刘海安全区，纯 SafeArea 不会避让圆角。
 /// 在 Duo 上把左右上下的可用安全区各加一段，所有页面的 SafeArea 会一起生效。

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../overlays/ai_chat.dart';
 import '../overlays/coin_sheet.dart';

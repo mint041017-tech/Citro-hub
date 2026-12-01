@@ -79,4 +79,13 @@ Release 产物为 `build/web/`。桌面宽屏使用侧栏，窄屏使用底部�
 - 后端：`https://chimu-claw.xyz/trashapi`（`lib/services/api.dart`）
 - 包名 / Bundle ID：`com.chimu.crew`；Android minSdk 24 / targetSdk 36；iOS 15.0+
 - 字体子集：Kalam / ZCOOL KuaiLe / Caveat / Noto Sans SC（`assets/fonts`，按代码字符集裁剪）
-- 测试：`flutter test`（截图测试脚本已移除，避免 CI 依赖 goldens）
+- 测试：`flutter test`（583 个用例，含 golden 像素回归，goldens 在 `test/*/goldens/`）
+
+## Flutter / Android 工具链（3.50.1）
+
+- SDK：Flutter 3.50.1 stable（Dart 3.14.0）；Android 侧 Gradle 9.5.0、AGP 9.3.1、Kotlin 2.4.20。
+- 3.50 起 `package:flutter/material.dart` 与 `cupertino.dart` 迁出 SDK，改用 `material_ui` / `cupertino_ui` 包（已在 `pubspec.yaml` 声明）。本地化 delegate 也随之一分为三：`GlobalMaterialLocalizations` 来自 material_ui，`GlobalCupertinoLocalizations` 来自 cupertino_ui，`GlobalWidgetsLocalizations` 仍来自 flutter_localizations（见 `lib/main.dart`）。
+- AGP 9 会拒绝若干老插件的构建脚本（`proguard-android.txt`、`lintOptions`、条件性 apply kotlin 插件）。`node build.js` 构建前会自动跑 `tool/patch_android_plugins.mjs`，对 pub 缓存里的插件 `android/build.gradle` 做幂等改写：不改插件代码、不改版本号。直接 `flutter build apk` 而不经过 `build.js` 时，需要先手动执行一次该脚本。
+- `android/gradle.properties` 显式保持 `android.builtInKotlin=false`：老插件靠 `kotlin-android` 插件编译，与 AGP 9 内置 Kotlin 互斥。
+- golden 已按 3.50 引擎重生成（文字度量与玻璃阴影有 1~2px 级差异，视觉抽查无异常）。后续引擎升级若再动文字度量，用 `flutter test --update-goldens` 重跑并人工抽查。
+

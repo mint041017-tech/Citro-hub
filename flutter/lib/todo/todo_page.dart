@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../services/pomodoro.dart';
@@ -1857,7 +1857,6 @@ class _Timeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     if (tasks.isEmpty) {
       return CitroCard(
         padding: EdgeInsets.zero,

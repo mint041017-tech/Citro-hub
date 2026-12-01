@@ -8,7 +8,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/game_sfx.dart';
 import '../state/app_state.dart';
@@ -479,8 +479,8 @@ class _NonoBoardState extends State<_NonoBoard> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             _viewer.value = Matrix4.identity()
-              ..translate(offset.dx, offset.dy)
-              ..scale(scale);
+              ..translateByDouble(offset.dx, offset.dy, 0, 1)
+              ..scaleByDouble(scale, scale, scale, 1);
           });
         }
         return SizedBox(

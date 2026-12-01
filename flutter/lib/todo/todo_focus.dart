@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart' show CupertinoSwitch;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
+import 'package:material_ui/material_ui.dart';
 
 import '../overlays/pomodoro_sheet.dart';
 import '../services/pomodoro.dart';

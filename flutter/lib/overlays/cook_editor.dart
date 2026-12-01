@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 
 import '../services/ai.dart';
@@ -2409,7 +2409,7 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
     _dw = source.width * _k0;
     _dh = source.height * _k0;
     _controller.value = Matrix4.identity()
-      ..translate((_side - _dw) / 2, (_side - _dh) / 2);
+      ..translateByDouble((_side - _dw) / 2, (_side - _dh) / 2, 0, 1);
   }
 
   @override
