@@ -1,13 +1,11 @@
 {
-  "version": "3.7.0",
-  "versionCode": 3700,
-  "url": "https://obs.chimu-claw.xyz/APK/Citro-v3.7.0-release.apk",
-  "size": 66786650,
+  "version": "3.9.1",
+  "versionCode": 3901,
+  "url": "https://obs.chimu-claw.xyz/APK/Citro-v3.9.1-release.apk",
+  "size": 66852182,
   "notes": [
-    "3.6.1：",
-    "新增色调、透明、毛玻璃三种玻璃样式，可在我的页随时切换",
-    "透明模式支持低磨砂、高饱和折射霜冻，指定页面背景保持清晰",
-    "听隅、食谱日记、待办、日历、社区等页面玻璃与交互细节优化",
+    "3.9.1：",
+    "修好 2048 在手机上竖着滑不动：棋盘内滑动只移动方块，不再带着页面一起滚",
     "Android 仅含 arm64-v8a"
   ],
   "publishedAt": "2026-12-01",

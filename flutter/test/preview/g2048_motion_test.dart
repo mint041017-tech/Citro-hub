@@ -1,5 +1,6 @@
 // 2048 合并动效：滑动 / 合并 / 幽灵块清理 / 无效滑动抖动。
 //   flutter test test/preview/g2048_motion_test.dart
+import 'package:citro/games/game_random.dart';
 import 'package:citro/games/game_ui.dart';
 import 'package:citro/games/g2048.dart';
 import 'package:citro/services/prefs.dart';
@@ -36,6 +37,14 @@ Widget _host(Widget child) => AppScope(
     home: child,
   ),
 );
+
+/// 当前棋盘上「方块 id → 格子下标」，用来判断一次滑动有没有真的移动方块。
+Map<int, int> _indices(WidgetTester tester) {
+  final view = tester.widget<Game2048View>(find.byType(Game2048View));
+  return {
+    for (final e in (view.tiles ?? const {}).entries) e.key: e.value.index,
+  };
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -75,4 +84,46 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('棋盘内竖滑移动方块，而不是滚动页面', (tester) async {
+    // 窗口压到棋盘比可视区高：页面本来可以滚，正好复现「竖滑跟滚动抢手势」。
+    tester.view.physicalSize = const Size(390, 420);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    GameRandom.debugSeed = 2048;
+    addTearDown(() => GameRandom.debugSeed = null);
+    await tester.pumpWidget(_host(const Game2048Page()));
+    await tester.pump();
+
+    final board = find.byKey(const ValueKey('g2048-board'));
+    expect(board, findsOneWidget);
+    final scrollable = tester.state<ScrollableState>(
+      find.ancestor(of: board, matching: find.byType(Scrollable)).first,
+    );
+    expect(
+      scrollable.position.maxScrollExtent,
+      greaterThan(0),
+      reason: '测试前提：棋盘区可滚动，否则测不出手势竞争',
+    );
+
+    final before = _indices(tester);
+    await tester.drag(board, const Offset(0, -160));
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(
+      scrollable.position.pixels,
+      0,
+      reason: '在棋盘内竖滑不应把页面滚走',
+    );
+    var after = _indices(tester);
+    if (after == before) {
+      // 向上正好是无效移动（方块都在顶行）时，换向下滑验证。
+      await tester.drag(board, const Offset(0, 160));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(scrollable.position.pixels, 0, reason: '在棋盘内竖滑不应把页面滚走');
+      after = _indices(tester);
+    }
+    expect(after, isNot(equals(before)), reason: '竖滑应该移动方块');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
 }

@@ -330,17 +330,9 @@ class Game2048View extends StatelessWidget {
               ? constraints.maxWidth
               : 360.0;
           final bs = math.min(w * .94, 500.0);
-          return GestureDetector(
-            onPanEnd: onSwipe == null
-                ? null
-                : (d) {
-                    final v = d.velocity.pixelsPerSecond;
-                    if (v.dx.abs() > v.dy.abs()) {
-                      onSwipe!(v.dx > 0 ? 1 : -1, 0);
-                    } else {
-                      onSwipe!(0, v.dy > 0 ? 1 : -1);
-                    }
-                  },
+          return _BoardSwipe(
+            key: const ValueKey('g2048-board'),
+            onSwipe: onSwipe,
             child: _Board24(
               width: bs,
               grid: grid,
@@ -352,6 +344,77 @@ class Game2048View extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// 棋盘滑动手势：直接声明水平/垂直拖动识别器，占住手势竞技场。
+///
+/// 旧实现用 `GestureDetector.onPanEnd`：棋盘在 GameScaffold 的
+/// [SingleChildScrollView] 里，外层滚动的垂直拖动识别器会先把手势判给自己，
+/// 竖滑变成滚页面、棋盘不动（移动端反馈的「滑动跟页面滚动冲突」）。
+/// 这里换成两个方向的拖动识别器——棋盘的识别器在命中路径上更靠内，
+/// 竞技场里先拿到 accepted，页面不再抢；普通的点击（结算浮层的
+/// 「再来一局」）不受影响，拖动识别器不会赢下没有位移的 tap。
+class _BoardSwipe extends StatefulWidget {
+  const _BoardSwipe({super.key, this.onSwipe, required this.child});
+
+  final void Function(int dx, int dy)? onSwipe;
+  final Widget child;
+
+  @override
+  State<_BoardSwipe> createState() => _BoardSwipeState();
+}
+
+class _BoardSwipeState extends State<_BoardSwipe> {
+  /// 原版 web 以 touch 位移 > 10px 判一次有效滑动（index.html 2048 区）。
+  static const double _minSwipe = 10;
+
+  double _dx = 0;
+  double _dy = 0;
+
+  void _reset() {
+    _dx = 0;
+    _dy = 0;
+  }
+
+  void _onDragStart(DragStartDetails _) => _reset();
+
+  void _onDragUpdate(DragUpdateDetails d) {
+    _dx += d.delta.dx;
+    _dy += d.delta.dy;
+  }
+
+  void _commit({required Axis axis}) {
+    final dx = _dx;
+    final dy = _dy;
+    _reset();
+    final onSwipe = widget.onSwipe;
+    if (onSwipe == null) return;
+    // 胜出的识别器决定轴向：竖滑只判上下，横滑只判左右。
+    if (axis == Axis.horizontal) {
+      if (dx.abs() < _minSwipe || dx == 0) return;
+      onSwipe(dx > 0 ? 1 : -1, 0);
+    } else {
+      if (dy.abs() < _minSwipe || dy == 0) return;
+      onSwipe(0, dy > 0 ? 1 : -1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.onSwipe == null) return widget.child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: _onDragStart,
+      onHorizontalDragUpdate: _onDragUpdate,
+      onHorizontalDragEnd: (_) => _commit(axis: Axis.horizontal),
+      onHorizontalDragCancel: _reset,
+      onVerticalDragStart: _onDragStart,
+      onVerticalDragUpdate: _onDragUpdate,
+      onVerticalDragEnd: (_) => _commit(axis: Axis.vertical),
+      onVerticalDragCancel: _reset,
+      child: widget.child,
     );
   }
 }
