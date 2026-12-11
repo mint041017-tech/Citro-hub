@@ -18,11 +18,11 @@
 
 | 端 | 产物 | 位置 |
 | --- | --- | --- |
-| Android（arm64-v8a） | `Citro-v4.0.0-release.apk` + `update.json` | `APK/` → OBS `APK/` |
-| Windows x64 | `Citro-v4.0.0-win64-setup.exe` + `update.json` | `exe/` → OBS `exe/` |
-| Web | `Citro-web-4.0.0.zip` + `latest.json` | `web/` → OBS `web/` |
-| 下载站 | `Citro-downloads-4.0.0.zip` + `downloads.json` | `download-site/`、`web/` → OBS `web/` 与站点根 |
-| iOS / iPadOS | 由 TestFlight CI 按 tag `v4.0.0` 生成 IPA | GitHub Actions |
+| Android（arm64-v8a） | `Citro-v4.0.0-release.apk` + `update.json` | `APK/` → OBS `APK/` → GitHub Release |
+| Windows x64 | **未产出**（本机缺 Visual Studio C++ 工具链与 Inno Setup），`exe/` 仍为 3.9.5 | 下载站 Windows 按钮暂指 3.9.5 |
+| Web | `Citro-web-4.0.0.zip` + `latest.json` | `web/` → OBS `web/` → GitHub Release |
+| 下载站 | `Citro-downloads-4.0.0.zip` + `downloads.json` | `download-site/`、`web/` → OBS `web/` 与站点根 → GitHub Release |
+| iOS / iPadOS | 由 tag `v4.0.0` 触发 TestFlight CI 生成 IPA | GitHub Actions |
 
 签名证书 SHA-256（Android，与历史版本一致，可覆盖升级）：
 `ca153bfe2517f2520fb600afb727fd4f08136cd721fa66eea9d2f2cc0ed7f656`
@@ -36,10 +36,17 @@
 - [x] Bundle Identifier `com.chimu.crew`，TimerWidget `com.chimu.crew.TimerWidget`
 - [x] `ITSAppUsesNonExemptEncryption=false`（出口合规自动回答）
 - [x] 代码通过 `flutter analyze`（无 error / warning）与 `flutter test`（587 项全过）
-- [x] CI 校验脚本：`python -m unittest discover -s flutter/tool -p test_ci_release_metadata.py`
-- [ ] 推送 `main` 并打 tag `v4.0.0`，触发 `.github/workflows/ios-testflight.yml`
+- [x] CI 校验脚本 `test_ci_release_metadata.py` 通过（tag 名 = `v4.0.0`，HEAD 为 origin/main 祖先）
+- [x] 推送 `main` 并打 tag `v4.0.0`，触发 `.github/workflows/ios-testflight.yml`
 - [ ] CI 出包后到 App Store Connect → TestFlight 内部测试，验证登录、社区、CiCi、通知、iPad 布局、深色模式
 - [ ] 确认无误后提交 App Store 审核
+
+## 发版结果
+
+- 代码：`main` 已推到 `01c5fa8`（合并了远端 3.9.5 提交，冲突的 4 个元数据文件取 4.0.0 版本；3.9.5 的三处代码修复——食谱卡 76px 行高、浅色玻璃压灰、横屏近白底垫淡背景——在 4.0.0 树里已存在）。
+- 标签与 Release：`v4.0.0`，Release「Citro 4.0.0 · 液态玻璃」已发布，附件 APK / Web zip / 下载站 zip 三个。
+- OBS：`APK/update.json`、`web/latest.json`、`web/downloads.json` 与站点根 `index.html` 均为 4.0.0。
+- 未覆盖：`https://dl.chimu-claw.xyz/` 由独立 nginx 站点直出（`Server: nginx`、`Last-Modified` 仍是 12-01），本机无该服务器凭证，需运营者用 `Citro-downloads-4.0.0.zip` 整包覆盖站点根后生效；`exe/update.json` 保持 3.9.5。
 
 ## 验证
 
