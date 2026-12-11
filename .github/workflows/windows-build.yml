@@ -80,6 +80,13 @@ jobs:
           $files += (Get-ChildItem ../exe/update.json).FullName
           gh release upload $tag @files --clobber
 
+      - name: Upload to OBS
+        shell: pwsh
+        run: |
+          node ../devtools/upload-obs.mjs exe `
+            "../exe/Citro-v${{ steps.ver.outputs.version }}-win64-setup.exe" `
+            "../exe/update.json"
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
