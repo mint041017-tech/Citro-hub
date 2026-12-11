@@ -45,8 +45,8 @@
 
 - 代码：`main` 已推到 `01c5fa8`（合并了远端 3.9.5 提交，冲突的 4 个元数据文件取 4.0.0 版本；3.9.5 的三处代码修复——食谱卡 76px 行高、浅色玻璃压灰、横屏近白底垫淡背景——在 4.0.0 树里已存在）。
 - 标签与 Release：`v4.0.0`，Release「Citro 4.0.0 · 液态玻璃」已发布，附件 APK / Web zip / 下载站 zip 三个。
-- OBS：`APK/update.json`、`web/latest.json`、`web/downloads.json` 与站点根 `index.html` 均为 4.0.0。
-- 未覆盖：`https://dl.chimu-claw.xyz/` 由独立 nginx 站点直出（`Server: nginx`、`Last-Modified` 仍是 12-01），本机无该服务器凭证，需运营者用 `Citro-downloads-4.0.0.zip` 整包覆盖站点根后生效；OBS 的 `exe/update.json` 与安装包仍为 3.9.5，本机无 OBS 凭证，需运营者用 Release 的新文件覆盖（应用内 Windows 更新依赖这一步）。
+- OBS：`APK/update.json`、`web/latest.json`、`web/downloads.json`、站点根 `index.html`，以及 `exe/update.json` + `Citro-v4.0.0-win64-setup.exe` 均为 4.0.0（Windows 安装包由 CI 直接上传，详见下方）。
+- 未覆盖：`https://dl.chimu-claw.xyz/` 由独立 nginx 站点直出（`Server: nginx`、`Last-Modified` 仍是 12-01），本机无该服务器凭证，需运营者用 `Citro-downloads-4.0.0.zip` 整包覆盖站点根后生效。
 
 ## 构建修复（2026-12-11 晚）
 
@@ -56,7 +56,8 @@
 - `ad5097e`：修正 `windows-build.yml` 手动 dispatch 时把产物传到名为 `main` 的 Release 的问题（改为按 pubspec 版本拼 `v4.0.0`）。
 - Windows 第二轮（`48783095241`）暴露另一个独立问题：GitHub `windows-latest` 的 MSVC 14.52（VS 18）把 `<experimental/coroutine>` 标为 deprecated，而 `flutter_inappwebview_windows` 仍在使用，导致 `error C2338: error STL1011` 编译失败。`5c726d0` 在 `flutter/tool/build_windows.js` 的 flutter build 编译环境里注入 `/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`（微软给出的临时抑制开关），本地与 CI 一并生效。
 - `587c873`：让 `Upload to Release` 步骤在手动 dispatch 时也执行（原来只在 tag push 时执行），这样手动触发的 Windows 构建会直接发布到版本 Release。
-- 最终结果：Windows package `48784874223`（构建成功）与 `48789962503`（构建并上传 Release 成功）；iOS TestFlight `48783105313` 全绿，其中 `Upload to TestFlight` 成功，TestFlight build 36 已提交。
+- `c37ae23`：新增 `Upload to OBS` 步骤，用 `devtools/upload-obs.mjs` 把安装包与 `update.json` 上传到 OBS `exe/` 目录（该桶公开写，不需要 AK/SK），使应用内 Windows 更新能发现 4.0.0。
+- 最终结果：Windows package `48784874223`（构建成功）、`48789962503`（构建并上传 Release 成功）、`48794150137`（构建并同步 Release + OBS 成功，OBS `exe/update.json` 与安装包已验证为 4.0.0）；iOS TestFlight `48783105313` 全绿，其中 `Upload to TestFlight` 成功，TestFlight build 36 已提交。
 
 ## 验证
 
