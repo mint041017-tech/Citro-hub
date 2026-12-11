@@ -1,0 +1,93 @@
+name: Windows package
+
+# Windows 桌面版必须用 MSVC + Inno Setup 出包，本地开发机常常没有这套工具链，
+# 所以交给 GitHub 的 windows-latest（自带 Visual Studio 2022 与 Inno Setup 6）。
+# 触发：推 v* tag，或手动 dispatch。产物上传到 Release（若已存在）与 Actions artifacts。
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: citro-windows
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      FLUTTER_BIN: flutter
+      UPDATE_BASE_URL: https://obs.chimu-claw.xyz/exe
+      ISCC_PATH: C:\Program Files (x86)\Inno Setup 6\ISCC.exe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $line = Select-String -Path pubspec.yaml -Pattern '^version:\s*(\S+)' | Select-Object -First 1
+          $v = ($line.Matches[0].Groups[1].Value -split '\+')[0]
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "version $v"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          architecture: x64
+          cache: true
+
+      - name: Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check Windows toolchain
+        run: flutter doctor -v
+
+      - name: Build portable + installer
+        shell: pwsh
+        env:
+          INNO_ISCC: ${{ env.ISCC_PATH }}
+        run: node tool/build_windows.js
+
+      - name: List output
+        shell: pwsh
+        run: |
+          Get-ChildItem ../exe | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
+          Get-ChildItem ../WIN | Select-Object Name
+
+      - name: Upload to Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $tag = $env:TAG
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) { Write-Host "release $tag 不存在，先创建"; gh release create $tag --title "Citro $tag" --notes "自动构建的 Windows 安装包" }
+          $files = @()
+          $files += (Get-ChildItem ../exe/*.exe).FullName
+          $files += (Get-ChildItem ../exe/update.json).FullName
+          gh release upload $tag @files --clobber
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: citro-windows-${{ steps.ver.outputs.version }}
+          path: |
+            exe/*.exe
+            exe/update.json
+          if-no-files-found: warn
+          retention-days: 14
