@@ -3,11 +3,11 @@
     "app_name": "citro",
     "version": "4.0.0",
     "build_number": "4000",
-    "build_id": "51860d0d87a2b80d88c59da80dd83364",
+    "build_id": "3dbd0e8d081a24c3316ed0d5e67fb714",
     "file": "Citro-web-4.0.0.zip",
     "url": "https://obs.chimu-claw.xyz/web/Citro-web-4.0.0.zip",
-    "size": 52497681,
-    "sha256": "17a4dc71ba30a3422a2b6a0ea178d3c938f8445318a9fff9ccd7224cc5f3cba4",
-    "published_at": "2026-12-11T12:03:12Z",
+    "size": 49594409,
+    "sha256": "476d33ccf704bdc1dbc2b237618d88b94884164d9317a4f6d1925159a2fb7a86",
+    "published_at": "2026-12-11T14:04:29Z",
     "notes": "4.0.0：全站 iOS 27 液态玻璃（按钮、开关、滑块、下拉框），弹窗压暗模糊背景，底部导航滚动自动收起；横屏首页改版，左栏新增「今日卡面」区且卡面区与卡片区各占一半；卡片统一成玻璃并带按压倾斜；CiCi 页输入栏与背景重做；滚动性能优化。"
 }

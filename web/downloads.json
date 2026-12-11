@@ -6,8 +6,8 @@
     "build_number": "4000",
     "file": "Citro-downloads-4.0.0.zip",
     "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-4.0.0.zip",
-    "size": 1089761,
-    "sha256": "dd3abc7951183e31fa82bc8b37ddb031538c45dd13c3ebcee2aa5b0edffa9dfd",
-    "published_at": "2026-12-11T12:03:12Z",
+    "size": 1089694,
+    "sha256": "713464b81614a8933df97901657986913bb91593647326d9be233b1b06d082ec",
+    "published_at": "2026-12-11T14:02:02Z",
     "notes": "Citro downloads 静态站 4.0.0：Windows 与 Android 入口更新到 4.0.0；全站 iOS 27 液态玻璃，横屏首页新增今日卡面区，滚动性能优化。"
 }
