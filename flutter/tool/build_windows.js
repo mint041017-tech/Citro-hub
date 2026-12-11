@@ -100,6 +100,9 @@ try {
     windowsHide: true,
     env: Object.assign({}, process.env, {
       JAVA_TOOL_OPTIONS: '-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8',
+      // MSVC 14.5x（VS 2026）把 <experimental/coroutine> 标为 deprecated，
+      // flutter_inappwebview_windows 仍在使用，按微软给出的开关抑制该编译错误。
+      CL: `${process.env.CL || ''} /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`.trim(),
     }),
   });
 } catch (e) {

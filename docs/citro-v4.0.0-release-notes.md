@@ -48,6 +48,15 @@
 - OBS：`APK/update.json`、`web/latest.json`、`web/downloads.json` 与站点根 `index.html` 均为 4.0.0。
 - 未覆盖：`https://dl.chimu-claw.xyz/` 由独立 nginx 站点直出（`Server: nginx`、`Last-Modified` 仍是 12-01），本机无该服务器凭证，需运营者用 `Citro-downloads-4.0.0.zip` 整包覆盖站点根后生效；`exe/update.json` 保持 3.9.5。
 
+## 构建修复（2026-12-11 晚）
+
+首轮 CI 两端均失败，根因相同：`3140b92`（4.0.0 发布提交）在 `flutter/lib/widgets/card_morph.dart:126` 使用了 `CitroPopupScope`，但漏了 `import '../theme/glass.dart'`。本机 Android 与本地 Windows 构建发生在该提交之前，所以当时没暴露；GitHub 上从最终源码编译的 Windows 包与 iOS archive 都报 `Method not found: 'CitroPopupScope'`。
+
+- `084456d`：补上缺失 import。`flutter analyze --no-pub` 30 条既有 info、无 error/warning；`flutter test --no-pub` 587 项全过。
+- `ad5097e`：修正 `windows-build.yml` 手动 dispatch 时把产物传到名为 `main` 的 Release 的问题（改为按 pubspec 版本拼 `v4.0.0`）。
+- Windows 第二轮（`48783095241`）暴露另一个独立问题：GitHub `windows-latest` 的 MSVC 14.52（VS 18）把 `<experimental/coroutine>` 标为 deprecated，而 `flutter_inappwebview_windows` 仍在使用，导致 `error C2338: error STL1011` 编译失败。`flutter/tool/build_windows.js` 在 flutter build 的编译环境里注入 `/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`（微软给出的临时抑制开关），本地与 CI 一并生效。
+- 已在 `main` 上重新触发 Windows package 与 iOS TestFlight 两条 workflow。
+
 ## 验证
 
 - `flutter analyze`：30 条既有 info，无 error / warning。
