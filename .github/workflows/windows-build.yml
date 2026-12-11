@@ -67,7 +67,6 @@ jobs:
           Get-ChildItem ../WIN | Select-Object Name
 
       - name: Upload to Release
-        if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
