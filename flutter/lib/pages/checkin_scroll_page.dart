@@ -10,6 +10,7 @@ import '../overlays/card_draw.dart';
 import '../overlays/reflection_sheet.dart';
 import '../services/platform.dart' as platform;
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/tokens.dart';
 import '../widgets/modal.dart';
 import '../widgets/paper.dart';
@@ -55,25 +56,27 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
       barrierDismissible: true,
       builder: (ctx) {
         final c = ctx.c;
-        return CitroGlassPanel(
-          borderRadius: BorderRadius.circular(CitroColors.radii.modal),
-          child: AlertDialog(
-            backgroundColor: Colors.transparent,
-            title: Text('这台设备上还有游客打卡', style: ctx.heading(size: 18)),
-            content: Text(
-              '要带进当前账号吗？带入后只在本机显示过去几天，跨设备同步从今天开始。',
-              style: ctx.body(size: CitroType.body, color: c.ink2, height: 1.6),
+        return CitroPopupScope(
+          child: CitroGlassPanel(
+            borderRadius: BorderRadius.circular(CitroColors.radii.modal),
+            child: AlertDialog(
+              backgroundColor: Colors.transparent,
+              title: Text('这台设备上还有游客打卡', style: ctx.heading(size: 18)),
+              content: Text(
+                '要带进当前账号吗？带入后只在本机显示过去几天，跨设备同步从今天开始。',
+                style: ctx.body(size: CitroType.body, color: c.ink2, height: 1.6),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('先不带入'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('带入'),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('先不带入'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('带入'),
-              ),
-            ],
           ),
         );
       },
@@ -139,8 +142,9 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
       child: Stack(
         children: [
           CitroBackground(
-            // 打卡页始终使用实色背景，不套玻璃。
-            color: c.bg,
+            // 打卡页不再垫一块白底：和一级页面一样铺整页背景图（12 张轮换 /
+            // 自定义图），卡片和文字浮在上面。
+            backdrop: true,
             child: SafeArea(
               bottom: false,
               child: ListenableBuilder(
@@ -599,49 +603,53 @@ class _EmptyCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return CustomPaint(
-      painter: _DashedBoxPainter(color: c.line2),
-      child: Container(
-        height: 74,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: c.line),
-              ),
-              child: Center(
-                child: Text(
-                  '${index + 1}',
-                  style: context.hand(
-                    size: CitroType.caption,
-                    color: c.inkSoft,
-                  ),
+    return Container(
+      height: 66,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      // 实线空位卡：虚线框是手账风的遗留，和全站卡片语言不一致。
+      decoration: BoxDecoration(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(CitroColors.radii.inner),
+        border: Border.all(color: c.line),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: c.surface,
+              border: Border.all(color: c.line),
+            ),
+            child: Center(
+              child: Text(
+                '${index + 1}',
+                style: context.hand(
+                  size: CitroType.caption,
+                  color: c.inkSoft,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              '第 ${index + 1} 格还空着',
-              style: context.body(
-                size: CitroType.caption,
-                color: c.inkSoft,
-                letterSpacing: .3,
-              ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            '第 ${index + 1} 格还空着',
+            style: context.body(
+              size: CitroType.caption,
+              color: c.inkSoft,
+              letterSpacing: .3,
             ),
-            const Spacer(),
-            Text(
-              '不必补',
-              style: context.body(
-                size: CitroType.micro,
-                color: c.inkSoft.withAlpha(150),
-              ),
+          ),
+          const Spacer(),
+          Text(
+            '不必补',
+            style: context.body(
+              size: CitroType.micro,
+              color: c.inkSoft.withAlpha(150),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -874,36 +882,6 @@ class _NavButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedBoxPainter extends CustomPainter {
-  final Color color;
-
-  _DashedBoxPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    const dash = 5.0;
-    const gap = 4.0;
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(14),
-    );
-    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final end = (distance + dash).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, end), paint);
-        distance = end + gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedBoxPainter old) => old.color != color;
 }
 
 /// 第七次打卡后出现的成卷提示。不弹全身彩纸，只给一个安静的印章。

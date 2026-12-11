@@ -2,12 +2,12 @@
     "schema": 1,
     "app_name": "citro-downloads",
     "site": "dl.chimu-claw.xyz",
-    "version": "3.9.5",
-    "build_number": "3905",
-    "file": "Citro-downloads-3.9.5.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-3.9.5.zip",
-    "size": 1089438,
-    "sha256": "6d5c75bda75e3fdcfe61457831b95362acb12f5f95f083067ddcb05ee44b22b2",
-    "published_at": "2026-12-01T13:34:13Z",
-    "notes": "Citro downloads 静态站 3.9.5：Windows 与 Android 入口更新到 3.9.5；修复模块页玻璃效果消失与食谱日记卡片溢出，优化横屏 / 桌面浅色玻璃层次。"
+    "version": "4.0.0",
+    "build_number": "4000",
+    "file": "Citro-downloads-4.0.0.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-4.0.0.zip",
+    "size": 1089761,
+    "sha256": "dd3abc7951183e31fa82bc8b37ddb031538c45dd13c3ebcee2aa5b0edffa9dfd",
+    "published_at": "2026-12-11T12:03:12Z",
+    "notes": "Citro downloads 静态站 4.0.0：Windows 与 Android 入口更新到 4.0.0；全站 iOS 27 液态玻璃，横屏首页新增今日卡面区，滚动性能优化。"
 }

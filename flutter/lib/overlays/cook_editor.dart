@@ -2279,11 +2279,11 @@ class _AiRecipePromptDialogState extends State<_AiRecipePromptDialog> {
                   style: context.heading(size: CitroType.titleLg),
                 ),
               ),
-              IconButton(
-                tooltip: '关闭',
-                onPressed: () => Navigator.of(context).pop(),
+              CitroGlassIconButton(
+                label: '关闭',
+                size: 38,
+                onTap: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close_rounded, size: 18),
-                visualDensity: VisualDensity.compact,
               ),
             ],
           ),

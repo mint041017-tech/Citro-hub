@@ -20,6 +20,7 @@ import '../services/models.dart';
 import '../services/prefs.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/breakpoints.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -498,6 +499,9 @@ class _CookPageState extends State<CookPage> {
   // —— 轻玻璃小件 ——
   // 独立浮在页面背景上的控件走真正的玻璃（standard 档，别用 premium 的重折射）；
   // 已经嵌在玻璃卡片里的次级控件只换成半透明材质，玻璃套玻璃既不好看也贵。
+  //
+  // 按钮、搜索框这类控件默认是玻璃（[CitroGlassScope.control]）；分类胶囊行
+  // 传 [tagBar]；弹窗里由 [CitroPopupScope] 统一降级成实心。
   Widget _glassChip({
     required Widget child,
     double? width,
@@ -505,6 +509,7 @@ class _CookPageState extends State<CookPage> {
     EdgeInsetsGeometry? padding,
     BorderRadius? borderRadius,
     Color? tint,
+    CitroGlassScope? scope = CitroGlassScope.control,
   }) {
     return CitroGlassPanel(
       width: width,
@@ -514,6 +519,7 @@ class _CookPageState extends State<CookPage> {
           borderRadius ?? BorderRadius.circular(CitroColors.radii.chip),
       quality: GlassQuality.standard,
       tint: tint,
+      scope: scope,
       child: child,
     );
   }
@@ -528,6 +534,7 @@ class _CookPageState extends State<CookPage> {
     EdgeInsetsGeometry? padding,
     BorderRadius? borderRadius,
     Color? tint,
+    CitroGlassScope? scope = CitroGlassScope.control,
   }) {
     final br = borderRadius ?? BorderRadius.circular(CitroColors.radii.chip);
     final body = Pressable(
@@ -542,6 +549,7 @@ class _CookPageState extends State<CookPage> {
         padding: padding,
         borderRadius: br,
         tint: tint,
+        scope: scope,
         child: child,
       ),
     );
@@ -582,39 +590,31 @@ class _CookPageState extends State<CookPage> {
           _searchAndCats(context),
         Expanded(
           child: AnimatedSwitcher(
-            duration: CitroMotion.tabContent,
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeIn,
+            // 和主页（壳层）切 Tab 同一套节奏：新旧两页整宽并排横移，首尾相接、
+            // 不重叠、不做透明度（半透明正是之前「叠字」的来源）。
+            duration: CitroMotion.tabSlide,
+            switchInCurve: CitroMotion.tabSlideCurve,
+            switchOutCurve: CitroMotion.tabSlideCurve,
             transitionBuilder: (child, anim) {
-              // Android 上整页 FadeTransition 会强制 saveLayer，食谱页图片多，
-              // 切 Tab / 详情时最容易掉帧；直接换页，内容自身仍有入场动效。
-              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-                return child;
-              }
+              final isNew = child.key == ValueKey(bodyKey);
+              final d = isNew ? _bodyDir : -_bodyDir;
               // 共享元素飞行时页面只淡入，位移交给封面替身。
               if (_coverFlighting) {
                 return FadeTransition(opacity: anim, child: child);
               }
-              final isNew = child.key == ValueKey(bodyKey);
-              final d = isNew ? _bodyDir : -_bodyDir;
-              return FadeTransition(
-                opacity: anim,
+              return RepaintBoundary(
                 child: SlideTransition(
                   position: Tween<Offset>(
-                    begin: Offset(d * 0.05, 0),
+                    begin: Offset(d.toDouble(), 0),
                     end: Offset.zero,
-                  ).animate(anim.drive(CurveTween(curve: Curves.easeOutCubic))),
+                  ).animate(anim),
                   child: child,
                 ),
               );
             },
             layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.center,
-              children: [
-                // 旧页照常淡出：封面已由替身接管，不会出现残影。
-                ...previous,
-                ?current,
-              ],
+              fit: StackFit.expand,
+              children: [...previous, ?current],
             ),
             child: KeyedSubtree(
               key: ValueKey(bodyKey),
@@ -763,6 +763,7 @@ class _CookPageState extends State<CookPage> {
       child: CitroGlassPanel(
         borderRadius: BorderRadius.circular(CitroColors.radii.card),
         padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
+        scope: CitroGlassScope.tabBar,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -956,12 +957,20 @@ class _CookPageState extends State<CookPage> {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.heading(size: CitroType.titleLg, color: c.ink),
+                  // 页面大标题：34pt 粗体，和日历 / 待办 / 账单同一档。
+                  style: context.display(
+                    size: 34,
+                    color: c.ink,
+                    letterSpacing: -0.8,
+                    height: 1.15,
+                  ),
                 ),
                 Text(
                   sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: context.body(
-                    size: CitroType.micro,
+                    size: CitroType.meta,
                     color: c.accentInk,
                   ),
                 ),
@@ -973,14 +982,15 @@ class _CookPageState extends State<CookPage> {
               onTap: _newRecipe,
               height: 38,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              tint: c.ink.withValues(alpha: .18),
+              // 主操作按钮：跟着主强调色走（社区「发布」那档着色玻璃）。
+              tint: c.accent.withValues(alpha: .24),
               child: Center(
                 child: Text(
                   '＋ 新食谱',
                   style: context.body(
                     size: CitroType.caption,
                     weight: CitroType.strong,
-                    color: c.ink,
+                    color: c.accentInk,
                   ),
                 ),
               ),
@@ -1011,6 +1021,7 @@ class _CookPageState extends State<CookPage> {
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+              scope: CitroGlassScope.control,
               child: Row(
                 children: [
                   AppIcon(
@@ -1064,7 +1075,9 @@ class _CookPageState extends State<CookPage> {
       child: _glassButton(
         onTap: () => setState(() => cat = value),
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        tint: on ? c.ink.withValues(alpha: .16) : null,
+        tint: on ? c.accent.withValues(alpha: .24) : null,
+        // 分类胶囊行是标签栏：这一排保留玻璃。
+        scope: CitroGlassScope.tagBar,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1073,7 +1086,7 @@ class _CookPageState extends State<CookPage> {
               style: context.body(
                 size: CitroType.small,
                 weight: CitroType.strong,
-                color: on ? c.ink : c.inkSoft,
+                color: on ? c.accentInk : c.inkSoft,
               ),
             ),
             const SizedBox(width: 4),
@@ -1081,7 +1094,7 @@ class _CookPageState extends State<CookPage> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
                 color: on
-                    ? c.ink.withValues(alpha: .10)
+                    ? c.accent.withValues(alpha: .16)
                     : c.ink.withValues(alpha: .05),
                 borderRadius: BorderRadius.circular(CitroColors.radii.chip),
               ),
@@ -1089,7 +1102,7 @@ class _CookPageState extends State<CookPage> {
                 '$count',
                 style: context.body(
                   size: CitroType.micro,
-                  color: on ? c.ink : c.inkSoft,
+                  color: on ? c.accentInk : c.inkSoft,
                 ),
               ),
             ),
@@ -1687,14 +1700,14 @@ class _CookPageState extends State<CookPage> {
                     onTap: () => _addIngredientsToShopping(r),
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    tint: c.ink.withValues(alpha: .18),
+                    tint: c.accent.withValues(alpha: .24),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AppIcon(
                           strokeSvg(AppIcons.cart, width: 2),
                           size: 13,
-                          color: c.ink,
+                          color: c.accentInk,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -1702,7 +1715,7 @@ class _CookPageState extends State<CookPage> {
                           style: context.body(
                             size: CitroType.small,
                             weight: CitroType.strong,
-                            color: c.ink,
+                            color: c.accentInk,
                           ),
                         ),
                       ],
@@ -1808,14 +1821,14 @@ class _CookPageState extends State<CookPage> {
                       },
                       height: 32,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      tint: c.ink.withValues(alpha: .18),
+                      tint: c.accent.withValues(alpha: .24),
                       child: Center(
                         child: Text(
                           '＋ 记一笔',
                           style: context.body(
                             size: CitroType.caption,
                             weight: CitroType.strong,
-                            color: c.ink,
+                            color: c.accentInk,
                           ),
                         ),
                       ),
@@ -2425,7 +2438,8 @@ class _CookPageState extends State<CookPage> {
               for (final name in dishSel)
                 _glassChip(
                   padding: const EdgeInsets.fromLTRB(10, 5, 5, 5),
-                  tint: c.ink.withValues(alpha: .16),
+                  // 已选食材标签：跟主强调色走，和下面的可选胶囊区分开。
+                  tint: c.accent.withValues(alpha: .16),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2433,7 +2447,7 @@ class _CookPageState extends State<CookPage> {
                         name,
                         style: context.body(
                           size: CitroType.small,
-                          color: c.ink,
+                          color: c.accentInk,
                         ),
                       ),
                       const SizedBox(width: 3),
@@ -2444,7 +2458,7 @@ class _CookPageState extends State<CookPage> {
                           child: AppIcon(
                             strokeSvg(AppIcons.close, width: 2.2),
                             size: 11,
-                            color: c.ink,
+                            color: c.accentInk,
                           ),
                         ),
                       ),
@@ -2518,14 +2532,14 @@ class _CookPageState extends State<CookPage> {
                     vertical: 6,
                   ),
                   tint: dishSel.contains(it.name)
-                      ? c.ink.withValues(alpha: .16)
+                      ? c.accent.withValues(alpha: .24)
                       : null,
                   child: Text(
                     it.name,
                     style: context.body(
                       size: CitroType.small,
                       weight: CitroType.strong,
-                      color: dishSel.contains(it.name) ? c.ink : c.ink2,
+                      color: dishSel.contains(it.name) ? c.accentInk : c.ink2,
                     ),
                   ),
                 ),
@@ -2561,14 +2575,14 @@ class _CookPageState extends State<CookPage> {
               onTap: _addDishInput,
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              tint: c.ink.withValues(alpha: .18),
+              tint: c.accent.withValues(alpha: .24),
               child: Center(
                 child: Text(
                   '加入',
                   style: context.body(
                     size: CitroType.caption,
                     weight: CitroType.strong,
-                    color: c.ink,
+                    color: c.accentInk,
                   ),
                 ),
               ),
@@ -3178,18 +3192,19 @@ class _CookPageState extends State<CookPage> {
                     borderRadius: BorderRadius.circular(
                       CitroColors.radii.avatar,
                     ),
-                    child: Container(
+                    // 加号圆钮：着色玻璃（跟随主强调色），不再是实心墨色圆。
+                    child: _glassChip(
                       width: 44,
                       height: 44,
-                      decoration: BoxDecoration(
-                        color: c.ink.withValues(alpha: .16),
-                        shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(
+                        CitroColors.radii.avatar,
                       ),
+                      tint: c.accent.withValues(alpha: .24),
                       child: Center(
                         child: AppIcon(
                           strokeSvg(AppIcons.plus, width: 2.2),
                           size: 20,
-                          color: c.ink,
+                          color: c.accentInk,
                         ),
                       ),
                     ),

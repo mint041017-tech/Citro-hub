@@ -16,6 +16,7 @@ import '../pages/web_resource_actions.dart';
 import '../services/lantern_api.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/tokens.dart';
 import '../theme/motion.dart';
 import 'paper.dart';
@@ -400,7 +401,10 @@ class _GlobalSearchState extends State<GlobalSearch>
                 groupId: _tapGroup,
                 child: Material(
                   color: Colors.transparent,
-                  child: _buildPanel(overlayContext),
+                  // 搜索气泡是浮层：面板和里面的行都保留玻璃。
+                  child: CitroPopupScope(
+                    child: _buildPanel(overlayContext),
+                  ),
                 ),
               ),
             ),
@@ -554,19 +558,15 @@ class _GlobalSearchState extends State<GlobalSearch>
           ),
           const Spacer(),
           if (clear)
-            TextButton(
+            CitroButton(
+              label: '清空',
+              style: CitroButtonStyle.ghost,
+              height: 30,
               onPressed: () {
                 Prefs.setString(_searchHistoryKey, null);
                 _rebuildRows();
                 _panel?.markNeedsBuild();
               },
-              child: Text(
-                '清空',
-                style: context.body(
-                  size: CitroType.small,
-                  color: context.c.accent,
-                ),
-              ),
             ),
         ],
       ),
@@ -658,6 +658,7 @@ class _GlobalSearchState extends State<GlobalSearch>
         child: CitroGlassPanel(
           height: 44,
           borderRadius: BorderRadius.circular(14),
+          scope: CitroGlassScope.control,
           child: CustomPaint(
             foregroundPainter: _SearchBorderPainter(
               color: focused ? c.accent : c.line2,
@@ -685,14 +686,29 @@ class _GlobalSearchState extends State<GlobalSearch>
                   isDense: true,
                   hintText: widget.hint,
                   hintStyle: context.body(size: 14, color: c.inkSoft),
-                  contentPadding: const EdgeInsets.fromLTRB(18, 0, 44, 1),
+                  contentPadding: const EdgeInsets.fromLTRB(0, 0, 44, 1),
+                  // 放大镜前缀：一眼看出这是搜索框，和全局其它输入框区分开。
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.only(left: 14, right: 8),
+                    child: AppIcon(
+                      strokeSvg(AppIcons.search, width: 2),
+                      size: 16,
+                      color: c.inkSoft,
+                    ),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 0,
+                  ),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   suffixIcon: _controller.text.isEmpty
                       ? null
-                      : IconButton(
-                          onPressed: () {
+                      : CitroGlassIconButton(
+                          label: '清空搜索',
+                          size: 34,
+                          onTap: () {
                             _controller.clear();
                             _showPanel();
                             _focus.requestFocus();
@@ -720,25 +736,18 @@ class _SearchBorderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(0.75),
-          const Radius.circular(14),
-        ),
-      );
+    // 实线描边：手账风的虚线框已经退役，搜索框和全站其它输入框保持一致。
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final end = distance + 7 < metric.length ? distance + 7 : metric.length;
-        canvas.drawPath(metric.extractPath(distance, end), paint);
-        distance += 12;
-      }
-    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).deflate(0.75),
+        const Radius.circular(14),
+      ),
+      paint,
+    );
   }
 
   @override

@@ -144,18 +144,23 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     final semantics = tester.ensureSemantics();
+    // 抬起镜片式的导航条把每一格画两遍（镜片内 / 镜片外），标签会命中两个。
     for (final label in ['首页', '计划', '游戏', '社区', 'CICI 智能助手']) {
-      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+      expect(
+        find.bySemanticsLabel(label),
+        findsAtLeastNWidgets(1),
+        reason: label,
+      );
     }
     // 文字直接画在玻璃条上，不再只靠 Semantics 暴露。
-    expect(find.text('首页'), findsOneWidget);
+    expect(find.text('首页'), findsAtLeastNWidgets(1));
     // 四格各一个图标，右侧 CICI 也是一枚火花 AppIcon（2.2.5 起不再放头像）。
     expect(
       find.descendant(
         of: find.byType(CitroTabBar),
         matching: find.byType(AppIcon),
       ),
-      findsNWidgets(5),
+      findsAtLeastNWidgets(5),
     );
     expect(
       find.descendant(

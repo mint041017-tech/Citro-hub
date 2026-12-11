@@ -5,6 +5,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+// 下拉菜单用 liquid_glass_widgets 的 iOS 27 液态玻璃组件；它的类名和本项目的
+// 玻璃组件容易混，统一加前缀。
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glassui;
 
 import '../checkin/checkin_store.dart';
 import '../overlays/auth_modal.dart';
@@ -18,6 +21,7 @@ import '../services/platform.dart' as platform;
 import '../services/voice.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/app_image.dart';
@@ -26,6 +30,7 @@ import '../widgets/image_viewer.dart';
 import '../widgets/modal.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/paper.dart';
+import '../widgets/soft_glass.dart';
 import '../widgets/feedback.dart';
 import '../widgets/shared_element.dart';
 import '../widgets/tablet_shell.dart';
@@ -737,11 +742,11 @@ class _CommunityPageState extends State<CommunityPage>
                       label: '发布动态',
                       onTap: _compose,
                       size: 56,
-                      tint: c.accent.withValues(alpha: .18),
+                      // 全站按钮一律无着色透明玻璃（和「举报」入口同一套）。
                       icon: AppIcon(
                         strokeSvg(AppIcons.plus, width: 2.4),
                         size: 24,
-                        color: c.accent,
+                        color: c.accentInk,
                       ),
                     ),
                   ),
@@ -924,9 +929,15 @@ class _CommunityPageState extends State<CommunityPage>
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              GestureDetector(
+              Pressable(
                 onTap: _openInbox,
-                child: CitroGlassPanel(
+                scale: .96,
+                hoverLift: 0,
+                hoverShadow: false,
+                borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+                // 收件箱胶囊：和搜索圆钮一样走软体玻璃（不传 scope 的
+                // CitroGlassPanel 在内容层会退化成实心白块）。
+                child: CitroSoftGlass(
                   height: 42,
                   padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
                   borderRadius: BorderRadius.circular(CitroColors.radii.chip),
@@ -1014,6 +1025,7 @@ class _CommunityPageState extends State<CommunityPage>
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+      scope: CitroGlassScope.control,
       child: Row(
         children: [
           AppIcon(
@@ -1312,6 +1324,8 @@ class _PostCardState extends State<_PostCard> {
         .toList();
     return CitroCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      // 社区信息流一屏十几张卡：倾斜关掉，滚动时整页不跟着晃。
+      tilt: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1366,57 +1380,20 @@ class _PostCardState extends State<_PostCard> {
                 Tooltip(
                   message: '删除动态',
                   excludeFromSemantics: true,
-                  child: Semantics(
-                    button: true,
+                  child: CitroGlassIconButton(
                     label: '删除动态',
-                    child: Pressable(
-                      onTap: widget.onDelete,
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.avatar,
-                      ),
-                      child: SizedBox(
-                        width: AppSpacing.touch,
-                        height: AppSpacing.touch,
-                        child: Center(
-                          child: AppIcon(
-                            strokeSvg(AppIcons.trash, width: 2),
-                            size: 18,
-                            color: c.inkSoft,
-                          ),
-                        ),
-                      ),
+                    onTap: widget.onDelete,
+                    size: AppSpacing.touch,
+                    tint: c.danger.withValues(alpha: .16),
+                    icon: AppIcon(
+                      strokeSvg(AppIcons.trash, width: 2),
+                      size: 18,
+                      color: c.danger,
                     ),
                   ),
                 )
               else
-                Tooltip(
-                  message: '更多操作',
-                  excludeFromSemantics: true,
-                  child: Semantics(
-                    button: true,
-                    label: '更多操作',
-                    child: Pressable(
-                      onTap: () => _showActions(
-                        onReport: widget.onReportPost,
-                        nick: widget.post.nick,
-                      ),
-                      borderRadius: BorderRadius.circular(
-                        CitroColors.radii.avatar,
-                      ),
-                      child: SizedBox(
-                        width: AppSpacing.touch,
-                        height: AppSpacing.touch,
-                        child: Center(
-                          child: AppIcon(
-                            strokeSvg(_moreIcon, width: 2),
-                            size: 18,
-                            color: c.inkSoft,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                _postMoreMenu(context),
             ],
           ),
           if (p.text.isNotEmpty) ...[
@@ -1507,28 +1484,9 @@ class _PostCardState extends State<_PostCard> {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            GestureDetector(
+                            _GlassPill(
+                              label: '取消回复',
                               onTap: () => setState(() => replyTo = null),
-                              child: Container(
-                                height: 30,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: c.surface2,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: c.line2),
-                                ),
-                                child: Text(
-                                  '取消回复',
-                                  style: context.body(
-                                    size: CitroType.small,
-                                    weight: CitroType.strong,
-                                    color: c.ink2,
-                                  ),
-                                ),
-                              ),
                             ),
                           ],
                         ),
@@ -1565,28 +1523,10 @@ class _PostCardState extends State<_PostCard> {
                               ),
                             ),
                             const Spacer(),
-                            GestureDetector(
+                            _GlassPill(
+                              label: '结束',
+                              danger: true,
                               onTap: _toggleRecord,
-                              child: Container(
-                                height: 30,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: c.surface,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: c.danger),
-                                ),
-                                child: Text(
-                                  '结束',
-                                  style: context.body(
-                                    size: CitroType.small,
-                                    weight: CitroType.strong,
-                                    color: c.danger,
-                                  ),
-                                ),
-                              ),
                             ),
                           ],
                         ),
@@ -1613,31 +1553,12 @@ class _PostCardState extends State<_PostCard> {
                                 width: 148,
                               ),
                             const Spacer(),
-                            GestureDetector(
+                            _GlassPill(
+                              label: '清除',
                               onTap: () => setState(() {
                                 image = null;
                                 voice = null;
                               }),
-                              child: Container(
-                                height: 30,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: c.surface2,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: c.line2),
-                                ),
-                                child: Text(
-                                  '清除',
-                                  style: context.body(
-                                    size: CitroType.small,
-                                    weight: CitroType.strong,
-                                    color: c.ink2,
-                                  ),
-                                ),
-                              ),
                             ),
                           ],
                         ),
@@ -1645,14 +1566,11 @@ class _PostCardState extends State<_PostCard> {
                     Row(
                       children: [
                         Expanded(
-                          child: Container(
+                          // 评论输入框：和 CiCi 的输入栏一样是玻璃，不再是实心色块。
+                          child: CitroSoftGlass(
                             height: 40,
-                            decoration: BoxDecoration(
-                              color: c.surface2,
-                              borderRadius: BorderRadius.circular(
-                                CitroColors.radii.chip,
-                              ),
-                              border: Border.all(color: c.line2),
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
                             ),
                             child: TextField(
                               controller: comment,
@@ -1696,35 +1614,46 @@ class _PostCardState extends State<_PostCard> {
                           active: recording,
                         ),
                         const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: _send,
-                          child: Container(
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.ink,
+                        Semantics(
+                          button: true,
+                          child: Pressable(
+                            onTap: _send,
+                            scale: 1,
+                            hoverLift: 0,
+                            hoverShadow: false,
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
+                            ),
+                            child: CitroSoftGlass(
+                              height: 40,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
                               borderRadius: BorderRadius.circular(
                                 CitroColors.radii.chip,
                               ),
+                              // 发送：着色玻璃（跟随主强调色），不再是近乎实心的墨色块。
+                              tint: c.accent.withValues(alpha: .30),
+                              child: Center(
+                                child: sending
+                                    ? SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 1.6,
+                                          color: c.accentInk,
+                                        ),
+                                      )
+                                    : Text(
+                                        '发送',
+                                        style: context.body(
+                                          size: CitroType.small,
+                                          weight: CitroType.strong,
+                                          color: c.accentInk,
+                                        ),
+                                      ),
+                              ),
                             ),
-                            child: sending
-                                ? SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 1.6,
-                                      color: c.bg,
-                                    ),
-                                  )
-                                : Text(
-                                    '发送',
-                                    style: context.body(
-                                      size: CitroType.small,
-                                      weight: CitroType.strong,
-                                      color: c.bg,
-                                    ),
-                                  ),
                           ),
                         ),
                       ],
@@ -1823,41 +1752,53 @@ class _PostCardState extends State<_PostCard> {
     // 点赞后换成实心小红心，和「已喜欢」的语义保持一致。
     final liked = active && icon == AppIcons.heart;
     final fg = liked ? c.stamp : (active ? c.accentInk : c.inkSoft);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(minHeight: tablet ? 40 : 0),
-        padding: EdgeInsets.symmetric(
-          horizontal: active ? (tablet ? 12 : 10) : (tablet ? 8 : 2),
-          vertical: tablet ? 8 : 4,
-        ),
-        decoration: active
-            ? BoxDecoration(
-                color: liked ? c.stamp.withAlpha(24) : c.accent.withAlpha(28),
-                borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                border: Border.all(
-                  color: (liked ? c.stamp : c.accent).withAlpha(90),
+    return Semantics(
+      button: true,
+      child: Pressable(
+        onTap: onTap,
+        scale: .96,
+        hoverLift: 0,
+        hoverShadow: false,
+        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+        // 点赞 / 评论胶囊不套玻璃：一屏十几条动态，几十块玻璃会把滚动拖慢；
+        // 这里用实心表面色 + 更大的尺寸，按压只做缩放。
+        // 高度只由 minHeight 决定：约束放在 padding 外面，否则总高 = minHeight +
+        // 2×padding（手机 34+14=48、平板 44+20=64），胶囊会明显偏高。
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: tablet ? 40 : 32),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: active ? (tablet ? 16 : 13) : (tablet ? 14 : 11),
+              vertical: tablet ? 7 : 4,
+            ),
+            decoration: BoxDecoration(
+              color: active
+                  ? (liked ? c.stamp : c.accent).withValues(alpha: .14)
+                  : c.surface2,
+              borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(
+                  liked
+                      ? fillSvg(AppIcons.heartFilled)
+                      : strokeSvg(icon, width: 2),
+                  size: tablet ? 21 : 18,
+                  color: fg,
                 ),
-              )
-            : null,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon(
-              liked ? fillSvg(AppIcons.heartFilled) : strokeSvg(icon, width: 2),
-              size: tablet ? 19 : 16,
-              color: fg,
+                SizedBox(width: tablet ? 7 : 5),
+                Text(
+                  label,
+                  style: context.body(
+                    size: tablet ? CitroType.label : CitroType.caption,
+                    weight: active ? CitroType.strong : CitroType.medium,
+                    color: fg,
+                  ),
+                ),
+              ],
             ),
-            SizedBox(width: tablet ? 6 : 4),
-            Text(
-              label,
-              style: context.body(
-                size: tablet ? CitroType.caption : CitroType.small,
-                color: fg,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -1872,22 +1813,27 @@ class _PostCardState extends State<_PostCard> {
   }) {
     final layout = CitroLayoutScope.maybeOf(context);
     final tablet = (layout?.tabletNav ?? false) || (layout?.duo ?? false);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: tablet ? 42 : 36,
-        height: tablet ? 42 : 36,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active ? c.dangerSoft : c.surface2,
-          shape: BoxShape.circle,
-          border: Border.all(color: active ? c.danger : c.line2),
-        ),
-        child: AppIcon(
-          strokeSvg(icon, width: 2),
-          size: tablet ? size + 2 : size,
-          color: active ? c.danger : c.ink2,
+    final d = tablet ? 42.0 : 36.0;
+    return Semantics(
+      button: true,
+      child: Pressable(
+        onTap: onTap,
+        scale: 1,
+        hoverLift: 0,
+        hoverShadow: false,
+        borderRadius: BorderRadius.circular(d / 2),
+        child: CitroSoftGlass(
+          width: d,
+          height: d,
+          borderRadius: BorderRadius.circular(d / 2),
+          tint: active ? c.danger.withValues(alpha: .18) : null,
+          child: Center(
+            child: AppIcon(
+              strokeSvg(icon, width: 2),
+              size: tablet ? size + 2 : size,
+              color: active ? c.danger : c.ink2,
+            ),
+          ),
         ),
       ),
     );
@@ -1945,6 +1891,60 @@ class _PostCardState extends State<_PostCard> {
     if (action == 'block') widget.onBlockUser?.call(nick);
   }
 
+  /// 动态卡的举报入口：iOS 27 液态玻璃下拉菜单（liquid_glass_widgets 的
+  /// [GlassPullDownButton]）。按下从「更多」圆钮里液态展开，选项是「举报内容」
+  /// 和「拉黑 / 隐藏此昵称」；两者都不可用时这个入口不显示。
+  Widget _postMoreMenu(BuildContext context) {
+    final c = context.c;
+    final nick = widget.post.nick;
+    final canBlock =
+        widget.onBlockUser != null &&
+        AppState.instance.canBlock(nick) &&
+        !AppState.instance.isBlocked(nick);
+    final report = widget.onReportPost;
+    if (report == null && !canBlock) return const SizedBox.shrink();
+    TextStyle style(Color color) => context.body(
+      size: CitroType.body,
+      weight: CitroType.strong,
+      color: color,
+    );
+    return glassui.GlassPullDownButton(
+      semanticLabel: '更多操作',
+      menuSemanticLabel: '更多操作',
+      buttonWidth: AppSpacing.touch,
+      buttonHeight: AppSpacing.touch,
+      menuWidth: 224,
+      menuBorderRadius: CitroColors.radii.card,
+      icon: AppIcon(strokeSvg(_moreIcon, width: 2), size: 18, color: c.ink2),
+      items: [
+        if (report != null)
+          glassui.GlassMenuItem(
+            title: '举报内容',
+            semanticLabel: '举报这条动态',
+            icon: AppIcon(
+              strokeSvg(AppIcons.bell, width: 2),
+              size: 18,
+              color: c.accentInk,
+            ),
+            titleStyle: style(c.ink),
+            onTap: report,
+          ),
+        if (canBlock)
+          glassui.GlassMenuItem(
+            title: '拉黑 / 隐藏此昵称',
+            icon: AppIcon(
+              strokeSvg(AppIcons.lock, width: 2),
+              size: 18,
+              color: c.danger,
+            ),
+            isDestructive: true,
+            titleStyle: style(c.danger),
+            onTap: () => widget.onBlockUser?.call(nick),
+          ),
+      ],
+    );
+  }
+
   Widget _sheetAction(
     BuildContext context, {
     required String label,
@@ -1953,35 +1953,44 @@ class _PostCardState extends State<_PostCard> {
     bool danger = false,
   }) {
     final c = context.c;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.of(context).pop(value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            AppIcon(
-              strokeSvg(icon, width: 2),
-              size: 18,
-              color: danger ? c.danger : c.accentInk,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                style: context.body(
-                  size: CitroType.body,
-                  weight: CitroType.strong,
-                  color: danger ? c.danger : c.ink,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+      child: Pressable(
+        onTap: () => Navigator.of(context).pop(value),
+        scale: .98,
+        hoverLift: 0,
+        hoverShadow: false,
+        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+        // 操作面板里的菜单行同样是按钮：统一走软体玻璃（弹窗里退化成着色片）。
+        child: CitroSoftGlass(
+          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+          tint: danger ? c.danger.withValues(alpha: .14) : null,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              AppIcon(
+                strokeSvg(icon, width: 2),
+                size: 18,
+                color: danger ? c.danger : c.accentInk,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: context.body(
+                    size: CitroType.body,
+                    weight: CitroType.strong,
+                    color: danger ? c.danger : c.ink,
+                  ),
                 ),
               ),
-            ),
-            AppIcon(
-              strokeSvg(AppIcons.chevronRight, width: 2),
-              size: 15,
-              color: c.inkSoft,
-            ),
-          ],
+              AppIcon(
+                strokeSvg(AppIcons.chevronRight, width: 2),
+                size: 15,
+                color: c.inkSoft,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -2792,4 +2801,48 @@ String timeAgo(int ts) {
   if (diff < 86400000 * 7) return '${diff ~/ 86400000}天前';
   final d = DateTime.fromMillisecondsSinceEpoch(ts);
   return '${d.year}.${d.month}.${d.day}';
+}
+
+/// 评论区里的小胶囊按钮（取消回复 / 结束 / 清除）：软体玻璃，按下去会陷进去。
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      child: Pressable(
+        onTap: onTap,
+        scale: 1,
+        hoverLift: 0,
+        hoverShadow: false,
+        borderRadius: BorderRadius.circular(999),
+        child: CitroSoftGlass(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          borderRadius: BorderRadius.circular(999),
+          tint: danger ? c.danger.withValues(alpha: .16) : null,
+          child: Center(
+            child: Text(
+              label,
+              style: context.body(
+                size: CitroType.small,
+                weight: CitroType.strong,
+                color: danger ? c.danger : c.ink2,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

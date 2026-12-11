@@ -34,10 +34,12 @@ Future<void> showFortuneOverlay(BuildContext context) async {
     pageBuilder: (_, _, _) => const SizedBox.shrink(),
     transitionBuilder: (ctx, anim, _, _) => Stack(
       children: [
+        // 打卡弹窗直接浮在首页上：这里只留一块透明的可点区域（点空白处关闭），
+        // 不再垫一整层 sheet 白底——那层白会把整个首页盖掉，看起来像换了页。
         Positioned.fill(
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.of(ctx).maybePop(),
-            child: Container(color: ctx.c.sheet),
           ),
         ),
         FadeTransition(

@@ -213,10 +213,8 @@ class _LedgerPageState extends State<LedgerPage>
           ],
           Text(
             title,
-            style: context.lui(
-              weight: CitroType.strong,
-              size: CitroType.heading,
-            ),
+            // 页面大标题：34pt 粗体，和首页 / 计划同一档。
+            style: context.display(size: 34, color: c.ink, letterSpacing: -0.8),
           ),
         ],
       ),

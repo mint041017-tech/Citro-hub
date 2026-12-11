@@ -179,11 +179,15 @@ class _MbtiHomeCardState extends State<MbtiHomeCard> {
               ),
               if (compact) ...[
                 const Spacer(),
-                Text(
-                  latestLabel ?? 'MBTI 与十二系 · 看见自己',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.heading(size: CitroType.titleLg, color: c.ink),
+                // 分栏后卡片只剩半栏宽，长标题缩字而不是省略成「…」。
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    latestLabel ?? 'MBTI 与十二系 · 看见自己',
+                    maxLines: 1,
+                    style: context.heading(size: CitroType.titleLg, color: c.ink),
+                  ),
                 ),
               ] else ...[
                 const Spacer(),

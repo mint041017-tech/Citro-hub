@@ -77,6 +77,8 @@ extension CitroMaterialColors on CitroColors {
 ///
 /// 直接使用 [CitroGlassStyle] 的上游 iOS 27 预设；边缘、折射、雾层与高光
 /// 全部由上游 shader 绘制，不再叠加应用层描边。
+///
+/// 只有 tab 栏 / 标签栏 / 浮层可以传 [scope]；内容层不传，渲染成实心表面。
 class CitroGlass extends StatelessWidget {
   final Widget child;
   final BorderRadius borderRadius;
@@ -87,6 +89,9 @@ class CitroGlass extends StatelessWidget {
   final double? blurSigma;
   final GlassQuality? quality;
   final Color? tint;
+
+  /// 玻璃的作用域；`null` = 内容层（实心）。
+  final CitroGlassScope? scope;
 
   /// 平板玻璃填充不透明度系数（`1` = 默认观感）。
   final double fillOpacity;
@@ -102,6 +107,7 @@ class CitroGlass extends StatelessWidget {
     this.blurSigma,
     this.quality,
     this.tint,
+    this.scope,
     this.fillOpacity = 1,
   });
 
@@ -116,6 +122,7 @@ class CitroGlass extends StatelessWidget {
       blurSigma: blurSigma,
       quality: quality,
       tint: tint,
+      scope: scope,
       fillOpacity: fillOpacity,
       child: child,
     );
@@ -130,6 +137,9 @@ class CitroFloatingGlass extends StatelessWidget {
   final CitroGlassMaterial material;
   final EdgeInsetsGeometry? padding;
 
+  /// 玻璃的作用域；`null` = 内容层（实心）。
+  final CitroGlassScope? scope;
+
   /// 面板填充的不透明度。悬浮面板要透出同一张背景，默认比普通卡片更薄。
   final double fillOpacity;
 
@@ -139,6 +149,7 @@ class CitroFloatingGlass extends StatelessWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(40)),
     this.material = CitroGlassMaterial.regular,
     this.padding,
+    this.scope,
     this.fillOpacity = .72,
   });
 
@@ -161,6 +172,7 @@ class CitroFloatingGlass extends StatelessWidget {
         borderRadius: borderRadius,
         material: material,
         padding: padding,
+        scope: scope,
         fillOpacity: fillOpacity,
         child: child,
       ),

@@ -270,6 +270,8 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
   /// 导航栏和页面壳不会跟着重挂载，切换因此连贯不割裂。
   Future<void> _switchTab(int i) async {
     if (i == index || i < 0 || i >= _tabCount) return;
+    // 换页时导航条一定放出来：新页面从顶部开始，导航不该还收着。
+    if (!citroNavVisible.value) citroNavVisible.value = true;
     // 可中断：上一段还没走完就收尾，再从当前位置开始新的一段。
     if (_tabAnim.isAnimating) _tabAnim.value = 1;
     _dir = i > index ? 1.0 : -1.0;
@@ -461,6 +463,7 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
               viewPadding: media.viewPadding.copyWith(right: 0),
             );
             return CitroBackground(
+              backdrop: true,
               // 整个壳只铺一张沉浸背景：侧栏、各 tab 页（透明底）共用同一张图，
               // 不会在侧栏和内容之间出现两块裁切不同的背景。
               child: Scaffold(
@@ -506,6 +509,7 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
             // 由页面自己的 tab 接替左侧位置，右边的内容区保持不动。
             final ownsRail = _pageOwnsRail;
             return CitroBackground(
+              backdrop: true,
               // 整个壳只铺一张沉浸背景：侧栏、各 tab 页（透明底）共用同一张图，
               // 不会在侧栏和内容之间出现两块裁切不同的背景。
               child: Scaffold(
@@ -547,6 +551,7 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
             );
           }
           return CitroBackground(
+            backdrop: true,
             // 整个壳只铺一张沉浸背景：侧栏、各 tab 页（透明底）共用同一张图，
             // 不会在侧栏和内容之间出现两块裁切不同的背景。
             child: Scaffold(
@@ -558,7 +563,10 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
                       contentWidth: constraints.maxWidth,
                       tabletNav: false,
                       duo: duo,
-                      child: _swipeable(_pageStack()),
+                      // 页面栈里的滚动驱动底部导航的显隐：向下滚收起，向上滚放出来。
+                      child: CitroNavScrollHost(
+                        child: _swipeable(_pageStack()),
+                      ),
                     ),
                   ),
                   if (!desktop && !keyboardOpen)

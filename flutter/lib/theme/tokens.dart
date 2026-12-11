@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/platform.dart' as platform;
 import 'desktop_visual.dart';
 
 /// 设计令牌 —— nosh 风格重设计（2026-11）。
@@ -234,7 +235,8 @@ class CitroColors {
   ///
   /// 弹层 / 底部面板这类盖在内容上的表面要不透明，用 [CitroSurfaceX.sheet]。
   static const light = CitroColors(
-    bg: Color(0xFFEAE9F0),
+    // 页面底默认纯白：没有自定义背景时不铺图（见 CitroAmbientBackground）。
+    bg: Color(0xFFFFFFFF),
     bg2: Color(0xFFE0DFE8),
     surface: Color(0x8CFFFFFF),
     surface2: Color(0x1F767680),
@@ -271,7 +273,8 @@ class CitroColors {
 
   /// 深色：只比浅色略压暗的深灰底，避免近黑背景压过玻璃与内容。
   static const darkColors = CitroColors(
-    bg: Color(0xFF232429),
+    // 深色页面底默认纯黑。
+    bg: Color(0xFF000000),
     bg2: Color(0xFF1B1C21),
     surface: Color(0x2EFFFFFF),
     surface2: Color(0x40767A83),
@@ -406,6 +409,10 @@ class AppShadows {
       ? const Color(0xFF000000)
       : Color.lerp(const Color(0xFF000000), c.accentInk, 0.45)!;
 
+  /// 每层阴影都是一次高斯模糊（离屏绘制）。Android 没有图层缓存，列表滚动时
+  /// 每帧都要把屏上所有卡片阴影重新模糊一遍，两层就是两倍；那边只留环境影。
+  static final bool _singleLayer = platform.isAndroid;
+
   static List<BoxShadow> _layers(
     CitroColors c, {
     required int contactAlpha,
@@ -417,13 +424,17 @@ class AppShadows {
   }) {
     final tone = AppShadows.tone(c);
     return [
+      if (!_singleLayer)
+        BoxShadow(
+          color: tone.withAlpha(contactAlpha),
+          blurRadius: contactBlur,
+          offset: Offset(0, contactY),
+        ),
       BoxShadow(
-        color: tone.withAlpha(contactAlpha),
-        blurRadius: contactBlur,
-        offset: Offset(0, contactY),
-      ),
-      BoxShadow(
-        color: tone.withAlpha(ambientAlpha),
+        // 少了接触影，把它的分量并进环境影，卡片落地感不变。
+        color: tone.withAlpha(
+          _singleLayer ? (contactAlpha + ambientAlpha).clamp(0, 0xFF) : ambientAlpha,
+        ),
         blurRadius: ambientBlur,
         offset: Offset(0, ambientY),
         spreadRadius: -ambientBlur * 0.15,

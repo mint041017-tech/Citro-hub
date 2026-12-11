@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'paper.dart';
+import 'soft_glass.dart';
 
 // =============================================================================
 // CiCi 会话共享套件：消息模型 / 流式状态机 / 列表与输入器基础件。
@@ -364,29 +365,31 @@ class CiciDesktopComposer extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
 
+    // 桌面输入栏和手机端同一套：左右各一枚独立玻璃圆钮，中间是一块玻璃胶囊。
+    // 全部是无着色透明玻璃（与社区「举报」入口同一套）+ 软体按压。
     Widget circle(
       String icon, {
       bool active = false,
       VoidCallback? onTap,
       Widget? child,
+      double size = 40,
     }) => Pressable(
       onTap: onTap,
-      scale: .94,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: active ? c.accent.withAlpha(36) : c.surface2,
-          shape: BoxShape.circle,
-          border: Border.all(color: active ? c.accent : c.line2),
-        ),
+      scale: 1,
+      hoverLift: 0,
+      hoverShadow: false,
+      borderRadius: BorderRadius.circular(size / 2),
+      child: CitroSoftGlass(
+        width: size,
+        height: size,
+        borderRadius: BorderRadius.circular(size / 2),
         child: Center(
           child:
               child ??
               AppIcon(
                 strokeSvg(icon, width: 2),
                 size: 18,
-                color: active ? c.accent2 : c.accentInk,
+                color: active ? c.accentInk : c.ink2,
               ),
         ),
       ),
@@ -437,54 +440,39 @@ class CiciDesktopComposer extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: 44,
-                    maxHeight: 120,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.surface2,
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.small,
+                child: CitroSoftGlass(
+                  borderRadius: BorderRadius.circular(22),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: 44,
+                      maxHeight: 120,
                     ),
-                    border: Border.all(color: c.line),
-                  ),
-                  child: TextField(
-                    controller: controller,
-                    textInputAction: TextInputAction.send,
-                    style: textStyle,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      hintText: hint,
-                      hintStyle: hintStyle,
-                      contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    child: TextField(
+                      controller: controller,
+                      textInputAction: TextInputAction.send,
+                      style: textStyle,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        hintText: hint,
+                        hintStyle: hintStyle,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
+                      ),
+                      onSubmitted: (_) => onSend(),
                     ),
-                    onSubmitted: (_) => onSend(),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Pressable(
-                onTap: onSend,
-                scale: .94,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: sending ? c.line2 : c.accent,
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.small,
-                    ),
-                  ),
-                  child: Center(
-                    child: AppIcon(
-                      strokeSvg(AppIcons.send, width: 1.8),
-                      size: 18,
-                      color: c.onAccent,
-                    ),
-                  ),
-                ),
+              // 发送：无着色透明玻璃圆钮，强调色只走图标。
+              circle(
+                AppIcons.send,
+                size: 44,
+                active: !sending,
+                onTap: sending ? null : onSend,
               ),
             ],
           ),

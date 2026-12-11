@@ -8,10 +8,12 @@ import '../theme/native.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../overlays/ai_chat.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/glass_tab_bar.dart';
 import '../widgets/modal.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/paper.dart';
+import '../widgets/soft_glass.dart';
 import '../widgets/feedback.dart';
 import '../widgets/tablet_shell.dart';
 import 'todo_board.dart';
@@ -381,20 +383,30 @@ class _TodoPageState extends State<TodoPage>
           ],
           if (!wide) ...[
             const SizedBox(width: 10),
-            Text(
-              title,
-              style: context.ui(
-                weight: CitroType.strong,
-                size: CitroType.heading,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.ui(size: CitroType.label, color: c.inkSoft),
+            // 标题和日期竖排：横排时右侧「新建」会把日期挤成省略号。
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    // 页面大标题：34pt 粗体，和首页 / 计划同一档。
+                    style: context.display(
+                      size: 34,
+                      color: c.ink,
+                      letterSpacing: -0.8,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.ui(size: CitroType.meta, color: c.inkSoft),
+                  ),
+                ],
               ),
             ),
           ],
@@ -409,7 +421,7 @@ class _TodoPageState extends State<TodoPage>
               ),
             ),
           ],
-          const Spacer(),
+          if (wide) const Spacer(),
           // 新建只在「待办」页出现；数据页不需要。
           if (_tab == 0)
             Pressable(
@@ -866,90 +878,76 @@ class _TaskStateSelect extends StatelessWidget {
     final c = context.c;
     final state = task.state;
     final color = _todoStateColor(c, state);
-    return PopupMenuButton<TodoTaskState>(
-      initialValue: state,
-      tooltip: '切换状态',
-      position: PopupMenuPosition.over,
-      color: c.surface2,
-      elevation: 12,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        side: BorderSide(color: c.line),
-      ),
-      onSelected: (v) => TodoStore.instance.setTaskState(task, v),
-      itemBuilder: (ctx) => [
-        for (final s in TodoTaskState.values)
-          PopupMenuItem<TodoTaskState>(
-            value: s,
-            height: 44,
-            child: Row(
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: _todoStateColor(c, s).withAlpha(20),
-                    borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _todoStateColor(c, s),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '标记为${s.label}',
-                  style: context.ui(
-                    size: CitroType.label,
-                    weight: CitroType.strong,
-                    color: c.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-      child: Container(
+    return CitroGlassMenu(
+      semanticLabel: '切换状态',
+      menuWidth: 210,
+      triggerBuilder: (context, toggle) => CitroSoftGlass(
         height: 26,
+        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: color.withAlpha(22),
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          border: Border.all(color: color.withAlpha(90)),
+        tint: color.withAlpha(22),
+        child: Pressable(
+          onTap: toggle,
+          scale: .96,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                state.label,
+                style: context.ui(
+                  size: CitroType.caption,
+                  weight: CitroType.strong,
+                  color: state == TodoTaskState.done ? c.ink2 : c.accentInk,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(width: 2),
+              AppIcon(
+                strokeSvg(AppIcons.chevronDown, width: 2),
+                size: 12,
+                color: c.inkSoft,
+              ),
+            ],
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              state.label,
-              style: context.ui(
-                size: CitroType.caption,
-                weight: CitroType.strong,
-                color: state == TodoTaskState.done ? c.ink2 : c.accentInk,
-                height: 1,
+      ),
+      items: [
+        for (final s in TodoTaskState.values)
+          CitroGlassMenuItem(
+            title: '标记为${s.label}',
+            selected: s == state,
+            icon: Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: _todoStateColor(c, s).withAlpha(20),
+                borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+              ),
+              child: Center(
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: _todoStateColor(c, s),
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 2),
-            AppIcon(
-              strokeSvg(AppIcons.chevronDown, width: 2),
-              size: 12,
-              color: c.inkSoft,
+            titleStyle: context.ui(
+              size: CitroType.label,
+              weight: CitroType.strong,
+              color: c.ink,
             ),
-          ],
-        ),
-      ),
+            onTap: () => TodoStore.instance.setTaskState(task, s),
+          ),
+      ],
     );
   }
 }

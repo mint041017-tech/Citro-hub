@@ -471,6 +471,7 @@ class _CardZoom extends StatelessWidget {
                   onTap: () => Navigator.of(context).maybePop(),
                   size: 36,
                   tint: c.scrim,
+                  keepTint: true,
                 ),
               ),
               Positioned(

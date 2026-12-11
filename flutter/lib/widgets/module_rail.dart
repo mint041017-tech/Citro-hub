@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../overlays/ai_chat.dart';
 import '../services/platform.dart' as platform;
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'paper.dart';
@@ -85,6 +86,7 @@ class ModuleRail extends StatelessWidget {
         width: 194,
         borderRadius: BorderRadius.circular(CitroColors.radii.card),
         padding: const EdgeInsets.fromLTRB(18, 26, 14, 20),
+        scope: CitroGlassScope.tabBar,
         child: SafeArea(
           right: false,
           child: Column(

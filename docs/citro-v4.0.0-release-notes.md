@@ -1,0 +1,49 @@
+# Citro v4.0.0 发版说明
+
+- 版本：`4.0.0+4000`（`flutter/pubspec.yaml` 是唯一版本源）
+- 日期：2026-12-11
+- 上一版：3.9.5（Windows / 下载站）、3.9.17（Android 内测）
+
+## 本版内容
+
+1. **全站 iOS 27 液态玻璃**：按钮、开关、滑块、下拉选择框统一成液态玻璃；以透明玻璃为主，强调色用着色玻璃。所有弹窗压暗并模糊背景。
+2. **底部导航**：向下滚动自动收起、向上滚动出现；镜片主动抬起；开启「减弱动态效果」时不错位。
+3. **横屏首页改版**：背景整幅铺满；左栏新增「今日卡面」区（当天抽到的卡面铺满，底部写类别与收集进度，点一下进卡面收藏）；卡面区与卡片区宽度各占一半；卡片起点与问候语齐平，去掉多余的面板框。
+4. **卡片**：首页卡与社区动态卡统一成同一块玻璃，可点卡片带按压倾斜；社区卡片不倾斜，点赞 / 评论按钮放大。
+5. **CiCi 页**：输入栏与右上角三枚按钮改为液态玻璃，语音收进输入框、发送在右侧；页面背景磨砂半透明。
+6. **自定义背景**：修复大片显示错误，自定义图按暗部 / 亮部自适应罩面。
+7. **性能（主要 Android）**：滚动时卡片不再带透视矩阵；玻璃按钮去掉逐帧重算的模糊阴影；卡片阴影减为一层；横屏背景与卡面图各自单独成层，下拉回弹只重新合成缓存图层；设置页每个分组单独成层。
+
+## 各端产物
+
+| 端 | 产物 | 位置 |
+| --- | --- | --- |
+| Android（arm64-v8a） | `Citro-v4.0.0-release.apk` + `update.json` | `APK/` → OBS `APK/` |
+| Windows x64 | `Citro-v4.0.0-win64-setup.exe` + `update.json` | `exe/` → OBS `exe/` |
+| Web | `Citro-web-4.0.0.zip` + `latest.json` | `web/` → OBS `web/` |
+| 下载站 | `Citro-downloads-4.0.0.zip` + `downloads.json` | `download-site/`、`web/` → OBS `web/` 与站点根 |
+| iOS / iPadOS | 由 TestFlight CI 按 tag `v4.0.0` 生成 IPA | GitHub Actions |
+
+签名证书 SHA-256（Android，与历史版本一致，可覆盖升级）：
+`ca153bfe2517f2520fb600afb727fd4f08136cd721fa66eea9d2f2cc0ed7f656`
+
+## iOS 预打包清单
+
+本机为 Windows，无法产出 IPA；预打包指「把 iOS 这一版准备到只差 Mac 出包」的状态。
+
+- [x] `pubspec.yaml` 为 `4.0.0+4000`；`Info.plist` 的 `CFBundleShortVersionString` / `CFBundleVersion` 读 `FLUTTER_BUILD_NAME` / `FLUTTER_BUILD_NUMBER`
+- [x] `ios/build_ipa.sh` 存在，读取 pubspec 版本后执行 `flutter build ipa --release --export-method app-store`
+- [x] Bundle Identifier `com.chimu.crew`，TimerWidget `com.chimu.crew.TimerWidget`
+- [x] `ITSAppUsesNonExemptEncryption=false`（出口合规自动回答）
+- [x] 代码通过 `flutter analyze`（无 error / warning）与 `flutter test`（587 项全过）
+- [x] CI 校验脚本：`python -m unittest discover -s flutter/tool -p test_ci_release_metadata.py`
+- [ ] 推送 `main` 并打 tag `v4.0.0`，触发 `.github/workflows/ios-testflight.yml`
+- [ ] CI 出包后到 App Store Connect → TestFlight 内部测试，验证登录、社区、CiCi、通知、iPad 布局、深色模式
+- [ ] 确认无误后提交 App Store 审核
+
+## 验证
+
+- `flutter analyze`：30 条既有 info，无 error / warning。
+- `flutter test --update-goldens`：587 项全过，黄金图已按本版界面刷新。
+- Web：1239×891 宽窗实测横屏首页（左栏卡面、右栏卡片顶端与问候语齐平）。
+- Android 无连接设备，性能改动为代码层面（减少逐帧重绘与阴影计算），未做真机帧率实测。

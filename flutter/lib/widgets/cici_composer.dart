@@ -7,11 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api.dart';
 import '../services/voice_recorder.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
 import '../theme/motion.dart';
 import '../widgets/modal.dart';
 import 'paper.dart';
+import 'soft_glass.dart';
 
 /// CiCi 手机端输入栏：胶囊输入框 + 图片 + 语音切换。
 ///
@@ -442,7 +444,7 @@ class _CiciComposerState extends State<CiciComposer>
               begin: const Offset(0, .05),
               end: Offset.zero,
             ).animate(anim.drive(CurveTween(curve: CitroMotion.easeOut))),
-            child: _buildOverlayBody(context),
+            child: CitroPopupScope(child: _buildOverlayBody(context)),
           ),
         ),
       ),
@@ -625,50 +627,41 @@ class _CiciComposerState extends State<CiciComposer>
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    // 输入栏的三枚圆形按钮：全部是无着色透明玻璃（和社区「举报」入口同一套）。
     Widget round(
       String icon, {
       VoidCallback? onTap,
       bool active = false,
       Widget? child,
+      double size = 44,
     }) => Pressable(
       onTap: onTap,
-      scale: .92,
-      borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: active ? c.ink : Colors.transparent,
-          shape: BoxShape.circle,
-        ),
+      scale: .94,
+      borderRadius: BorderRadius.circular(size / 2),
+      child: CitroSoftGlass(
+        width: size,
+        height: size,
+        borderRadius: BorderRadius.circular(size / 2),
         child: Center(
           child:
               child ??
               AppIcon(
                 strokeSvg(icon, width: 2),
-                size: 17,
-                color: active ? c.bg : c.ink2,
+                size: size * .4,
+                color: active ? c.accentInk : c.ink2,
               ),
         ),
       ),
     );
 
-    final input = _voiceMode
+    final field = _voiceMode
         ? Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: (e) => _startHold(e.position.dy),
             onPointerMove: _onHoldMove,
             onPointerUp: (_) => _endHold(),
             onPointerCancel: (_) => _endHold(abort: true),
-            child: Container(
-              height: 38,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _slideCancel
-                    ? c.dangerSoft
-                    : (_holding ? c.surface : Colors.transparent),
-                borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-              ),
+            child: Center(
               child: Text(
                 _slideCancel ? '松开取消' : (_holding ? '松开发送' : '按住 说话'),
                 maxLines: 1,
@@ -690,76 +683,88 @@ class _CiciComposerState extends State<CiciComposer>
               border: InputBorder.none,
               hintText: widget.hint,
               hintStyle: context.ui(size: CitroType.body, color: c.inkSoft),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 10,
-              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
             ),
             onSubmitted: (_) => widget.onSend(),
           );
 
+    // 新版输入栏：左右各一枚独立玻璃圆钮，中间是**自己的一块玻璃胶囊**
+    // （文本 + 胶囊内的语音圆钮）。三块玻璃各自读背景，比一整条长胶囊更像
+    // iOS 27 的消息栏。发送钮与语音钮位置互换：语音收进胶囊（和 iMessage 一样
+    // 贴在输入框里），发送单独放在右侧，有字才点亮。
     return Padding(
       key: _barKey,
       padding: EdgeInsets.fromLTRB(
-        10,
-        5,
-        10,
-        MediaQuery.paddingOf(context).bottom + 8,
+        12,
+        6,
+        12,
+        MediaQuery.paddingOf(context).bottom + 10,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          boxShadow: CitroColors.shadows.sm(c),
-        ),
-        child: CitroGlass(
-          height: 58,
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          tint: c.dark ? const Color(0x33000000) : const Color(0x40FFFFFF),
-          child: Row(
-            children: [
-              round(
-                AppIcons.image,
-                onTap: widget.picking || widget.sending
-                    ? null
-                    : widget.onPickImage,
-                child: widget.picking
-                    ? SizedBox(
-                        width: 15,
-                        height: 15,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.8,
-                          color: c.accent,
-                        ),
-                      )
-                    : null,
-              ),
-              Expanded(child: input),
-              // 麦克风：短按切换「按住说话」模式，长按直接开始录音。
-              Listener(
-                onPointerDown: (_) => _micDown(),
-                onPointerUp: (_) => _micUp(),
-                onPointerCancel: (_) => _micUp(),
-                child: Semantics(
-                  label: '点按切换语音，长按说话',
-                  button: true,
-                  child: round(
-                    AppIcons.mic,
-                    active: _voiceMode,
-                    onTap: () {
-                      if (_micLongPressed) {
-                        _micLongPressed = false;
-                        return;
-                      }
-                      if (!widget.sending) _toggleVoice();
-                    },
-                  ),
-                ),
-              ),
-              // 只留麦克风：发送交给键盘的回车，语音/文字切换也靠它。
-            ],
+      child: Row(
+        children: [
+          round(
+            AppIcons.image,
+            onTap: widget.picking || widget.sending ? null : widget.onPickImage,
+            child: widget.picking
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.8,
+                      color: c.accent,
+                    ),
+                  )
+                : null,
           ),
-        ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: CitroSoftGlass(
+              height: 48,
+              borderRadius: BorderRadius.circular(24),
+              padding: const EdgeInsets.fromLTRB(18, 0, 6, 0),
+              child: Row(
+                children: [
+                  Expanded(child: field),
+                  // 麦克风：短按切换「按住说话」模式，长按直接开始录音。
+                  Listener(
+                    onPointerDown: (_) => _micDown(),
+                    onPointerUp: (_) => _micUp(),
+                    onPointerCancel: (_) => _micUp(),
+                    child: Semantics(
+                      label: '点按切换语音，长按说话',
+                      button: true,
+                      child: round(
+                        AppIcons.mic,
+                        size: 36,
+                        active: _voiceMode,
+                        onTap: () {
+                          if (_micLongPressed) {
+                            _micLongPressed = false;
+                            return;
+                          }
+                          if (!widget.sending) _toggleVoice();
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // 发送：有字才点亮。
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: widget.controller,
+            builder: (context, value, _) {
+              final canSend = value.text.trim().isNotEmpty && !widget.sending;
+              return round(
+                AppIcons.send,
+                onTap: canSend ? widget.onSend : null,
+                active: canSend,
+              );
+            },
+          ),
+        ],
       ),
     );
   }

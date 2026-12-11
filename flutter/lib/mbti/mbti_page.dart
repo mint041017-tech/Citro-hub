@@ -216,17 +216,18 @@ class _MbtiPageState extends State<MbtiPage> {
         children: [
           Text(
             '16 型测试',
-            textAlign: TextAlign.center,
+            // 左对齐：和二级页面的页头同一套。
             style: context.display(
-              size: 30,
+              size: 34,
               weight: CitroType.strong,
               color: c.ink,
+              letterSpacing: -.8,
+              height: 1.15,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             '四个维度，一张属于你的人格地图。',
-            textAlign: TextAlign.center,
             style: context.body(size: CitroType.meta, color: c.inkSoft),
           ),
           const SizedBox(height: AppSpacing.x3),

@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
 import 'package:material_ui/material_ui.dart';
 
 import '../overlays/pomodoro_sheet.dart';
@@ -398,13 +397,10 @@ class TodoFocusPage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Transform.scale(
-            scale: .8,
-            child: CupertinoSwitch(
-              value: value,
-              onChanged: onChanged,
-              activeTrackColor: c.accent,
-            ),
+          CitroSwitch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: c.accent,
           ),
         ],
       ),
@@ -469,25 +465,14 @@ class TodoFocusPage extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Expanded(
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 3,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 6,
-                  ),
-                  overlayShape: const RoundSliderOverlayShape(
-                    overlayRadius: 12,
-                  ),
-                ),
-                child: Slider(
-                  value: nook.master.toDouble(),
-                  max: 100,
-                  activeColor: c.accent,
-                  inactiveColor: c.line2,
-                  onChanged: (v) {
-                    nook.send('master', {'value': v.round()});
-                  },
-                ),
+              child: CitroGlassSlider(
+                value: nook.master.toDouble(),
+                max: 100,
+                activeColor: c.accent,
+                inactiveColor: c.line2,
+                onChanged: (v) {
+                  nook.send('master', {'value': v.round()});
+                },
               ),
             ),
             SizedBox(

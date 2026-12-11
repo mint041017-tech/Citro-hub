@@ -171,7 +171,12 @@ class _CalendarPageState extends State<CalendarPage> {
       children: [
         _roundButton(icon: AppIcons.arrowLeft, onTap: _back, tooltip: '返回首页'),
         const SizedBox(width: 10),
-        Text('日历', style: context.heading(size: CitroType.heading)),
+        Text(
+          '日历',
+          // 页面大标题：和首页 / 计划同一档（34pt 粗体），原来 26pt 夹在返回键
+          // 和右侧按钮之间，看不出是这一页的标题。
+          style: context.display(size: 34, color: c.ink, letterSpacing: -0.8),
+        ),
         const Spacer(),
         _CalendarSyncBadge(
           signedIn: AppState.instance.loggedIn,
@@ -228,8 +233,8 @@ class _CalendarPageState extends State<CalendarPage> {
       size: 38,
       tint: filled ? c.accent.withValues(alpha: .16) : null,
     );
-    if (tooltip == null) return button;
-    return Tooltip(message: tooltip, child: button);
+    // 按钮自带 Tooltip（label），这里不再包一层，避免同一处出现两个提示。
+    return button;
   }
 
   // ---------------------------------------------------------------------------
@@ -281,12 +286,15 @@ class _CalendarPageState extends State<CalendarPage> {
                 onTap: () => _shiftMonth(-1),
                 scale: .9,
                 borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Icon(
-                    Icons.chevron_left_rounded,
-                    size: 22,
-                    color: c.accent,
+                child: SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Center(
+                    child: AppIcon(
+                      strokeSvg(AppIcons.chevronLeft, width: 2.4),
+                      size: 20,
+                      color: c.accent,
+                    ),
                   ),
                 ),
               ),
@@ -298,12 +306,15 @@ class _CalendarPageState extends State<CalendarPage> {
                 onTap: () => _shiftMonth(1),
                 scale: .9,
                 borderRadius: BorderRadius.circular(CitroColors.radii.avatar),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    size: 22,
-                    color: c.accent,
+                child: SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Center(
+                    child: AppIcon(
+                      strokeSvg(AppIcons.chevronRight, width: 2.4),
+                      size: 20,
+                      color: c.accent,
+                    ),
                   ),
                 ),
               ),

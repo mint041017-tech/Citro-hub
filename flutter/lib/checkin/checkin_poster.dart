@@ -297,9 +297,9 @@ class _PosterSheetState extends State<_PosterSheet> {
                         ),
                       ),
                     ),
-                    Switch(
+                    CitroSwitch(
                       value: _withExcerpt,
-                      activeThumbColor: c.accent,
+                      activeColor: c.accent,
                       onChanged: (v) => setState(() => _withExcerpt = v),
                     ),
                   ],

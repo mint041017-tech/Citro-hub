@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -13,15 +13,21 @@ import '../theme/motion.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
 import 'paper.dart';
+import 'soft_glass.dart';
 
 /// 盖在内容之上的子树（弹窗 / 底部面板）：把半透明的 [CitroColors.surface]
 /// 换成不透明的 [CitroSurfaceX.sheet]，弹层里沿用 `c.surface` 的代码
 /// 不会透出底下的页面。其余配色不变，仍随背景取色。
+///
+/// 同时给整棵子树盖上 [CitroPopupScope]：弹窗里的卡片、面板、按钮、搜索框
+/// 一律实心，不用玻璃。
 Widget citroOpaqueSurface(BuildContext context, Widget child) {
   final theme = Theme.of(context);
   final c = context.c;
+  // 弹窗是固定颜色的表面：墨色由 CitroPopupScope 里的 CitroFixedInk 钉住。
+  final scoped = CitroPopupScope(child: child);
   // 已经是不透明配色（嵌套弹层）就不再包一层。
-  if (c.surface.a >= .999) return child;
+  if (c.surface.a >= .999) return scoped;
   final sheet = c.sheet;
   // 分区底（tint*）在沉浸式里是半透明的，铺在弹层大面积底上会透出
   // 后面的页面；这里统一预先叠到不透明的 sheet 上。
@@ -44,7 +50,42 @@ Widget citroOpaqueSurface(BuildContext context, Widget child) {
         ),
       ],
     ),
-    child: child,
+    child: scoped,
+  );
+}
+
+/// 弹层统一的全屏幕布：**压暗 + 模糊**。
+///
+/// 画在弹层自己的路由里（`buildTransitions`），所以它盖住并模糊的是它之前
+/// 绘制的一切 —— 底下的页面、壳层、tab 栏；弹层自己的内容画在它上面，不受影响。
+/// 压暗跟着弹层的进出场动画一起淡入淡出，模糊半径也跟着一起长出来。
+Widget citroModalScrim(
+  BuildContext context,
+  Animation<double> animation,
+  Widget child,
+) {
+  // 系统开了「减弱动态效果」：不铺模糊层，只留路由自己的遮罩。
+  if (CitroMotion.reduced(context)) return child;
+  return Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Positioned.fill(
+        child: IgnorePointer(
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (context, _) {
+              final t = animation.value.clamp(0.0, 1.0);
+              if (t <= 0) return const SizedBox.shrink();
+              return BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 16 * t, sigmaY: 16 * t),
+                child: ColoredBox(color: Colors.black.withValues(alpha: .24 * t)),
+              );
+            },
+          ),
+        ),
+      ),
+      child,
+    ],
   );
 }
 
@@ -113,36 +154,28 @@ class _CitroDialogRoute<T> extends PopupRoute<T> {
     Widget child,
   ) {
     final curved = animation.drive(CurveTween(curve: CitroMotion.easeOut));
-    if (reduce) return FadeTransition(opacity: curved, child: child);
+    if (reduce) {
+      return citroModalScrim(
+        context,
+        animation,
+        FadeTransition(opacity: curved, child: child),
+      );
+    }
     // 弹窗是居中的独立物件：保持 transform-origin 居中，只做轻微放大 + 上浮。
-    // 不再对整块玻璃做 FadeTransition：首帧 opacity 从 0 起会把玻璃变成
-    // 全透明，视觉上就是打开天气/心情时白闪一下。
-    final content = ScaleTransition(
-      scale: Tween<double>(begin: .965, end: 1).animate(curved),
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, .022),
-          end: Offset.zero,
-        ).animate(curved),
-        child: child,
-      ),
-    );
-    // 磨砂层不参与 Fade/Scale：全屏 24σ 模糊若被 Opacity 包住，每帧都要
-    // 离屏合成一次，弹层打开 280ms 内最贵的就是它。单独放进 RepaintBoundary
-    // 后背景静止不动，光栅结果可以直接复用，视觉完全一致。
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Positioned.fill(
-          child: RepaintBoundary(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: const SizedBox.expand(),
-            ),
-          ),
+    // 弹窗一律不用玻璃：底页做压暗 + 模糊（见 citroModalScrim）。
+    return citroModalScrim(
+      context,
+      animation,
+      ScaleTransition(
+        scale: Tween<double>(begin: .965, end: 1).animate(curved),
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, .022),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
         ),
-        content,
-      ],
+      ),
     );
   }
 }
@@ -239,7 +272,11 @@ class _CitroGeneralDialogRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => transitionBuilder(context, animation, secondaryAnimation, child);
+  ) => citroModalScrim(
+    context,
+    animation,
+    transitionBuilder(context, animation, secondaryAnimation, child),
+  );
 }
 
 /// 日期选择器：统一套 Citro 主题。
@@ -273,13 +310,15 @@ Future<DateTime?> showCitroDatePicker({
           ),
         ),
       ),
-      child: child!,
+      child: citroModalScrim(ctx, kAlwaysCompleteAnimation, child!),
     ),
   );
 }
 
 /// 底部弹层统一入口：四端同一套抽屉曲线与非对称时长。
 ///
+/// 走自绘的 [_CitroSheetRoute]（继承上游 `ModalBottomSheetRoute`，抽屉手势 /
+/// 高度约束 / 拖拽关闭全部沿用上游），只多一层「压暗 + 模糊」的全屏幕布。
 /// 直接调用 `showModalBottomSheet` 会落到 Flutter 默认的 250ms ease，
 /// 与本产品的节奏不一致；所有弹层走这里即可保持连贯。
 Future<T?> showCitroSheet<T>({
@@ -295,20 +334,53 @@ Future<T?> showCitroSheet<T>({
   BoxConstraints? constraints,
   RouteSettings? routeSettings,
 }) {
-  return showModalBottomSheet<T>(
-    context: context,
-    builder: (ctx) => citroOpaqueSurface(ctx, builder(ctx)),
-    isScrollControlled: isScrollControlled,
-    isDismissible: isDismissible,
-    enableDrag: enableDrag,
-    useSafeArea: useSafeArea,
-    showDragHandle: showDragHandle,
-    backgroundColor: backgroundColor,
-    barrierColor: barrierColor,
-    constraints: constraints,
-    routeSettings: routeSettings,
-    sheetAnimationStyle: CitroMotion.sheetStyle(context),
+  final navigator = Navigator.of(context, rootNavigator: true);
+  return navigator.push<T>(
+    _CitroSheetRoute<T>(
+      builder: (ctx) => citroOpaqueSurface(ctx, builder(ctx)),
+      isScrollControlled: isScrollControlled,
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      useSafeArea: useSafeArea,
+      showDragHandle: showDragHandle,
+      backgroundColor: backgroundColor,
+      modalBarrierColor: barrierColor,
+      constraints: constraints,
+      settings: routeSettings,
+      sheetAnimationStyle: CitroMotion.sheetStyle(context),
+      capturedThemes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    ),
   );
+}
+
+class _CitroSheetRoute<T> extends ModalBottomSheetRoute<T> {
+  _CitroSheetRoute({
+    required super.builder,
+    required super.isScrollControlled,
+    super.isDismissible,
+    super.enableDrag,
+    super.useSafeArea,
+    super.showDragHandle,
+    super.backgroundColor,
+    super.modalBarrierColor,
+    super.constraints,
+    super.settings,
+    super.sheetAnimationStyle,
+    super.capturedThemes,
+    super.barrierLabel,
+  });
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => citroModalScrim(context, animation, child);
 }
 
 class PaperDialog extends StatefulWidget {
@@ -535,9 +607,13 @@ class AccentButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    // iOS 式主操作：背景取色派生的强调色实心胶囊；危险操作保持红色。
+    // iOS 式主操作：弹窗里玻璃不出现在浮层上，保持强调色实心胶囊；
+    // 页面上是玻璃，一律**无着色透明玻璃**（和社区「举报」入口同一套），
+    // 白字在透明玻璃上读不出来，所以字换成强调色的深墨版。
     final fill = danger ? c.danger : c.accent2;
-    final fg = outlined
+    final glassy =
+        !outlined && citroGlassAllowed(context, CitroGlassScope.control);
+    final fg = outlined || glassy
         ? (danger ? c.danger : c.accentInk)
         : (danger ? (c.dark ? c.bg : const Color(0xFFFFFFFF)) : c.onAccent);
     return Semantics(
@@ -551,39 +627,38 @@ class AccentButton extends StatelessWidget {
                 if (!kIsWeb) HapticFeedback.lightImpact();
                 onTap?.call();
               },
-        child: Container(
-          width: width ?? double.infinity,
-          // 任何传入高度都不得低于 44pt 的 iOS 可点击标准。
-          height: math.max(height, AppSpacing.touch),
-          decoration: BoxDecoration(
-            color: outlined
+        child: Opacity(
+          opacity: glassy && onTap == null ? .45 : 1,
+          child: CitroSoftGlass(
+            width: width ?? double.infinity,
+            // 任何传入高度都不得低于 44pt 的 iOS 可点击标准。
+            height: math.max(height, AppSpacing.touch),
+            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+            // 透明玻璃不灌色：体积与亮边由玻璃本体给；弹窗里（玻璃不出现）
+            // 仍然要实心强调色，所以这里保留灌色。
+            tint: glassy || outlined
                 ? Colors.transparent
                 : (onTap == null ? fill.withAlpha(120) : fill),
-            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-            border: outlined
-                ? Border.all(color: danger ? c.danger : c.line2)
-                : null,
-            boxShadow: outlined || onTap == null
-                ? null
-                : (danger
-                      ? CitroColors.shadows.sm(c)
-                      : CitroColors.shadows.glow(c)),
-          ),
-          child: Center(
-            child: loading
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                  )
-                : Text(
-                    text,
-                    style: context.ui(
-                      size: 15,
-                      weight: FontWeight.w700,
-                      color: fg,
+            keepTint: true,
+            child: Center(
+              child: loading
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
+                    )
+                  : Text(
+                      text,
+                      style: context.ui(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: fg,
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

@@ -68,8 +68,10 @@ class PlanPage extends StatelessWidget {
                             child: _TodayCard(),
                           ),
                           const SizedBox(height: AppSpacing.block),
-                          if (windows)
+                          if (windows && w >= 560)
                             // Windows 宽屏：待办在左、记账在右，同高并排。
+                            // 窄窗口（< 560）退回竖排：两栏并排时每张卡只剩
+                            // 一百多像素宽，内容会被挤成省略号。
                             SizedBox(
                               height: (w * .72).clamp(300.0, 360.0),
                               child: Row(

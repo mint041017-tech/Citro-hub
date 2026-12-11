@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "3.9.5",
-    "build_number": "3905",
-    "build_id": "49ac33d0d26f8fe61b29817904a1e5b5",
-    "file": "Citro-web-3.9.5.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-web-3.9.5.zip",
-    "size": 49192676,
-    "sha256": "9b1de5ffc2b23defe741f48ed9d831f78338a2c32615f084d217624b84a2bf69",
-    "published_at": "2026-12-01T13:34:13Z",
-    "notes": "3.9.5：修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失（含从首页卡片进入的页面），修复食谱日记卡片底边 1px 溢出，优化横屏 / 桌面浅色背景下的玻璃层次；Android 仅含 arm64-v8a。"
+    "version": "4.0.0",
+    "build_number": "4000",
+    "build_id": "51860d0d87a2b80d88c59da80dd83364",
+    "file": "Citro-web-4.0.0.zip",
+    "url": "https://obs.chimu-claw.xyz/web/Citro-web-4.0.0.zip",
+    "size": 52497681,
+    "sha256": "17a4dc71ba30a3422a2b6a0ea178d3c938f8445318a9fff9ccd7224cc5f3cba4",
+    "published_at": "2026-12-11T12:03:12Z",
+    "notes": "4.0.0：全站 iOS 27 液态玻璃（按钮、开关、滑块、下拉框），弹窗压暗模糊背景，底部导航滚动自动收起；横屏首页改版，左栏新增「今日卡面」区且卡面区与卡片区各占一半；卡片统一成玻璃并带按压倾斜；CiCi 页输入栏与背景重做；滚动性能优化。"
 }

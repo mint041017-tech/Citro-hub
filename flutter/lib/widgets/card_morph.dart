@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 
@@ -122,7 +123,8 @@ class CitroCardMorph {
             child: SizedBox(
               width: target.width,
               height: target.height,
-              child: builder(ctx),
+              // 居中预览是浮层：里面的面板保留玻璃。
+              child: CitroPopupScope(child: builder(ctx)),
             ),
           ),
         ),

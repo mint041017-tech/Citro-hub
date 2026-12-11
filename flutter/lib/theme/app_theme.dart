@@ -2,6 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBui
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/soft_glass.dart';
+import 'day_cycle.dart';
 import 'motion.dart';
 import 'tokens.dart';
 
@@ -95,6 +97,10 @@ extension CitroContext on BuildContext {
 }
 
 ThemeData buildCitroTheme(CitroColors colors) {
+  // 直接压在背景上的文字按「当前主题实际用的那张背景图」的明暗实时取黑 / 白，
+  // 表面里的字由 CitroFixedInk 钉住。明暗按传入的这份主题算，不用全局开关：
+  // light / dark 两份主题在同一次 build 里都会构造，全局变量会被后一份覆盖。
+  colors = CitroDayCycle.inkFor(colors);
   final brightness = colors.dark ? Brightness.dark : Brightness.light;
   // iOS 式：主操作用背景取色派生的强调色（accent2），白字 / 深字由
   // AmbientPalette 按亮度选好放在 onAccent 里。
@@ -250,6 +256,9 @@ ThemeData buildCitroTheme(CitroColors colors) {
         foregroundColor: colors.accentInk,
         shape: const StadiumBorder(),
         overlayColor: colors.accent.withAlpha(0x1F),
+      ).copyWith(
+        backgroundBuilder: (context, states, child) =>
+            citroGlassButtonLayer(context, child),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -258,6 +267,30 @@ ThemeData buildCitroTheme(CitroColors colors) {
         foregroundColor: colors.onAccent,
         shape: const StadiumBorder(),
         elevation: 0,
+      ).copyWith(
+        backgroundBuilder: (context, states, child) =>
+            citroGlassButtonLayer(context, child),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: colors.ink,
+        shape: const StadiumBorder(),
+        side: BorderSide(color: colors.line2),
+      ).copyWith(
+        backgroundBuilder: (context, states, child) =>
+            citroGlassButtonLayer(context, child),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: colors.surface2,
+        foregroundColor: colors.ink,
+        shape: const StadiumBorder(),
+        elevation: 0,
+      ).copyWith(
+        backgroundBuilder: (context, states, child) =>
+            citroGlassButtonLayer(context, child),
       ),
     ),
     snackBarTheme: SnackBarThemeData(

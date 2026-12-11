@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'paper.dart';
+
 /// 延迟加载页面的壳。
 ///
 /// `deferred import` 的页面第一次被打开时，先 await `loadLibrary()` 把代码分片
@@ -79,7 +81,12 @@ class _LazyError extends StatelessWidget {
           children: [
             Text('页面加载失败', style: TextStyle(color: scheme.onSurface)),
             const SizedBox(height: 12),
-            TextButton(onPressed: onRetry, child: const Text('重新加载')),
+            CitroButton(
+              label: '重新加载',
+              style: CitroButtonStyle.outline,
+              height: 44,
+              onPressed: onRetry,
+            ),
           ],
         ),
       ),

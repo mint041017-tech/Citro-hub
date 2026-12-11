@@ -16,7 +16,9 @@ class SearchPage extends StatelessWidget {
     return Scaffold(
       body: CitroBackground(
         child: SafeArea(
-          child: Center(
+          // 顶部对齐：Center 会把不足一屏的内容整体往中间推，页头飘在半空。
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: SingleChildScrollView(
@@ -60,7 +62,16 @@ class SearchPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: AppSpacing.x2),
-                        Text('全站搜索', style: context.heading(size: 28)),
+                        Text(
+                          '全站搜索',
+                          // 页面大标题：34pt 粗体，和其它二级页面同一档。
+                          style: context.display(
+                            size: 34,
+                            color: c.ink,
+                            letterSpacing: -0.8,
+                            height: 1.15,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.x2),
@@ -78,7 +89,7 @@ class SearchPage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.x2),
-                          const GlobalSearch(hint: '搜索页面 / 游戏 / Mod / 工具 / 驱动'),
+                          const GlobalSearch(hint: '页面 / 游戏 / Mod / 工具'),
                           if (kIsWeb ||
                               defaultTargetPlatform == TargetPlatform.windows ||
                               defaultTargetPlatform ==

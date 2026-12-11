@@ -7,9 +7,9 @@ import 'tokens.dart';
 /// 全局主题色随首页背景图取色。
 ///
 /// 背景图解码时提取一个主色（[seed]），由它派生整套 [CitroColors]：
-/// 强调色一族（accent / accent2 / accentLt / accentInk / onAccent /
+/// **只有强调色一族**（accent / accent2 / accentLt / accentInk / onAccent /
 /// hl / hlInk / tintBlue）换到主色的色相，并抬成 iOS 式的饱和强调色；
-/// 页面底与半透明材质向主色轻微偏色（保留透明度）；语义色与文字色不动。
+/// 页面底、材质底、内嵌中性色、语义色与文字色一律保持主题固定令牌。
 ///
 /// 浅色 / 深色各派生一份；还没取到主色时退回默认青瓷令牌。
 class AmbientPalette {
@@ -52,10 +52,6 @@ class AmbientPalette {
   }
 
   static double _c(num v, num lo, num hi) => v.clamp(lo, hi).toDouble();
-
-  /// 只改颜色、保留原透明度：半透明材质偏色后仍然是半透明。
-  static Color _tint(Color c, Color to, double t) =>
-      Color.lerp(c.withValues(alpha: 1), to, t)!.withValues(alpha: c.a);
 
   /// WCAG 对比度。
   static double _contrast(Color a, Color b) {
@@ -106,12 +102,9 @@ class AmbientPalette {
               ? const Color(0xFFFFFFFF)
               : darkInk);
 
-    // 页面底 / 材质向主色偏一点，只动色相不动透明度。
-    final cast = dark ? hsl(sat * .45, .11) : hsl(sat * .55, .95);
+    // 只让「强调色一族」跟着背景走：页面底、材质底、内嵌中性色一律保持
+    // 主题固定令牌，否则换一张背景图整页底色、卡片底色都会跟着漂。
     return base.copyWith(
-      bg: _tint(base.bg, cast, dark ? .55 : .65),
-      bg2: _tint(base.bg2, cast, dark ? .45 : .45),
-      surface: _tint(base.surface, cast, dark ? .30 : .18),
       accent: accent,
       accent2: accent2,
       accentLt: accentLt,
@@ -120,14 +113,18 @@ class AmbientPalette {
       hl: accent.withAlpha(dark ? 0x40 : 0x40),
       hlInk: accent.withAlpha(dark ? 0x66 : 0xCC),
       tintBlue: accent.withAlpha(dark ? 0x29 : 0x24),
-      tintNeutral: _tint(base.tintNeutral, accent, .25),
     );
   }
 }
 
-/// 从解码后的背景图里提取主色：按彩度加权求平均，跳过近黑 / 近白
-/// 的像素，这样天空、灰墙、夜空都不会把强调色拉成灰的。
+/// 从解码后的背景图里提取主色。
 ///
+/// 不是「整图平均」，也不是「按彩度加权平均」——这批背景图是极浅的粉彩，
+/// 底色占满整屏、彩度只有十几，整图平均出来永远是一片米白，强调色换哪张图
+/// 都长一个样。这里取**彩度最高的那 15% 像素**做平均：底色米白、点缀灰蓝
+/// 圆点的图，主色就是圆点的蓝，而不是底色的白。
+///
+/// 近黑 / 近白 / 几乎无彩度的像素不参与；没有任何像素入选时返回 null。
 /// 网格采样（最长边约 96 步），大图也不逐像素扫。
 Color? extractAccentColor(
   int width,
@@ -137,7 +134,7 @@ Color? extractAccentColor(
   if (width <= 0 || height <= 0) return null;
   final stepX = (width / 96).ceil().clamp(1, 64);
   final stepY = (height / 96).ceil().clamp(1, 64);
-  var r = 0.0, g = 0.0, b = 0.0, n = 0.0;
+  final samples = <(int, int, int, int)>[];
   for (var y = 0; y < height; y += stepY) {
     for (var x = 0; x < width; x += stepX) {
       final (pr, pg, pb) = pixelAt(x, y);
@@ -145,13 +142,22 @@ Color? extractAccentColor(
       final min = pr < pg ? (pr < pb ? pr : pb) : (pg < pb ? pg : pb);
       final chroma = max - min;
       // 彩度太低（灰）或明度极端（黑 / 白）的像素不参与。
-      if (chroma < 14 || max < 36 || min > 232) continue;
-      final w = chroma.toDouble();
-      r += pr * w;
-      g += pg * w;
-      b += pb * w;
-      n += w;
+      if (chroma < 8 || max < 40 || min > 244) continue;
+      samples.add((chroma, pr, pg, pb));
     }
+  }
+  if (samples.isEmpty) return null;
+  final sorted = samples.map((s) => s.$1).toList()..sort();
+  // 彩度最高的 15%：底色面积再大也压不过它。
+  final threshold = sorted[(sorted.length * .85).floor().clamp(0, sorted.length - 1)];
+  var r = 0.0, g = 0.0, b = 0.0, n = 0.0;
+  for (final (chroma, pr, pg, pb) in samples) {
+    if (chroma < threshold) continue;
+    final w = chroma.toDouble();
+    r += pr * w;
+    g += pg * w;
+    b += pb * w;
+    n += w;
   }
   if (n == 0) return null;
   return Color.fromRGBO(r ~/ n, g ~/ n, b ~/ n, 1);

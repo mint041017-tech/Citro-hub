@@ -631,3 +631,400 @@ syncWebRoute(const ['/home', '/games', '/trash', '/me'][i]);
 - iPad 11" 竖屏内容区只有 612pt，首页走紧凑单列（`wide` 要 780），分栏排版不启用；如果真机觉得挤，再把首页 `wide` 阈值降到 600。
 - iPad 竖屏首页仍然自己铺一层英雄背景（设计上就是「顶部大图」），与壳层那张低清背景在侧栏边界上是两种处理，不是同一次裁切；要彻底同源，得让首页在 `tabletNav` 下改成透明、由壳层供图。
 
+## 11. 玻璃范围收紧 + 纯色背景（2026-12-10，第三轮口径）
+
+本节按用户最新三条规则重写，覆盖此前的「tab 栏 / 标签栏 / 浮层」版本：
+
+1. 背景默认纯白 / 纯黑，只有用户自己长按或双击换过背景图才铺图；
+2. 玻璃只用在 tab 栏、标签栏，以及按钮 / 搜索框这类控件上，**弹窗一律不用玻璃**；
+3. 其余视觉细节由实现方判断美化。
+
+### 11.1 背景
+
+| 位置 | 做法 |
+|---|---|
+| `theme/tokens.dart` | `light.bg = 0xFFFFFFFF`、`dark.bg = 0xFF000000`（`bg2` 未动） |
+| `widgets/home_background.dart` | 新增 `_userPicked`：只有用户显式选图 / 切换才算自定义，自动套用的卡面不算；用 `citroBackdropActive`（`theme/glass.dart` 的 `ValueNotifier<bool>`）对外广播 |
+| `CitroAmbientBackground` / `CitroBackground` | 未激活时直接返回纯色 `ColoredBox`；取色、预取、precache 全部跳过，`clearCustom()` 额外复位主题色 |
+| 首页头图 | 纯色底上问候语改用 `c.ink / c.ink2`，头像加 `c.line` 描边 |
+
+### 11.2 玻璃范围
+
+| 位置 | 做法 |
+|---|---|
+| tab 栏（底部 Tab 栏、Dock、iPad/Windows 悬浮侧栏、听隅 / 食谱侧栏、记账 / 待办 / 专注模块栏） | 玻璃，`scope: CitroGlassScope.tabBar` |
+| 标签栏（分段切换栏、食谱 / 听隅分类胶囊行） | 玻璃，`scope: CitroGlassScope.tagBar` |
+| 控件（圆形图标按钮、中性按钮 surface/outline、页面级搜索框与输入框、胶囊小按钮） | 玻璃，`scope: CitroGlassScope.control` |
+| 内容层（卡片、面板、侧栏里的账户卡） | 实心 `CitroSolidSurface`：`c.sheet` 底 + 发丝描边 + 卡片投影；嵌在另一块实心表面内时关掉投影 |
+| 弹窗（弹层、对话框、抽屉、气泡、图片查看器、居中预览） | 一律实心：根部包 `CitroPopupScope`，子树里任何 `scope` 都被压成实心 |
+
+实现要点：
+
+- `CitroGlassScope` 由 `tabBar / tagBar / overlay` 改为 `tabBar / tagBar / control`；`citroGlassAllowed = scope != null && !CitroPopupScope.of(context)`。
+- 纯色底上玻璃表面补一条 `c.line` 发丝描边，否则白底白玻璃会整块消失；平板玻璃的投影压低一档并收紧偏移，避免小控件下面拖一圈脏灰。
+- 弹窗里自绘的磨砂层全部清掉：CiCi 面板（`_CiciGlassPanel`）、弹窗路由的整屏 18σ 模糊、番茄钟弹窗的 28σ 模糊；底页只留压暗遮罩。
+- CiCi 面板改成不透明表面后，气泡 / 输入框 / 建议胶囊的半透明白底会看不见，统一改为把 `surface2` 压到面板底上的浅灰实心。
+- 主按钮、强调 / 薄荷 / 危险 / ghost 按钮保持实心，避免品牌色被玻璃冲淡；`CitroChip` 等原本实心的标签胶囊不变。
+
+### 11.3 验证
+
+`flutter analyze` 无 error / warning（30 条既有 info）；`flutter test --update-goldens` 584 个用例全过，黄金图已按新口径刷新。
+
+## 12. 时段背景 + 卡片固定色 + 文字随背景翻转（2026-12-10，第四轮口径）
+
+用户新三条规则：
+
+1. 双击切换背景的旧机制没删干净——删掉；背景改为**从早晨到晚上逐级变化**；
+2. 卡片**固定颜色**，不再通过背景取色；
+3. 文字**根据背景实时切换黑 / 白**。
+
+### 12.1 时段背景
+
+新增 `theme/day_cycle.dart`：`CitroDayCycle` 定义 9 档色阶（清晨 5 点 → 深夜 23 点），按小时连续插值，每分钟重算一次，所以是逐级变过去的，没有跳变。
+
+| 位置 | 做法 |
+|---|---|
+| `theme/day_cycle.dart` | 色阶表 `stages`、`colorsAt(hour)`、`isDarkAt(hour)`、`revision`（分钟级 tick）、`onBackdropDark`、`start()`（测试里不建定时器） |
+| `widgets/home_background.dart` | `CitroAmbientBackground` 删掉双击 `cycle()`、内置时段背景图、卡面随机背景与取色 / 预取；默认渲染时段渐变，用户长按换的自定义图仍然优先（并量它的平均亮度） |
+| `widgets/paper.dart` | `CitroBackground` 默认底改成同一条时段渐变；`_ImmersiveBackdrop` 删除 |
+| `pages/home_page.dart` | 双击切换手势删除；长按换图保留，SnackBar 增加「恢复默认」 |
+
+### 12.2 卡片固定颜色
+
+`main.dart` 不再调用 `AmbientPalette`（背景取色派生主题），主题直接用 `CitroColors.light / darkColors`；卡片、色场、面板全部回到固定令牌色。`theme/ambient_palette.dart` 与它的单测保留，但不再参与界面。
+
+### 12.3 文字随背景翻转
+
+- `buildCitroTheme` 里按 `CitroDayCycle.inkFor` 决定墨色：背景偏暗（平均亮度 < 0.30）时 `ink / ink2 / inkSoft / line / line2` 翻成白色，否则保持主题墨色。
+- 玻璃是半透明的，光学明暗也跟背景走（`_buildSurface` 用 `context.c.dark || CitroDayCycle.backdropDark`），夜里玻璃控件自动换成深色玻璃 + 白字。
+- 固定颜色的表面用 `CitroFixedInk` 把墨色钉回主题默认：实心表面 `CitroSolidSurface`、实心卡片 `CitroSolidCard`、以及整个弹窗子树（`CitroPopupScope` 现在同时负责「不用玻璃」和「墨色钉住」）。
+- 父层捕获了 `c` 再把颜色传进固定表面的地方（首页头像、设置页圆形关闭按钮）改为在表面内部用 `Builder` 重新读 `context`。
+
+### 12.4 验证
+
+`flutter analyze` 无 error / warning；`flutter test --update-goldens` 585 个用例全过，黄金图已刷新。duo 预览钉在 21:30（夜晚）逐张看过：首页、食谱、游戏、社区、「我的」弹窗、CiCi 弹层、吃什么弹层，背景与文字明暗都对得上，卡片保持固定颜色。
+
+## 13. 恢复背景取色 + 背景入口进设置页 + 设置页按钮上玻璃（2026-12-10，第五轮口径）
+
+用户新三条：
+
+1. 还是要背景取色；
+2. 更换自定义背景的入口改到设置页；
+3. 设置页的按钮没有用玻璃效果。
+
+### 13.1 背景取色恢复
+
+- `main.dart` 主题改回 `buildCitroTheme(AmbientPalette.light / dark)`，并重新监听 `AmbientPalette.revision`。
+- `widgets/home_background.dart`：时段渐变取「更饱和的那一端」当种子交给 `AmbientPalette.apply`（分钟级刷新时同步重算）；几乎无彩（正午近白）时交回默认令牌。自定义图用 `infoForBytes` 提取的主色。
+- 结果：强调色一族（按钮、选中态、色场）与页面底轻微偏色都跟着背景走；夜里是深蓝系，傍晚是橙粉系，白天回到默认青瓷。
+
+### 13.2 背景入口挪到设置页
+
+- 首页删掉长按换背景的手势、`_pickCustomBackground` 与两处 `Listener`。
+- 设置页「偏好」分组新增 `_BackgroundRows`：「自定义背景」（右侧显示「跟随时段 / 已自定义」）与「恢复默认背景」（仅在已自定义时出现），状态读 `citroBackdropActive`。
+
+### 13.3 设置页按钮上玻璃
+
+- 「我的」抽屉不再包 `CitroPopupScope`：它是页面而不是弹窗，声明过作用域的控件照常出玻璃。
+- 圆形图标按钮（关闭 / 扫码）显式 `scope: CitroGlassScope.control`；主题、玻璃样式分段控件回到 `tagBar` 玻璃。
+- 分组卡仍是内容层，保持实心。
+
+### 13.4 验证
+
+`flutter analyze` 无 error / warning；`flutter test --update-goldens` 585 个用例全过，黄金图已刷新。
+
+## 14. 12 张背景图轮换 + 深色版 + 二级页面不套背景（2026-12-10，第六轮口径）
+
+用户新三条：
+
+1. 背景改为 `material/backdrop` 里 12 张图片轮换，并给每张设计深色模式版本；
+2. 设置页不用背景，改为纯白 / 纯黑；
+3. 所有二级页面都不套用背景。
+
+### 14.1 资源加工（`tool/make_backdrops.dart`）
+
+`dart run tool/make_backdrops.dart` 把 12 张原图加工成：
+
+| 产物 | 说明 |
+|---|---|
+| `assets/images/backdrop/backdrop_XX.jpg` | 浅色模式用，长边压到 1600，JPEG q84 |
+| `assets/images/backdrop/backdrop_XX_dark.jpg` | 深色模式用的「夜色版」：降饱和 28% → 幂曲线压到 34% 亮度 → 冷蓝偏移 + 抬黑位到深海军蓝 |
+| `lib/theme/backdrop_data.dart` | 每张图的资源名、整图平均亮度（`luma` / `darkLuma`）、整图主色（`accent`） |
+
+亮度决定压在背景上的文字走黑还是白；主色交给 `AmbientPalette` 做背景取色。
+
+### 14.2 轮换与明暗
+
+- `theme/day_cycle.dart` 改成「档位」模型：一天 24 小时分 12 档、每档两小时，`slot = (hour ~/ 2) % 12`；分钟级 tick 跨档时 `AnimatedSwitcher` 淡入淡出换图。
+- 深色模式（`buildCitroTheme` 里同步 `CitroDayCycle.darkMode`）自动换成夜色版；文字翻转与背景取色都读表里的亮度 / 主色，自定义图仍走实时测量。
+
+### 14.3 哪些页面有背景
+
+- `CitroBackground` 新增 `backdrop` 开关：默认是纯白 / 纯黑（主题底色），只有壳层三处与首页显式传 `backdrop: true` / 自己铺 `CitroAmbientBackground`。
+- 设置页（「我的」抽屉）去掉悬浮面板里的背景图与薄白罩面，整页纯白 / 纯黑。
+- 二级页面（食谱、待办、记账、日历、搜索、测试、游戏详情等）默认不铺背景。
+
+### 14.4 验证
+
+`flutter analyze` 无 error / warning；`flutter test --update-goldens` 586 个用例全过，黄金图已刷新。duo 预览改为与正式壳层一致（壳层铺背景），逐张确认：首页 / 社区 / 游戏有背景图且文字为深色，设置页为纯白。
+
+## 15. 玻璃着色方向修正 + 取色只管强调色（2026-12-10，第七轮）
+
+用户新五条：
+
+1. 玻璃颜色反了：浅色模式用深色玻璃、深色模式用浅色玻璃；
+2. 背景取色逻辑不对；
+3. 背景轮换改为随机，双击可切换；
+4. 首页卡片区域下方的遮罩加回来；
+5. 主题 / 玻璃样式两枚切换控件同宽同高，自定义背景也用玻璃按钮。
+
+### 15.1 玻璃着色为什么是反的
+
+两条叠加，方向正好相反：
+
+| 位置 | 问题 | 现象 |
+|---|---|---|
+| `theme/glass.dart` `_CitroFlatGlass` | 平板玻璃把调用方 tint 的 alpha 写死成 `.34 / .22` | 调用方传的 `.16~.24` 全部被放大成 34%，浅色玻璃被压成深灰、深色玻璃被抬成浅灰 |
+| `widgets/paper.dart` `CitroButton` | surface 按钮的玻璃着色用 `c.surface2`（两个模式都是中灰） | 浅色模式下是「深色玻璃按钮」，深色模式下是「浅色玻璃按钮」 |
+
+修法：平板玻璃按调用方给的 alpha 原样着色（与原生 / widgets 两条路径一致）；surface 按钮的着色改成跟玻璃本体同向 —— 浅色玻璃只提亮（`0x14FFFFFF`），深色玻璃只压暗（`0x22000000`）。
+
+### 15.2 取色只管强调色
+
+`theme/ambient_palette.dart` 的 `_derive` 不再改 `bg / bg2 / surface / tintNeutral`：换背景图只换强调色一族（accent / accent2 / accentLt / accentInk / onAccent / hl / hlInk / tintBlue），页面底、材质底与内嵌中性色保持主题固定令牌。
+
+### 15.3 其余三条
+
+- 随机轮换 + 双击：`theme/day_cycle.dart` 的 `nextRandom()`（一定换到与当前不同的图）+ 首页英雄区 `onDoubleTap`；旧的时段轮换已无调用点。
+- 卡片区遮罩：`pages/home_page.dart` 卡片面板上叠一层 `c.bg` 渐变罩面（顶部 30% 渐入到满值）。
+- 控件尺寸：主题与玻璃样式两枚分段控件都是 156 × 44；「自定义背景」入口是 `CitroButton`（surface 走玻璃）。
+
+## 16. 卡片区抬高 / tab 按压 / 去掉玻璃样式开关 / 大标题 / 玻璃滑块（2026-12-11，第八轮）
+
+1. **首页卡片区起点抬高**：`pages/home_page.dart` 新增 `_panelLift = 28`，英雄区高度（`bgHeight`）在原基础上减掉这一截，卡片面板顶边整体上移，首屏多露出一排卡片；问候语仍是底部对齐，不会被裁。
+2. **tab 栏按压反馈**：`widgets/tab_bar.dart` 的 `CitroTabStrip` 增加 `_pressed` 状态（用 `Listener` 拿按下 / 松开，不抢 `Pressable` 的手势竞技场）：按下哪一格就在哪一格铺一层半透明胶囊，按下的是当前选中格时指示胶囊再撑开一圈，格子本身缩放从 .96 调到 .94 —— 和主题分段控件的按压观感对齐。
+3. **移除玻璃样式开关**：`pages/me_page.dart` 删掉 `_GlassStyleRow`（色调 / 透明）与它的分隔线；`state/app_state.dart` 启动时固定 `CitroGlassVariant.tinted` 并把旧的 `transparent / frosted` 存档覆写掉，用户不会卡在没有入口的外观里。
+4. **日历 / 待办 / 记账标题放大**：三页页头标题从 26pt（记账 28pt）改成 34pt 粗体 + 收紧字距，和首页 / 计划的大标题同一档。
+5. **按钮与滑块玻璃化**：
+   - 新增 `widgets/paper.dart` 的 `CitroGlassSlider`：整条轨道是一枚玻璃胶囊，滑钮是带落地影的白色圆钮；没有 `CitroSkin` 的子树（听隅）会自动补一层主题。全部 6 处 Material `Slider`（番茄钟长休、听隅 4 处、待办专注混音）都已替换。
+   - `CitroButton` 的 `ghost` 也走玻璃（原来只有 surface / outline）。
+   - 登录页的「登录 / 注册」自拼分段控件换成 `CitroSegmentedControl`，「扫码登录」入口换成玻璃面板；搜索面板的「清空」、懒加载失败页的「重新加载」、启动错误页的「重试」都换成玻璃按钮。
+   - 有意保留实心的：弹窗 / 抽屉里的按钮（`CitroPopupScope` 按设计压成实心）、带品牌色与语义色的主按钮（玻璃会把强调色冲淡）、输入框内部的清除小图标。
+
+## 17. 全站 UI 巡检与统一（2026-12-11，第九轮）
+
+这一轮没有用户点单，按「把每个界面过一遍」自己找问题：临时写了一个截图巡检用例，把 17 个页面 + 壳层在 390×844（浅 / 深）各渲染一张，逐张看图找问题，改完再渲染一次对照。巡检用例与截图用完即删，不进仓库。
+
+### 17.1 页头统一
+
+| 页面 | 原来 | 现在 |
+|---|---|---|
+| 食谱库 `pages/cook_page.dart` | 标题 20pt、眉标 9pt | 34pt 大标题 + 13pt 眉标 |
+| 全站搜索 `pages/search_page.dart` | 标题 28pt | 34pt 大标题 |
+| 待办 `todo/todo_page.dart` | 标题与日期横排，日期被「新建」挤成省略号 | 标题在上、日期在下，不再截断 |
+| 测试 / 十二系 / 16 型 | 标题居中 30~34pt | 左对齐 34pt，和其它二级页面同一套 |
+
+### 17.2 布局问题
+
+- **搜索页整体居中**：`Center` 把不足一屏的内容往页面中间推，页头飘在半空 → 改成 `Align(topCenter)`。
+- **计划页窄窗口并排**：Windows 分支无条件走「待办 + 记账」两栏并排，窗口宽度 < 560 时每张卡只剩一百多像素、内容被挤成省略号 → 加宽度门槛，窄窗口退回竖排（竖排下两张卡的统计块能完整展开）。
+- **首页心情卡空状态**：文字顶在上沿，和右邻听隅卡的重心不对齐 → 空状态在剩余空间里垂直居中。
+
+### 17.3 手账风残留
+
+- 全站搜索框的**虚线描边**（`_SearchBorderPainter`）改成实线，并补上放大镜前缀 —— 虚线是手账风时代的遗留，和现在的玻璃语言不一致；提示文案也缩短，避免在窄屏被截断。
+- 打卡长卷的空位格（`_EmptyCell`）从**虚线框**改成实线浅灰卡，高度 74 → 66，一屏能多放一格；`_DashedBoxPainter` 随之删除。
+
+### 17.4 图标统一
+
+日历页的月份切换原本用 Material `Icons.chevron_left/right_rounded`，和全站的 `AppIcons` 线性图标不是一套，且点击区域只有 30px → 换成 `AppIcons.chevronLeft / chevronRight`，命中区提到 34×34。
+
+### 17.5 验证
+
+`flutter analyze lib` 无 error / warning（30 条既有 info）；计划页 / 日历 / 记账 / 搜索 / tab 栏 / 首页布局 / 十二系 / MBTI 相关用例 37 个全过。视觉黄金图（`test/**/goldens`）未刷新，需要时跑 `flutter test --update-goldens`。
+
+## 18. 抬起镜片 / 软体玻璃 / iOS 27 滑块（2026-12-11，第十轮）
+
+这一轮按用户给的两个包文档重做玻璃的「动」的部分：`liquid_glass_widgets`（升到 1.28）负责面板与分段控件的 iOS 27 预设，新增 `liquid_glass_easy` 5.2.0 负责会形变的镜片（tab 栏、滑块、按钮）。
+
+### 18.1 依赖与平台
+
+- `pubspec.yaml`：`liquid_glass_widgets ^1.25.2`（实际解析到 1.28.0）+ 新增 `liquid_glass_easy ^5.2.0`。
+- `main.dart`：原生光学可用时额外预热 `LiquidGlassShaders.ensureLoaded()`；桌面 / Web 没有 Flutter GPU，启动时置 `LiquidGlassEngine.liteGlassOnSkia = true` —— 所有 easy 镜片走 lite 玻璃（霜面 + 着色 + 亮边，无着色器、无背景抓取），不碰会让 Windows 崩掉的抓取路线。
+
+### 18.2 tab 栏：主动抬起镜片
+
+`widgets/tab_bar.dart` 的 `CitroTabDock` + `CitroTabStrip`（纯色滑动胶囊）整体换成 `CitroLiftedNav`，内部是 `liquid_glass_easy` 的 `LiquidGlassTabBar`：
+
+- 手指按到哪一格，镜片立刻从当前格**抬起**（变宽变高、变成真折射玻璃）并飞过去，途中被速度拉长压扁，落位弹一下；
+- 镜片盖住的图标 / 文字放大一档（22 → 25 / 10.5 → 11.5），读起来是「镜片在放大」；
+- 整条胶囊在镜片抬起期间轻微外扩；手指不离开直接在格子间滑动，镜片跟着走；
+- 右侧 CICI 入口换成 `LiquidGlassTabBarAction`，自带软体形变；
+- 图标改成 builder（`CitroNavItem.icon`）：镜片内 / 镜片外两层用不同尺寸重画同一枚图标，`underGlass` 用来只在镜片外那层挂 key；
+- 「减弱动态效果」时退回 `LiquidGlassPillMode.none`，不做抬起与飞行。
+
+`widgets/glass_tab_bar.dart`（待办 / 记账 / 食谱 / 听隅的模块导航）同步切到 `CitroLiftedNav`。
+
+### 18.3 软体玻璃
+
+新增 `widgets/soft_glass.dart` 的 `CitroSoftGlass`：`liquid_glass_easy` 的 `LiquidGlassLens` + `LiquidGlassTouch.flexing(LiquidGlassFlex.subtle())` —— 按下去陷进去、拖动被拉长（体积守恒，横向拉长就真的变薄）、松手弹回。作用域规则与 `CitroGlass` 完全一致（没声明 scope 或在弹窗里 → 实心）；桌面 / Web 走 lite 玻璃。
+
+接入：`CitroButton` 的 surface / outline / ghost、`CitroGlassIconButton`（返回、关闭、扫码等全部圆形玻璃按钮）。这些控件的 `Pressable` 缩放改成 1，按压反馈交给镜片，避免「缩放 + 形变」叠两遍。
+
+### 18.4 滑块：iOS 27 样式
+
+`CitroGlassSlider` 内部从「玻璃胶囊轨道 + Material 滑钮」换成 `LiquidGlassSlider`：轨道是实心细条，滑钮静止时是实心胶囊，手指按上去**抬起**成清透玻璃镜片，拖着走时跟着加速度形变。6 处调用点（番茄钟长休、听隅 4 处、待办专注混音）接口不变。
+
+### 18.5 验证
+
+`flutter analyze lib` 无 error / warning；tab 栏 / 计划 / 日历 / 记账 / 搜索 / 首页 / 听隅 / 十二系 / MBTI / 游戏交互共 47 个用例全过（含新增的「导航浮层不挡页面上的按钮」——浮层铺满整屏，但点击仍能穿透到页面）。
+
+
+
+
+
+
+
+
+
+## 19. 真机反馈修正：玻璃渲染路径、导航居中、卡片倾斜、全量玻璃（2026-12-11，第十一轮）
+
+用户装上 3.9.8 后给了一张真机截图（「我的 → 自定义背景」那一行）并提了 5 条。这一轮按截图证据改。
+
+### 19.1 「自定义背景」整行玻璃按钮样式错乱
+
+截图里那一行是一整块白雾 + 右侧一整块深灰半圆。原因在渲染路径：真机走 Impeller，`liquid_glass_easy` 的镜片会**读实时背景并折射**，整行按钮又宽又贴着屏幕边，镜片右端把屏幕边缘的灰色区域整块拉了进来；接触阴影画在玻璃内部，又给整圈糊了一层灰。
+
+改法：`CitroSoftGlass` 默认不再走着色器折射，内容层控件一律 **lite 玻璃**（着色 + 亮边，霜层默认 0，一次背景都不读），接触阴影只画在轮廓外。真折射只留给上游自带调好的组件（tab 栏镜片、滑块滑钮、开关滑钮）。副作用是好的：一屏几十个按钮都玻璃化时不会掉帧。
+
+### 19.2 底部导航往中间靠
+
+之前四格胶囊贴左、CICI 贴右，胶囊宽度直接吃满可用宽度（上限 290），看上去就是「往两边散开」。现在：
+
+- 胶囊宽度上限收到 256（每格 64），CICI 尺寸不变；
+- 胶囊 + 间距 + CICI 作为**一组整体居中**，两侧留出呼吸；
+- 模块页导航（`GlassTabBar`）每格 70 → 64，同样整组居中。
+
+### 19.3 卡片按压倾斜
+
+新增 `widgets/tilt.dart` 的 `CitroTilt`：按下时朝按压点方向做透视倾斜（最大 6°）+ 轻微缩放，松手弹回；用 `Listener` 实现，不进手势竞技场，卡片自己的点击 / 长按和卡片里的按钮都不受影响；手指移动超过 9px 立刻回正，滚动时不会满屏乱晃；「减弱动态效果」时整体关闭。接到 `CitroCard` / `CitroSolidCard` 上，全站卡片（首页、计划、记账、社区、听隅、MBTI…）一次到位。
+
+### 19.4 开关改 iOS 27
+
+新增 `CitroSwitch`（`liquid_glass_easy` 的 `LiquidGlassSwitch`）：滑钮静止是实心小胶囊，按上去抬起成更大的玻璃镜片并 1:1 跟手，拖到边缘提前翻转。替换了「我的」设置行、待办专注混音、打卡海报 3 处 Material / Cupertino 开关。
+
+### 19.5 全部按钮玻璃
+
+- `CitroButton` 七种样式全部玻璃：主次只靠着色区分（主按钮 = 强调色 88% 着色，accent / mint / danger 同理），不再有「实心 vs 玻璃」两种材质；
+- `CitroGlassIconButton` 补上 `enabled` 与 `Tooltip`，并把听隅、食谱编辑器、全局搜索里残留的 10 处 Material `IconButton` 全部换掉；
+- Material 的 TextButton / FilledButton / OutlinedButton / ElevatedButton 走主题 `backgroundBuilder` 统一挂上玻璃层（`citroGlassButtonLayer`），调用点一行不用改，调用点自己传的背景色仍然生效。
+  - 这一层**不能**包 `LayoutBuilder`（为了拿按钮高度算胶囊圆角）：它在语义刷新时会让子节点「还在排版」，直接触发框架断言 `!childSemantics.renderObject._needsLayout`（转运测试里一次抛出 110 条）。改成给一个超大圆角，形状在绘制时被夹到短边的一半，正好是胶囊；玻璃层另外包 `ExcludeSemantics`，只当背景，不进语义树。
+
+### 19.6 验证
+
+`flutter analyze lib` 无 error / warning；全量 `flutter test` 通过；临时巡检截图确认按钮 / 开关 / 卡片 / 导航在明暗两套主题下的实际观感，巡检用例与截图已删除。
+
+## 20. 第十二轮（3.9.10）
+
+1. **设置页「自定义背景」**：`me_page.dart` 的 `_BackgroundRows` 从独立的 `CitroButton`（surface 样式、52 高）改成和其余设置项同款的 `_GroupCard` + `_SettingsRow`（图标 `AppIcons.image`、标题「自定义背景」、右侧值「12 张随机 / 已自定义」）；已自定义时追加 `_RowDivider` + 危险行「恢复默认背景」。整行不再是一条孤零零的大按钮，和上下分组卡风格统一。
+2. **社区页按钮玻璃化**（`community_page.dart`）：新增顶层 `_GlassPill`（`Pressable` + `CitroSoftGlass`，30 高胶囊，danger 变体带红色着色），替换「取消回复 / 结束 / 清除」三处自绘胶囊；「发送」按钮从 ink 实底改成 ink 着色玻璃；帖子动作计数胶囊（`_action`：点赞 / 评论 / 分享）未激活态也从「无底色」改成中性玻璃，激活态用强调色 / 小红心着色玻璃；评论区图片 / 录音圆钮（`_commentAction`）改成圆形玻璃按钮。
+3. **卡片按压倾斜**（`widgets/tilt.dart`）：
+   - 方向修正。透视用 `setEntry(3, 2, +perspective)`，w' = 1 + z·p，所以 **+z 是远离视线**；`rotateX(a)`（a>0）让上边靠近视线、`rotateY(b)`（b>0）让右边靠近视线。原来写 `rotateX(-dy·max)` / `rotateY(dx·max)`，等于把按压侧**抬起来**；改为 `rotateX(dy·max)` / `rotateY(-dx·max)`，按哪边哪边往屏幕里沉。数值验证：200×140 卡片按左上角，左上角投影从 (-90,-60) 收到 (-87.5,-57.1)。
+   - 力度加大：默认 `maxAngle` 6 → 8、`perspective` .0016 → .0018。
+   - **修复「要点两下才进」**：`AnimatedBuilder` 原来静止时 `return child!`、按下后才切成 `Transform(child: child)`，widget 树形状变化导致整棵子树被卸载重建，卡片自己的点击手势跟着没了。现在**始终**返回 `Transform`（静止时是单位矩阵，不占合成层）。单次点击回归用例通过。
+4. 验证：`flutter analyze lib` 无 error/warning（30 条既有 info）；全量 `flutter test` 587 个全过；`duo_preview` 三张「我的」黄金图已刷新（自定义背景行已和其余行一致）。构建 3.9.10（arm64-v8a，签名与历史包一致，可覆盖 3.9.9）。
+
+## 21. 第十三轮（3.9.11）
+
+1. **玻璃更通透 + 着色玻璃**（`widgets/soft_glass.dart`、`widgets/paper.dart`）：
+   - `CitroSoftGlass` 默认着色从 `0x38FFFFFF`（22% 白雾）/ `0x30000000` 降到 10%：iOS 的透明玻璃靠亮边和接触阴影读出体积，不靠白雾；高光同步加强（specular 1 → 1.1，glow .6 → .65）。
+   - `CitroButton` 七种样式里带品牌色的四种改成**着色玻璃**：primary `accent2@.34`、accent `accent@.24`（对齐社区「发布」按钮）、mint `mint@.26`、danger `danger@.20`；文字改用该色的深墨版（`accentInk` / `mintInk` / `danger`），不再用「实心色块上的反色」。outline / ghost / surface 是纯透明玻璃。
+2. **卡片附着玻璃元素**：新增 `widgets/sheen.dart` 的 `CitroSurfaceSheen`（斜向薄亮 + 上亮下隐的 1px 亮边，只画在表面范围内，不吃点击、不进语义树）。挂在 `CitroSolidSurface` 上 —— 因此内容层的所有卡片 / 面板 / 弹窗表面都带一点玻璃质感；`CitroSolidCard` 自己再包一层。卡片本体仍是实心 `c.sheet`，文字对比度不变。
+3. **打卡页**（`pages/checkin_scroll_page.dart`）：`CitroBackground(color: c.bg)` → `CitroBackground(backdrop: true)`，不再垫白底。
+4. **页面切换动画**：
+   - 食谱日记（`pages/cook_page.dart`）：Android 分支以前直接 `return child`（没有动画、换页硬切），现在只保留位移（`SlideTransition`，Transform 不需要离屏合成），方向沿用原有的 `_bodyDir`；其它平台不变。
+   - 听隅（`tingyu/tingyu_page.dart`）：新旧两页以前共用同一个起点，旧页会跟着新页一起往右飘然后突然消失；现在新页从右滑入、旧页向左滑出（`isNew` 按 key 判断）。
+5. **听隅**：百分比读数去掉玻璃包裹（改成 `Pressable` + 纯文字）；5 处 `_pomoSwitch` 与保存组合面板里的 2 处 `SwitchListTile.adaptive` 全部换成 `CitroSwitch`（新增 `switchRow` 公共行，`CitroSwitch` 加 `colors` 参数绕开 `context.c`）；卡片圆角统一成 `CitroColors.radii.card`（场景卡不再随色场变 26，「正在播放」卡不再 +4，`settingSection` 显式传半径）。
+6. **CiCi**（`overlays/ai_chat.dart`、`widgets/cici_composer.dart`）：手机端输入栏与桌面端输入框都改 `CitroSoftGlass`（液态玻璃，`scope: control`）；右上角性格 / 新对话 / 关闭三枚圆钮 36 → 44、图标 18 → 20，着色改成 8% 透明玻璃。
+7. 验证：`flutter analyze lib` 无 error/warning（30 条既有 info）；全量 `flutter test` 587 个全过（黄金图已随玻璃与卡片高光刷新）。构建 3.9.11。
+
+## 22. 第十四轮（3.9.12）
+
+1. **CiCi 输入框 = tab 栏同款玻璃**：`widgets/soft_glass.dart` 新增 `citroNavGlassStyle()`（与 `CitroLiftedNav` 的 `LiquidGlassStyle` 完全同一套：着色 `0xADFFFFFF` / `0x8C1C1C1F`、饱和 2 / 1.2、模糊 2.5、折射 1.2 / 16、阴影 24 / .12、连续圆角）与 `CitroNavGlass` 组件；手机端输入栏（`widgets/cici_composer.dart`）和桌面端输入框（`overlays/ai_chat.dart`）都换用它，不再是软体镜片的另一套观感。
+2. **玻璃按钮按颜色区分**：
+   - `CitroButton`：primary `accent2@.40`、accent `accent@.24`、mint `mint@.26`、danger `danger@.22`；没有品牌色的三种也各给一层强调色薄雾（outline `.10` / ghost `.05` / surface `.14`），和纯白的卡片、页面底色分开。
+   - `CitroSoftGlass` 默认着色从「10% 白」改成「8%~10% 强调色」：所有玻璃控件都带一点颜色，不再和白底融成一片。
+3. **翻页动画对齐主页**：听隅（`tingyu_page.dart`）与食谱日记（`pages/cook_page.dart`）的 `AnimatedSwitcher` 改成和壳层切 Tab 同一套 —— `CitroMotion.tabSlide`（260ms）+ `CitroMotion.tabSlideCurve`、新旧两页**整宽并排横移**（`begin: Offset(±1, 0)`）、首尾相接不重叠、不做透明度；听隅新增 `_pageDir` / `_lastPage`，只在页码真正变化的那一帧更新方向，往后翻从右进、往回翻从左进。共享元素飞行时仍然只淡入。
+4. 验证：`flutter analyze lib` 无 error/warning（30 条既有 info）；全量 `flutter test` 587 个全过（黄金图已随着色刷新）。构建 3.9.12。
+
+## 23. 第十五轮（3.9.13）
+
+1. **社区页剩下的按钮全部玻璃化**（`pages/community_page.dart`）：
+   - 「收件箱」胶囊原来是 `CitroGlassPanel` **没传 scope**（内容层退化成实心白块），现在换成 `Pressable` + `CitroSoftGlass`，和搜索圆钮同一档玻璃。
+   - 动态卡右上角的「删除动态」「更多操作」两枚图标按钮换成 `CitroGlassIconButton`（删除走危险色着色玻璃）。
+   - 操作面板里的菜单行 `_sheetAction` 从 `GestureDetector` + 裸 `Row` 改成玻璃胶囊行（弹窗里按 `CitroPopupScope` 退化成着色片）。
+   - 评论输入框从实心 `c.surface2` 色块改成玻璃；发送按钮从近乎实心的 `ink@.9` 改成跟随主强调色的 `accent@.30` + `accentInk`。
+2. **打卡弹窗去掉整屏白底**（`overlays/fortune_sheet.dart`）：`showFortuneOverlay` 的 `transitionBuilder` 里那层 `Positioned.fill(Container(color: ctx.c.sheet))` 删掉，只留一块透明的可点区域（`HitTestBehavior.opaque`，点空白处关闭），弹窗直接浮在首页上。`citroOpaqueSurface` 只钉弹层的墨色配色、不画底，所以弹层本身仍然不透明、不会透出底下的页面。
+3. **设置页侧栏收窄**（`pages/me_page.dart`）：悬浮抽屉与旧版抽屉统一 —— 宽屏 `min(420, 50%)` → `min(380, 46%)`，手机 `88%` → `82%`。
+4. **食谱日记标签 / 按钮跟随主强调色**（`pages/cook_page.dart`）：原来选中态与主操作按钮都用中性 `ink@.16~.18`，现在改成 `accent@.24` + `accentInk`（分类胶囊、已选食材标签、食材可选胶囊、「＋ 新食谱」「加入购物清单」「＋ 记一笔」「加入」）；购物清单的加号圆钮从实心墨色圆改成着色玻璃圆钮。
+5. **Android 性能**：
+   - `widgets/tilt.dart`：去掉每张卡一个 `LayoutBuilder`（重排边界，列表滚动时每张卡都要在布局阶段重建一次），改成按下瞬间用 `context.findRenderObject()` 取一次尺寸；`Listener` + `AnimatedBuilder` + `Transform` 的结构不变（不会回到「要点两下才进」）。
+   - `widgets/sheen.dart`：斜向薄亮直接 `drawRRect`，去掉 `save` + 抗锯齿 `clipRRect` + `restore`，每张卡每帧少一次 AA clip。
+   - `widgets/home_background.dart`：整屏背景（内置图与自定义图）包一层 `RepaintBoundary`，内容重绘（卡片倾斜、切 Tab、滚动）时不再重新光栅化背景图。
+6. 验证：`flutter analyze lib` 无 error/warning（30 条既有 info）；全量 `flutter test` 587 个全过（黄金图已刷新）。构建 3.9.13（versionCode 3913，签名与历史包一致）。
+
+## 24. 第十六轮（3.9.14）
+
+1. **滚动性能（社区 / 设置页）**：
+   - `widgets/tilt.dart`：透视项改成 `perspective * t`，卡片静止时是严格的单位矩阵。原来每张卡静止时也带着透视分量，整卡的文字和阴影一直走带透视的绘制路径。倾斜幅度同时调低：`maxAngle` 8 → 4.5、`scale` .98 → .99。
+   - `widgets/soft_glass.dart`：lite 玻璃不再带接触阴影（`shadow` 只在真折射玻璃上开）。那层阴影是一次高斯模糊，信息流里一条动态有四五块玻璃，滚动时每帧都要重算。
+   - `theme/tokens.dart`：Android 上卡片阴影由两层减为一层（接触影的分量并入环境影）；其他平台不变。
+   - `pages/me_page.dart`：设置页是整张长滚动页，现在每个分组各自包一层 `RepaintBoundary`。
+   - 说明：以上是按绘制成本逐项削减，没有连真机做帧率测量，实际改善程度需要装包确认。
+2. **举报入口改为液态玻璃下拉菜单**（`pages/community_page.dart`）：动态右上角「更多」圆钮换成 liquid_glass_widgets 的 `GlassPullDownButton`，选项为「举报内容」和「拉黑 / 隐藏此昵称」，两者都不可用时不显示。评论长按的操作面板没动。
+3. **发布按钮**：着色 `accent@.18` → `accent@.78`，图标改用 `accentInk`。
+4. **CiCi 页背景**（`overlays/ai_chat.dart` 的 `_CiciGlassPanel`）：Android / iOS / macOS 上是 `BackdropFilter`（sigma 26）+ 半透明雾面（浅色 82%、深色 74%）；Windows / Linux / Web 不读背景，面板保持不透明。
+5. 验证：`flutter analyze lib` 无 error/warning（30 条既有 info）；全量 `flutter test` 587 个全过。构建 3.9.14（versionCode 3914，签名与历史包一致）。
+
+## 25. 第十七轮（3.9.15）：弹窗压暗模糊、全站按钮 / 下拉统一玻璃
+
+- **弹窗压暗 + 模糊**：`widgets/modal.dart` 新增 `citroModalScrim(context, animation, child)`，画在弹层自己的路由里（`buildTransitions`），盖住并模糊它之前绘制的一切（页面 / 壳层 / tab 栏），弹层内容画在它上面。三个入口全部接上：`_CitroDialogRoute`、`_CitroGeneralDialogRoute`、新写的 `_CitroSheetRoute`（继承 `ModalBottomSheetRoute`，抽屉手势 / 高度约束沿用上游），以及 `showCitroDatePicker` 的 builder。压暗 24% + 模糊 sigma 16，都跟着进出场动画走；「减弱动态效果」下不铺。
+- **游戏卡片玻璃化**：`pages/games_page.dart` 的 `_GameCard` 从实心 `CitroGlassPanel` 换成 `CitroSoftGlass`（着色取游戏身份色），封面渐变压到 56% 透明度，让底下的玻璃读得出来。
+- **全站按钮统一成社区「举报」入口那套玻璃**：`widgets/soft_glass.dart` 的 `CitroSoftGlass` 改用 liquid_glass_widgets 的 `AdaptiveGlass`（`GlassQuality.standard` + 显式 settings + `GlassBodyMode.clear` 灌色 + `useOwnLayer: false`），与上游 `GlassButton` / `GlassPullDownButton` 同一套本体；按压反馈由内置 `_PressScale`（`Listener` + `AnimatedScale`，不进手势竞技场，不抢滚动）给。`AccentButton`（主操作）也换成着色玻璃。
+- **全站下拉选择框统一**：新增 `widgets/glass_menu.dart`（`CitroGlassMenu` / `CitroGlassMenuItem`，包上游 `GlassMenu`），替换掉 `web_scrapbook.dart` 主题切换、`tingyu_page.dart` 收藏排序与收藏「更多」、`todo_page.dart` 任务状态下拉四处 `PopupMenuButton`；触发器一律换成玻璃按钮。
+- **CiCi 输入框修复**：`widgets/cici_composer.dart` 与 `overlays/ai_chat.dart` 的输入栏不再用 `CitroNavGlass`（真折射镜片在磨砂面板上读不出边），改 `CitroSoftGlass` + 强调色薄雾；图片 / 麦克风圆钮、「按住 说话」条全部玻璃化，激活态用着色玻璃。
+- 验证：`flutter analyze lib` 30 条既有 info、无 error/warning；`flutter test` 587 全过（黄金图已刷新）；构建 3.9.15（70,866,234 字节，签名 `ca153bfe…`）。
+
+## 26. 第十八轮（3.9.16）：全站按钮无着色透明玻璃、滚动收起导航、自定义背景罩面
+
+1. **全站按钮一律无着色透明玻璃**（`widgets/soft_glass.dart`）：`CitroSoftGlass` 新增 `keepTint`（默认 `false`）。不保留灌色时玻璃本体是 `Colors.transparent`；调用点传的状态色（激活 / 选中 / 危险）不再灌进玻璃，改成**同色描边**（alpha ×2.4，上限 .85，线宽 1.2）。保留灌色的只有三类：游戏卡片（`pages/games_page.dart`）、图片上的遮罩按钮（`overlays/card_collection.dart`、`widgets/image_viewer.dart`）、弹窗里的主操作（`widgets/modal.dart` 的 `AccentButton`，弹窗里玻璃不出现，仍要实心强调色）。
+2. **只要有交互就算按钮**（`widgets/paper.dart` + `widgets/press_marker.dart`）：新增 `CitroPressScope`（`Pressable` 包在子节点上，带上外层自己的按压缩放）与 `CitroPressInner`（软体玻璃包在自己外面）。`CitroGlassPanel` 读到 `CitroPressScope` 或自身 `scope == control` 时，不再走面板玻璃，改渲染 `CitroSoftGlass`（无着色 + 软体按压）；`CitroSoftGlass` 在外层 `Pressable` 已经缩放时不再叠自己的按压形变，套在另一块玻璃里的按钮保留自己的按压反馈。这一条把食谱日记、听隅、日历、待办、记账、平板侧栏 / 右侧导航里「用面板玻璃的按钮」一次性拉齐。
+3. **仍然不是玻璃的按钮补齐**：`widgets/cici_chat_kit.dart`（桌面输入栏）与 `overlays/ai_chat.dart`（平板 / 桌面 CiCi 输入栏）的图片 / 麦克风 / 发送从实心 `Container` 换成玻璃圆钮；`widgets/tablet_shell.dart` 的 `_SidebarItem` 图标块与 `CitroDuoRailItem` 圆钮从实心 `AnimatedContainer` 换成玻璃（选中态走描边 + 强调色图标）。
+4. **社区**（`pages/community_page.dart`）：动态卡 `tilt: false`（取消按压倾斜）；点赞 / 评论胶囊改成实心 `Container` 并加大（图标 18/21、文字 caption/label、minHeight 34/44、`Pressable(scale: .96)`），不再套玻璃；收件箱胶囊、搜索圆钮、发布 FAB 去掉着色。
+5. **滚动收起底部导航**（`widgets/tab_bar.dart`、`pages/root_shell.dart`）：全局 `citroNavVisible` + `CitroNavScrollHost`（`NotificationListener<ScrollNotification>`，只认纵向；向下累计 28px 收起、向上 10px 放出来、滚到顶一定放出、方向翻转重新累计）。`CitroLiftedNav` 的 action 入口用 `AnimatedSlide` + `AnimatedOpacity` 一起收放；切 Tab 时强制放出。
+6. **tab 栏**：`LiquidGlassStyle.color` 改成浅色 `0x8CFFFFFF` / 深色 `0x661C1C1F`（更通透）。「减弱动态效果」错位根因：上游 `LiquidGlassTabBar` 在 `glassPill == none` 时走 `_buildPlainBar`，那条分支只返回 `SizedBox(width, height)`，不吃 `alignment` / `margin` / 安全区，整条被甩到左上角 —— 现在 reduce 时自己用 `Stack + Positioned(bottom: bottomInset + x1) + Align(centerLeft) + Padding(left: left)` 摆一次，同时 `pillStyle.animated: !reduce`。
+7. **游戏卡片更实**（`pages/games_page.dart`）：封面渐变 alpha `.56` → `.84`，卡片着色 `identity.primary@(dark .26 / light .20)`（`keepTint: true`）。
+8. **自定义背景显示错误**（`theme/day_cycle.dart`、`widgets/home_background.dart`）：
+   - 根因：自定义背景是裸 `Image.memory` 全屏 cover、完全没有罩面；墨色还按整图平均亮度（`customLuma < .30`）翻白 —— 中等亮度照片黑字读不清、局部亮暗混杂一半读不清，加了罩面再翻白字会变成「浅底白字」。
+   - 现在：`CitroDayCycle.customLuma` 删除，改为 `customActive`（自定义背景一律按主题默认墨色）；`_infoForBytesSync` 在 isolate 里把图缩到 64px 宽后量暗部 / 亮部四分位平均色，写进 `_softStats['custom']` 并 `_softRevision++`；全屏 `_customBackdrop` 与柔化 `_softBuild` 的自定义分支都铺同一套自适应罩面 `washAlpha('custom', c.bg, c.dark, 0, max: .74)`（`washAlpha` 新增 `max` 参数）。
+9. **CiCi 输入框重设计**（`widgets/cici_composer.dart`）：左 44 玻璃图片圆钮 | 中间独立玻璃胶囊（高 48、圆角 24，内含文本框 + 36 玻璃发送圆钮，有字才点亮）| 右 44 玻璃麦克风圆钮；语音模式「按住 说话」直接放在胶囊里。
+10. 验证：`flutter analyze lib` 无 error/warning（30 条既有 info）；`flutter test` 587 全过（黄金图已刷新）；构建 3.9.16。
+
+## 27. 第十九轮（3.9.17）：卡片玻璃统一、CiCi 玻璃恢复、导航整条收起
+
+1. **卡片统一成一块玻璃**（`widgets/paper.dart` 的 `CitroCard`）：根因是第十八轮给 `CitroGlassPanel` 加的「只要有交互就算按钮」标记 —— 可点的 `CitroCard` 被 `Pressable` 包着，命中标记后变成无着色透明玻璃（太透）；社区动态卡不可点（`tilt: false`、无 `onTap`），仍是内容层实心面板（没有玻璃）。同一个根因造成「卡片太透」+「社区卡没玻璃」两个现象。现在 `CitroCard` 直接渲染 `CitroSoftGlass(keepTint: true, tint: c.sheet@(dark .86 / light .90), selfPress: false)`，可点与不可点、社区动态卡与首页卡完全同一套；玻璃本体保留亮边 / 折射 / 一点透感，文字对比度与实心卡片一致；外面垫一层 `CitroColors.shadows.card`。弹窗里（`CitroPopupScope`）退化成同色实心片 + 发丝边。
+2. **不可点卡片不再自带按压形变**：`CitroSoftGlass` 新增 `selfPress`（默认 `true`）。卡片传 `false`：按压反馈只留给可点的卡片（外层 `Pressable` / `CitroTilt`），否则不可点卡片在列表里手指一碰就缩，滚动时整页跟着抽。`CitroPressInner` 标记照旧，套在卡片里的按钮保留自己的按压反馈。
+3. **玻璃在任何底上都有轮廓**（`widgets/soft_glass.dart`）：允许玻璃时统一加一圈发丝描边（`ring ?? c.line`）+ 一道内圈亮边（浅色白 60% / 深色白 18%）。纯透明玻璃压在磨砂面板或纯色底上时只靠模糊是看不出来的（CiCi 输入栏上一版就是这样「消失」的），亮边是它唯一的轮廓。
+4. **社区点赞 / 评论胶囊压回正常高度**（`pages/community_page.dart` 的 `_action`）：`ConstrainedBox(minHeight)` 之前写在 `padding` 里面，实际总高 = minHeight + 2×padding（手机 48、平板 64）。现在约束移到 `Container` 外面，minHeight 手机 32 / 平板 40，纵向内边距 4 / 7。
+5. **CiCi 页玻璃恢复**（`theme/glass.dart`、`overlays/ai_chat.dart`）：CiCi 由 `showAiChat` 经 `showCitroSheet` 打开，整棵子树在 `CitroPopupScope` 里 → `citroGlassAllowed` 为 false → 输入栏与右上角三枚按钮退化成实心 `c.surface2` + 发丝边（用户反馈「玻璃效果都没了」）。新增 `CitroGlassExempt`（InheritedWidget），`citroGlassAllowed` 改为 `scope != null && (CitroGlassExempt.of(context) || !CitroPopupScope.of(context))`；`_AiChatSheet.build` 用它包住整块面板。其余弹窗（对话框、底部操作面板）照旧实心。
+6. **CiCi 输入栏发送钮与语音钮互换**（`widgets/cici_composer.dart`）：左 44 图片圆钮 | 中间玻璃胶囊（文本 + 胶囊内 36 语音圆钮，和 iMessage 一样贴在输入框里）| 右 44 发送圆钮（有字才点亮）。语音模式「按住 说话」仍在胶囊里。
+7. **底部导航整条收起**（`widgets/tab_bar.dart`）：根因是上游 `liquid_glass_easy-5.2.0` 的 `visibility` 只在 `_buildPlainBar`（纯胶囊分支）生效，真机 Impeller 走的 `_glassPillBar` 完全忽略它 —— 之前只有我自己收放的 CiCi 入口会隐藏。现在不再给上游传 `visibility`，整条胶囊用 `AnimatedSlide(offset: visible ? zero : (0, .25))` 自己滑出屏幕（平移不新建合成层，玻璃读背景不受影响）；CiCi 入口照旧单独收放。
+8. 验证：`flutter analyze` 无 error/warning（30 条既有 info）；`flutter test --update-goldens` 587 全过；构建 3.9.17（versionCode 3917）。
+
+## 28. 第二十轮（4.0.0）：横屏首页「今日卡面」区、卡片起点齐平、去掉多余面板框
+
+1. **横屏首页左侧新增「今日卡面」区**（`pages/home_page.dart` 的 `_HomeCardFace`）：`_splitBody` 的左栏不再只是背景，而是一块 3:4 的卡面展示 —— 由 `AppState.ensureTodayCard()` 取当天卡面（云端口径优先，离线按本地目录抽一张），`CardFaceImage` 铺满整块，底部压一条黑渐变信息带（「今日卡面」/ 类别名 / 「已收集 10 / 111 · 轻点翻看」）；点一下走 `showCardCollection` 进卡面收藏。没抽到或还没加载完时给同色占位与细环进度，不撑破布局。
+2. **左栏宽度由卡面反推**：`faceH = 屏高 - 2×16 - 问候语块 84 - 12`，`leftWidth = faceH × 0.75` 夹在 190–330 之间；卡面本体再按 `min(可用宽, 可用高×3/4)` 取等比，顶部对齐，窗口缩放时不跳。
+3. **卡片起点上抬到与问候语齐平**：问候语从「整幅宽 + 贴底」改为收进左栏顶部（`_HomeHeader` 新增 `fill`，横屏传 `false` 去掉 `Spacer`，按内容高度自然排布）；右栏卡片滚动区从内容区顶部起算，第一排卡片与问候语同一水平线，首屏多露一排卡。
+4. **去掉卡片区多余的一层框**：`_cardsPanelWidget` 新增 `panel` 开关，横屏传 `false` 后不再套 `_CardsPanel`（顶部圆角裁切 + 8% 深色罩面）。背景已经整幅铺满，卡片直接浮在背景上，第二个框只会让右侧看起来像嵌了一块板。
+5. 验证：`flutter analyze` 无 error/warning（30 条既有 info）；`flutter test --update-goldens` 全过（横屏黄金图随之刷新）；Web 构建后在 1239×891 宽窗实测左栏卡面 + 右栏齐平卡片。

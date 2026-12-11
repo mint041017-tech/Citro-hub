@@ -7,6 +7,7 @@ import '../pages/me_page.dart';
 import '../services/orientation.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/breakpoints.dart';
 import '../theme/motion.dart';
 import '../theme/native.dart';
@@ -17,6 +18,7 @@ import 'app_image.dart';
 import 'module_rail.dart';
 import 'paper.dart';
 import 'shared_element.dart';
+import 'soft_glass.dart';
 
 class CitroLayoutScope extends InheritedWidget {
   final double contentWidth;
@@ -157,6 +159,7 @@ class CitroTabletSidebar extends StatelessWidget {
                 // 标签栏和普通卡片用同一个圆角 token，永远不会跑偏。
                 borderRadius: BorderRadius.circular(CitroColors.radii.card),
                 padding: const EdgeInsets.all(AppSpacing.x1 + 4),
+                scope: CitroGlassScope.tabBar,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -823,20 +826,12 @@ class CitroDuoRailItem extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  AnimatedContainer(
-                    duration: reduce
-                        ? Duration.zero
-                        : CitroMotion.indicatorLength,
-                    curve: CitroMotion.emphasized,
+                  // 圆钮：全站按钮那套无着色透明玻璃；选中只走描边 + 强调色图标。
+                  CitroSoftGlass(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(
-                      color: active ? c.accent : Colors.transparent,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: active ? c.accent : Colors.transparent,
-                      ),
-                    ),
+                    borderRadius: BorderRadius.circular(21),
+                    tint: active ? c.accent.withValues(alpha: .30) : null,
                     child: Center(
                       child: AnimatedScale(
                         scale: active ? 1.06 : 1,
@@ -845,7 +840,7 @@ class CitroDuoRailItem extends StatelessWidget {
                         child: AppIcon(
                           strokeSvg(icon, width: 2),
                           size: 22,
-                          color: active ? c.onAccent : c.inkSoft,
+                          color: active ? c.accentInk : c.inkSoft,
                         ),
                       ),
                     ),
@@ -990,20 +985,12 @@ class _SidebarItem extends StatelessWidget {
               : null,
           child: Row(
             children: [
-              AnimatedContainer(
-                duration: reduce ? Duration.zero : CitroMotion.hover,
-                curve: CitroMotion.easeColor,
+              // 图标块：全站按钮那套无着色透明玻璃；选中只走描边 + 强调色图标。
+              CitroSoftGlass(
                 width: 32,
                 height: 32,
-                decoration: BoxDecoration(
-                  color: active ? c.accent : c.surface2,
-                  borderRadius: BorderRadius.circular(CitroColors.radii.small),
-                  border: Border.all(
-                    color: active
-                        ? c.accent
-                        : c.line.withValues(alpha: c.line.a * (180) / 255),
-                  ),
-                ),
+                borderRadius: BorderRadius.circular(CitroColors.radii.small),
+                tint: active ? c.accent.withValues(alpha: .30) : null,
                 child: Center(
                   child: AnimatedScale(
                     scale: active ? 1.06 : 1,
@@ -1012,7 +999,7 @@ class _SidebarItem extends StatelessWidget {
                     child: AppIcon(
                       strokeSvg(icon, width: 2),
                       size: 18,
-                      color: active ? c.onAccent : c.inkSoft,
+                      color: active ? c.accentInk : c.inkSoft,
                     ),
                   ),
                 ),

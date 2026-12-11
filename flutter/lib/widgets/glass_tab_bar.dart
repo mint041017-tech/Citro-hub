@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../overlays/ai_chat.dart';
 import '../theme/app_theme.dart';
-import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'motion_widgets.dart';
 import 'paper.dart';
@@ -88,140 +87,123 @@ class GlassTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors ?? context.c;
-    final reduce = CitroMotion.reduced(context);
     const double barHeight = 62;
     const double ciciSize = 62;
     final active = activeColor ?? c.accentInk;
     final inactive =
         inactiveColor ?? c.ink.withValues(alpha: c.dark ? .78 : .84);
 
-    Widget bar(BuildContext context) {
+    Widget nav(BuildContext context) {
       final tabs = tabsBuilder?.call(context) ?? this.tabs;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CitroTabDock(
-            height: barHeight,
-            itemWidth: 70,
-            itemCount: tabs.length,
-            child: CitroTabStrip(
-              index: index,
-              itemWidth: 70,
-              height: barHeight,
-              onChanged: onChanged,
-              activeColor: active,
-              inactiveColor: inactive,
-              items: [
-                for (final tab in tabs)
-                  CitroTabItem(
-                    label: tab.label,
-                    semanticLabel: tab.semanticsLabel,
-                    icon: _tabIcon(context, tab, active),
-                  ),
-              ],
+      return CitroLiftedNav(
+        index: index,
+        onChanged: onChanged,
+        // 每格 64；右侧挂 CICI 时整组居中。
+        barWidth: 64.0 * tabs.length + 10,
+        barHeight: barHeight,
+        colors: c,
+        activeColor: active,
+        inactiveColor: inactive,
+        visible: visible,
+        items: [
+          for (final tab in tabs)
+            CitroNavItem(
+              label: tab.label,
+              // 同一格会被画两遍（镜片内 / 镜片外），key 只挂镜片外那一层，
+              // 否则 `find.byKey` 会命中两个。
+              icon: (context, color, size, underGlass) => KeyedSubtree(
+                key: underGlass ? null : tab.key,
+                child: _tabIcon(context, tab, color, size),
+              ),
             ),
-          ),
-          if (showCici) ...[
-            const SizedBox(width: 10),
-            CiciAvatarButton(
-              size: ciciSize,
-              onTap: onCiciTap ?? () => showAiChat(context),
-            ),
-          ],
         ],
+        action: showCici
+            ? CiciAvatarButton(
+                size: ciciSize,
+                onTap: onCiciTap ?? () => showAiChat(context),
+              )
+            : null,
+        actionSize: ciciSize,
       );
     }
 
-    return Positioned(
-      left: AppSpacing.x1,
-      right: AppSpacing.x1,
-      bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.x1,
-      child: AnimatedSlide(
-        offset: visible ? Offset.zero : const Offset(0, 1.5),
-        duration: reduce ? Duration.zero : CitroMotion.popover,
-        curve: CitroMotion.easeOut,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: reduce ? Duration.zero : CitroMotion.popover,
-          child: IgnorePointer(
-            ignoring: !visible,
-            // 子树统一补上 CitroSkin：听隅的 Theme 没有这个扩展，
-            // 里面的 Pressable / CiciAvatarButton 都依赖 context.c。
-            child: Theme(
-              data: Theme.of(context).copyWith(extensions: [CitroSkin(c)]),
-              child: RepaintBoundary(
-                child: Builder(
-                  builder: (context) => listenable == null
-                      ? bar(context)
-                      : ListenableBuilder(
-                          listenable: listenable!,
-                          builder: (context, _) => bar(context),
-                        ),
-                ),
-              ),
-            ),
+    return Theme(
+      // 子树统一补上 CitroSkin：听隅的 Theme 没有这个扩展，
+      // 里面的图标 / 角标都依赖 context.c。
+      data: Theme.of(context).copyWith(extensions: [CitroSkin(c)]),
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: RepaintBoundary(
+          child: Builder(
+            builder: (context) => listenable == null
+                ? nav(context)
+                : ListenableBuilder(
+                    listenable: listenable!,
+                    builder: (context, _) => nav(context),
+                  ),
           ),
         ),
       ),
     );
   }
 
-  Widget _tabIcon(BuildContext context, GlassTab tab, Color active) {
+  Widget _tabIcon(
+    BuildContext context,
+    GlassTab tab,
+    Color color,
+    double size,
+  ) {
     final c = context.c;
     final icon = tab.svg != null
-        ? AppIcon(strokeSvg(tab.svg!, width: 2.2), size: 22)
+        ? AppIcon(strokeSvg(tab.svg!, width: 2.2), size: size, color: color)
         : tab.icon != null
-        ? Icon(tab.icon, size: 22)
+        ? Icon(tab.icon, size: size, color: color)
         : const SizedBox.shrink();
-    return KeyedSubtree(
-      key: tab.key,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          icon,
-          if (tab.badge > 0)
-            Positioned(
-              right: -2,
-              top: -2,
-              child: CitroPop(
-                child: ExcludeSemantics(
-                  child: Container(
-                    width: _badgeSide(tab.badge),
-                    height: _badgeSide(tab.badge),
-                    decoration: BoxDecoration(
-                      color: c.danger,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      tab.badge > 99 ? '99+' : '${tab.badge}',
-                      style: context.body(
-                        size: 8,
-                        weight: CitroType.strong,
-                        color: c.bg,
-                        height: 1,
-                      ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        if (tab.badge > 0)
+          Positioned(
+            right: -2,
+            top: -2,
+            child: CitroPop(
+              child: ExcludeSemantics(
+                child: Container(
+                  width: _badgeSide(tab.badge),
+                  height: _badgeSide(tab.badge),
+                  decoration: BoxDecoration(
+                    color: c.danger,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    tab.badge > 99 ? '99+' : '${tab.badge}',
+                    style: context.body(
+                      size: 8,
+                      weight: CitroType.strong,
+                      color: c.bg,
+                      height: 1,
                     ),
                   ),
                 ),
               ),
             ),
-          if (tab.dot)
-            Positioned(
-              right: -4,
-              top: -2,
-              child: Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: tab.dotColor ?? active,
-                  shape: BoxShape.circle,
-                ),
+          ),
+        if (tab.dot)
+          Positioned(
+            right: -4,
+            top: -2,
+            child: Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: tab.dotColor ?? color,
+                shape: BoxShape.circle,
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

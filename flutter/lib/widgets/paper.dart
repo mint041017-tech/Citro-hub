@@ -5,25 +5,35 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassQuality;
 
 import '../services/platform.dart' as platform;
 import '../theme/app_theme.dart';
+import '../theme/day_cycle.dart';
 import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
 import 'home_background.dart';
+import 'press_marker.dart';
+import 'sheen.dart';
+import 'soft_glass.dart';
+import 'tilt.dart';
 
 /// 页面背景。纯色或极轻的垂直渐变，没有网格纸。
 ///
-/// 旧版手账网格与暖光已删除；需要分区底色时用 [CitroBackground.tint]。
+/// 默认是纯白 / 纯黑（主题底色）：二级页面、设置页都不套背景图。
+/// 只有壳层与首页这类一级页面传 [backdrop]，才铺 12 张轮换背景图。
 class CitroBackground extends StatelessWidget {
   final Widget child;
   final Color? color;
   final CitroTint? tint;
   final bool gradient;
+
+  /// 是否铺背景图（12 张轮换 / 用户自定义图）。
+  final bool backdrop;
 
   const CitroBackground({
     super.key,
@@ -31,6 +41,7 @@ class CitroBackground extends StatelessWidget {
     this.color,
     this.tint,
     this.gradient = false,
+    this.backdrop = false,
   });
 
   @override
@@ -38,50 +49,25 @@ class CitroBackground extends StatelessWidget {
     final c = context.c;
     // 不再在这里套 BackdropGroup：共享捕获只覆盖页面视口，过度滚动时
     // 玻璃会采到捕获范围外的黑色。每块玻璃各自捕获当前背景更稳。
-    return _buildContent(context, c);
-  }
-
-  Widget _buildContent(BuildContext context, CitroColors c) {
-    // 横屏：全局背景统一压成白色（浅色）/ 黑色（深色）。
-    // 注意不能是「纯」色——玻璃是半透明磨砂，底色完全平了以后没有可折射的
-    // 内容，整页玻璃面板会和底色合成一片，看起来像「玻璃效果消失了」。
-    // 所以这里在纯色底上再垫一层很淡（约 12%）的背景图：页面仍然是近白/
-    // 近黑，但玻璃重新有了可采样的纹理与明暗变化。
-    if (color == null &&
-        tint == null &&
-        !gradient &&
-        MediaQuery.orientationOf(context) == Orientation.landscape) {
+    final plain = color == null && tint == null && !gradient;
+    if (plain && backdrop) {
+      // 一级页面：整页内容浮在背景图上；文字色由根主题按背景明暗实时取黑 / 白。
       return Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(
-            color: c.dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: c.dark ? .12 : .14,
-                child: RepaintBoundary(
-                  child: CitroAmbientBackground(
-                    lowRes: true,
-                    blurred: false,
-                    blurSigma: 0,
-                    scrim: false,
-                    cover: true,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const RepaintBoundary(child: CitroAmbientBackground()),
           child,
         ],
       );
     }
-    // 默认：沉浸式背景 —— 首页同一张背景图铺满页面，压一层模糊 + 罩面，
-    // 页面内容是浮在上面的磨砂材质。显式传了 color / tint 的页面保持原样。
-    if (color == null && tint == null && !gradient) {
-      return _ImmersiveBackdrop(child: child);
+    if (plain) {
+      // 二级页面与设置页：纯白 / 纯黑，不套背景图。
+      return ColoredBox(color: c.bg, child: child);
     }
+    return _buildContent(context, c);
+  }
+
+  Widget _buildContent(BuildContext context, CitroColors c) {
     final base = color ?? (tint != null ? c.tint(tint!) : c.bg);
     if (!gradient) {
       return ColoredBox(color: base, child: child);
@@ -95,45 +81,6 @@ class CitroBackground extends StatelessWidget {
         ),
       ),
       child: child,
-    );
-  }
-}
-
-/// 页面级沉浸背景：与首页卡片底部完全相同的低清高模糊背景。
-///
-/// 使用同一张背景图的 48px 柔化副本，零逐帧滤镜开销；不额外叠罩面，
-/// 亮度与模糊观感与首页卡片下方保持一致。
-class _ImmersiveBackdrop extends StatelessWidget {
-  final Widget child;
-
-  const _ImmersiveBackdrop({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return ValueListenableBuilder<CitroGlassVariant>(
-      valueListenable: glassVariantNotifier,
-      builder: (context, variant, _) => Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(child: ColoredBox(color: c.bg)),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CitroAmbientBackground(
-                  lowRes: variant != CitroGlassVariant.transparent,
-                  // 透明模式展示清晰原图，不再做页面级模糊。
-                  blurred: false,
-                  blurSigma: 0,
-                  scrim: false,
-                  cover: true,
-                ),
-              ),
-            ),
-          ),
-          child,
-        ],
-      ),
     );
   }
 }
@@ -157,6 +104,7 @@ class CitroDock extends StatelessWidget {
       width: width,
       height: height,
       borderRadius: BorderRadius.circular(height / 2),
+      scope: CitroGlassScope.tabBar,
       child: child,
     );
   }
@@ -217,7 +165,10 @@ class _FieldMarker extends InheritedWidget {
 
 /// 卡片：大圆角 + 可选整卡按压。
 ///
-/// 所有卡片统一使用上游 iOS 27 regular 玻璃预设，不叠加应用层底色、描边或投影。
+/// 全站卡片是**同一块玻璃**：可点的、不可点的、社区动态卡、首页卡完全同一套
+/// （之前只有可点卡片被当成「按钮」变成全透明玻璃，社区动态卡却还是实心面板）。
+/// 卡片是看得久的表面：玻璃本体上压一层高不透明度的表面色，文字对比度不变，
+/// 同时保留玻璃的亮边、折射和一点透感。处在弹窗里时退化成同色实心片。
 class CitroCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -226,6 +177,9 @@ class CitroCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final Clip clip;
+
+  /// 是否带按压倾斜。信息流这类「一屏十几张卡」的列表可以关掉。
+  final bool tilt;
 
   const CitroCard({
     super.key,
@@ -236,20 +190,38 @@ class CitroCard extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.clip = Clip.none,
+    this.tilt = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
     final inField = CitroFieldScope.toneOf(context) != null;
     final r = radius == 0 ? (inField ? 26.0 : CitroColors.radii.card) : radius;
     final br = BorderRadius.circular(r);
 
-    Widget box = CitroGlassPanel(
+    // 玻璃本体 + 一层高不透明度的表面色（c.sheet 本身不透明，再压到 .86 / .90）：
+    // 卡片读起来是玻璃，但内容不会一眼看穿，文字对比度与实心卡片一致。
+    Widget box = CitroSoftGlass(
       borderRadius: br,
       padding: padding,
-      child: clip == Clip.none
-          ? child
-          : ClipRRect(borderRadius: br, child: child),
+      tint: c.sheet.withValues(alpha: c.dark ? .86 : .90),
+      keepTint: true,
+      // 不可点的卡片不能一碰就缩：按压反馈交给外层的 Pressable / 倾斜。
+      selfPress: false,
+      child: CitroFixedInk(
+        child: clip == Clip.none
+            ? child
+            : ClipRRect(borderRadius: br, child: child),
+      ),
+    );
+    // 卡片浮在背景上：投影画在玻璃后面（玻璃略透，影子正好垫在下面）。
+    box = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: br,
+        boxShadow: CitroColors.shadows.card(c),
+      ),
+      child: box,
     );
     if (onTap != null || onLongPress != null) {
       box = Pressable(
@@ -260,10 +232,25 @@ class CitroCard extends StatelessWidget {
         child: box,
       );
     }
+    // 卡片一律带按压倾斜：按下朝按压点倾倒，松手弹回。
+    if (tilt) box = CitroTilt(child: box);
     if (margin != null) return Padding(padding: margin!, child: box);
     return box;
   }
 }
+
+/// 给一块圆角表面附着玻璃高光（顶部亮边 + 斜向薄亮）。
+Widget _withSheen(Widget box, BorderRadius radius) => Stack(
+  fit: StackFit.passthrough,
+  children: [
+    box,
+    Positioned.fill(
+      child: IgnorePointer(
+        child: ExcludeSemantics(child: CitroSurfaceSheen(radius: radius)),
+      ),
+    ),
+  ],
+);
 
 /// 实心卡片：用于明确不需要玻璃的页面（例如打卡长卷与首页打卡入口）。
 class CitroSolidCard extends StatelessWidget {
@@ -303,10 +290,14 @@ class CitroSolidCard extends StatelessWidget {
         border: border ?? Border.all(color: c.line),
         boxShadow: shadow ?? CitroColors.shadows.card(c),
       ),
-      child: clip == Clip.none
-          ? child
-          : ClipRRect(borderRadius: br, child: child),
+      // 卡片是固定颜色：背景变暗时上面的字不能跟着翻成白色。
+      child: CitroFixedInk(
+        child: clip == Clip.none
+            ? child
+            : ClipRRect(borderRadius: br, child: child),
+      ),
     );
+    box = _withSheen(box, br);
     if (onTap != null || onLongPress != null) {
       box = Pressable(
         onTap: onTap,
@@ -316,14 +307,18 @@ class CitroSolidCard extends StatelessWidget {
         child: box,
       );
     }
+    box = CitroTilt(child: box);
     if (margin != null) return Padding(padding: margin!, child: box);
     return box;
   }
 }
 
-/// 玻璃面板：游戏结果、对话面板、弹层内卡等独立玻璃表面。
+/// 玻璃面板：游戏结果、对话面板等独立表面。
 ///
 /// 直接复用 [CitroGlass]，不叠加应用层 tint、描边或投影。
+///
+/// 玻璃只允许出现在 tab 栏 / 标签栏 / 控件：内容层和弹窗不传 [scope]，
+/// 面板渲染成实心表面。
 class CitroGlassPanel extends StatelessWidget {
   final Widget child;
   final BorderRadius borderRadius;
@@ -335,6 +330,9 @@ class CitroGlassPanel extends StatelessWidget {
   final GlassQuality? quality;
   final Color? tint;
   final double? blurSigma;
+
+  /// 玻璃的作用域；`null` = 内容层（实心）。
+  final CitroGlassScope? scope;
 
   /// 浅色模式把面板内的次级灰字压深一档；透明模式下再铺一层很薄的底色。
   /// 深色模式保持原样。
@@ -355,6 +353,7 @@ class CitroGlassPanel extends StatelessWidget {
     this.quality,
     this.tint,
     this.blurSigma,
+    this.scope,
     this.readableText = false,
     this.whiteVeil = false,
   });
@@ -368,6 +367,27 @@ class CitroGlassPanel extends StatelessWidget {
     if (whiteVeil) {
       content = CitroWhiteVeil(child: content);
     }
+    // 只要有交互就算按钮：声明了控件作用域、或者被 [Pressable] 包着的玻璃，
+    // 一律换成全站按钮那套**无着色透明玻璃**（与社区「举报」入口同一套）+
+    // 软体按压。状态色不灌色，只走描边。
+    final asButton =
+        (scope == CitroGlassScope.control ||
+            CitroPressScope.of(context) != null) &&
+        !readableText &&
+        !whiteVeil;
+    if (asButton) {
+      final button = CitroSoftGlass(
+        borderRadius: borderRadius,
+        padding: padding,
+        width: width,
+        height: height,
+        tint: tint,
+        scope: CitroGlassScope.control,
+        child: content,
+      );
+      if (margin != null) return Padding(padding: margin!, child: button);
+      return button;
+    }
     Widget panel = CitroGlass(
       borderRadius: borderRadius,
       material: material,
@@ -377,6 +397,7 @@ class CitroGlassPanel extends StatelessWidget {
       quality: quality,
       tint: tint,
       blurSigma: blurSigma,
+      scope: scope,
       child: content,
     );
     if (margin != null) {
@@ -441,6 +462,8 @@ class CitroWhiteVeil extends StatelessWidget {
 }
 
 /// 玻璃圆形图标按钮：返回、关闭、扫码等浮动操作的统一基元。
+///
+/// 内容层渲染成实心圆钮（底色 + 发丝描边）；浮层里或显式传 [scope] 时才是玻璃。
 class CitroGlassIconButton extends StatelessWidget {
   final Widget icon;
   final String label;
@@ -448,6 +471,16 @@ class CitroGlassIconButton extends StatelessWidget {
   final double size;
   final GlassQuality? quality;
   final Color? tint;
+
+  /// 保留 [tint] 的灌色：只给压在图片上的遮罩按钮用（透明玻璃 + 白图标在
+  /// 亮图上读不出来）。其余按钮一律无着色透明玻璃。
+  final bool keepTint;
+
+  /// 不可用：整体半透明且不吃点击。
+  final bool enabled;
+
+  /// 玻璃的作用域；默认按控件处理（玻璃），传 `null` 强制实心。
+  final CitroGlassScope? scope;
 
   const CitroGlassIconButton({
     super.key,
@@ -457,29 +490,39 @@ class CitroGlassIconButton extends StatelessWidget {
     this.size = AppSpacing.touch,
     this.quality,
     this.tint,
+    this.keepTint = false,
+    this.enabled = true,
+    this.scope = CitroGlassScope.control,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    Widget btn = Semantics(
       button: true,
+      enabled: enabled,
       label: label,
       child: Pressable(
-        onTap: onTap,
-        scale: .94,
+        onTap: enabled ? onTap : null,
+        // 按压反馈交给软体玻璃（按下陷进去、松手弹回），这里不再叠一层缩放。
+        scale: 1,
         hoverLift: 0,
         hoverShadow: false,
         borderRadius: BorderRadius.circular(size / 2),
-        child: CitroGlass(
+        child: CitroSoftGlass(
           width: size,
           height: size,
           borderRadius: BorderRadius.circular(size / 2),
-          quality: quality,
           tint: tint,
+          keepTint: keepTint,
+          scope: scope,
           child: Center(child: icon),
         ),
       ),
     );
+    if (!enabled) {
+      btn = Opacity(opacity: .4, child: IgnorePointer(child: btn));
+    }
+    return Tooltip(message: label, child: btn);
   }
 }
 
@@ -511,39 +554,16 @@ class CitroButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final (bg, fg, border) = switch (style) {
-      // iOS：主按钮 = 强调色实心；强调按钮 = 浅强调底 + 强调色字（tinted）。
-      CitroButtonStyle.primary => (
-        c.accent2,
-        c.onAccent,
-        Border.all(color: Colors.transparent),
-      ),
-      CitroButtonStyle.accent => (
-        c.accentLt,
-        c.accentInk,
-        Border.all(color: Colors.transparent),
-      ),
-      CitroButtonStyle.mint => (c.mint, c.onAccent, Border.all(color: c.mint)),
-      CitroButtonStyle.danger => (
-        c.danger,
-        c.onAccent,
-        Border.all(color: c.danger),
-      ),
-      CitroButtonStyle.outline => (
-        Colors.transparent,
-        c.ink,
-        Border.all(color: c.line2),
-      ),
-      CitroButtonStyle.ghost => (
-        Colors.transparent,
-        c.ink2,
-        Border.all(color: Colors.transparent),
-      ),
-      CitroButtonStyle.surface => (
-        c.surface2,
-        c.ink,
-        Border.all(color: Colors.transparent),
-      ),
+    // 文字 / 图标色：着色玻璃是「一层薄薄的强调色」，字要用该色的深墨版，
+    // 不能再用「实心色块上的反色」（那样在透明玻璃上读不清）。
+    final Color fg = switch (style) {
+      CitroButtonStyle.primary => c.accentInk,
+      CitroButtonStyle.accent => c.accentInk,
+      CitroButtonStyle.mint => c.mintInk,
+      CitroButtonStyle.danger => c.danger,
+      CitroButtonStyle.outline => c.ink,
+      CitroButtonStyle.ghost => c.ink2,
+      CitroButtonStyle.surface => c.ink,
     };
     final enabled = onPressed != null && !busy;
     final content = Row(
@@ -577,35 +597,26 @@ class CitroButton extends StatelessWidget {
         if (trailing != null) ...[const SizedBox(width: 8), trailing!],
       ],
     );
-    // 实心按钮带一点投影：主按钮用随主题偏色的浮起影，强调按钮用 accent 光晕。
-    final List<BoxShadow> lift = !enabled
-        ? const []
-        : switch (style) {
-            CitroButtonStyle.primary => CitroColors.shadows.glow(c),
-            _ => const [],
-          };
     final pill = BorderRadius.circular(CitroColors.radii.button);
+    // 全站按钮一律**无着色透明玻璃**（与社区「举报」入口同一套）：七种样式
+    // 不再靠灌色区分，主次只靠文字 / 图标的颜色读出来。
     Widget btn = Semantics(
       button: true,
       enabled: enabled,
       child: Pressable(
         onTap: enabled ? onPressed : null,
-        scale: .97,
+        // 按压反馈交给玻璃自己（按下陷进去、松手弹回），这里不再叠缩放。
+        scale: 1,
         hoverLift: 1,
         borderRadius: pill,
         hoverShadow: false,
-        child: Container(
+        child: CitroSoftGlass(
           height: height,
           width: width,
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            color: bg,
-            border: border,
-            borderRadius: pill,
-            boxShadow: lift,
-          ),
-          alignment: Alignment.center,
-          child: content,
+          borderRadius: pill,
+          scope: CitroGlassScope.control,
+          child: Center(child: content),
         ),
       ),
     );
@@ -1098,6 +1109,147 @@ class CitroProgressBar extends StatelessWidget {
   }
 }
 
+/// 玻璃滑块（iOS 27 样式）：轨道是实心细条，滑钮静止时是一枚实心胶囊，
+/// 手指按上去会**抬起**成一枚清透的玻璃镜片，拖着走时跟着加速度形变。
+///
+/// 用法与 Material `Slider` 一致，直接替换即可。组件自带轨道背景，不依赖
+/// 外部玻璃作用域；桌面 / Web 上没有实时背景可折射，镜片退化成霜面。
+class CitroGlassSlider extends StatelessWidget {
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeEnd;
+  final int? divisions;
+  final String? label;
+  final Color? activeColor;
+  final Color? inactiveColor;
+  final double height;
+
+  /// 直接给颜色，绕开 `context.c`（听隅这类没有 CitroSkin 扩展的子树用）。
+  final CitroColors? colors;
+
+  const CitroGlassSlider({
+    super.key,
+    required this.value,
+    this.min = 0,
+    this.max = 1,
+    required this.onChanged,
+    this.onChangeEnd,
+    this.divisions,
+    this.label,
+    this.activeColor,
+    this.inactiveColor,
+    this.height = 34,
+    this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final skin = theme.extension<CitroSkin>();
+    final c =
+        colors ??
+        skin?.colors ??
+        (theme.brightness == Brightness.dark
+            ? CitroColors.darkColors
+            : CitroColors.light);
+    final slider = _slider(context, c);
+    // 没有 CitroSkin 的子树（比如听隅自己的 Theme）补一层，否则玻璃读不到配色。
+    if (skin != null) return slider;
+    return Theme(
+      data: theme.copyWith(extensions: [CitroSkin(c)]),
+      child: slider,
+    );
+  }
+
+  Widget _slider(BuildContext context, CitroColors c) {
+    final active = activeColor ?? c.accent;
+    final inactive =
+        inactiveColor ?? c.line2.withValues(alpha: c.dark ? .55 : .45);
+    final thumb = c.dark ? const Color(0xFFEFF1F5) : const Color(0xFFFFFFFF);
+    // 上游的 iOS 27 滑块：静止时滑钮是一枚实心胶囊，手指按上去立刻**抬起**
+    // 变成清透的玻璃镜片，拖着走时会跟着加速度被拉长压扁，松手回弹。
+    // 组件自带轨道背景，宽度必须给死，所以用 LayoutBuilder 取可用宽度。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : 320.0;
+        return LiquidGlassSlider(
+          value: value.clamp(min, max),
+          onChanged: onChanged ?? (_) {},
+          onChangeEnd: onChangeEnd,
+          minimumValue: min,
+          maximumValue: max,
+          isContinuous: divisions == null,
+          activeColor: active,
+          inactiveColor: inactive,
+          thumbColor: thumb,
+          width: width,
+          height: height,
+        );
+      },
+    );
+  }
+}
+
+/// 玻璃开关（iOS 27 样式）：滑钮静止时是一枚实心小胶囊，手指按上去立刻**抬起**
+/// 成一枚更大的清透玻璃镜片并跟着手指 1:1 走；拖到边缘提前翻转，松手弹回。
+///
+/// 用法与 Material `Switch` / `CupertinoSwitch` 一致，直接替换即可。
+class CitroSwitch extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Color? activeColor;
+  final double width;
+  final double height;
+
+  /// 直接给颜色，绕开 `context.c`（听隅这类没有 CitroSkin 扩展的子树用）。
+  final CitroColors? colors;
+
+  const CitroSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.activeColor,
+    this.width = 63,
+    this.height = 28,
+    this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final skin = theme.extension<CitroSkin>();
+    final c =
+        colors ??
+        skin?.colors ??
+        (theme.brightness == Brightness.dark
+            ? CitroColors.darkColors
+            : CitroColors.light);
+    final enabled = onChanged != null;
+    final sw = LiquidGlassSwitch(
+      value: value,
+      onChanged: onChanged ?? (_) {},
+      activeColor: activeColor ?? c.accent,
+      inactiveColor: c.dark ? const Color(0x4C787880) : const Color(0x33787880),
+      thumbColor: const Color(0xFFFFFFFF),
+      width: width,
+      height: height,
+    );
+    final out = enabled
+        ? sw
+        : Opacity(opacity: .45, child: IgnorePointer(child: sw));
+    // 没有 CitroSkin 的子树补一层，否则玻璃读不到配色。
+    if (skin != null || colors != null) return out;
+    return Theme(
+      data: theme.copyWith(extensions: [CitroSkin(c)]),
+      child: out,
+    );
+  }
+}
+
 /// 发丝分隔线。
 class CitroDivider extends StatelessWidget {
   final double height;
@@ -1316,6 +1468,12 @@ class _PressableState extends State<Pressable> {
     final enabled = widget.onTap != null || widget.onLongPress != null;
     final c = context.c;
     final reduce = CitroMotion.reduced(context);
+    // 告诉里面的玻璃「你在按钮里」：面板玻璃据此换成全站按钮那套无着色透明
+    // 玻璃，软体玻璃据此不再叠自己的按压形变（这里已经在缩放了）。
+    final marked = CitroPressScope(
+      outerScale: widget.scale,
+      child: widget.child,
+    );
     // Windows 上鼠标悬停会连续触发大半径阴影重绘，是掉帧的主要来源之一。
     // 悬停阴影是一层「固定半径」的影子，只对它做透明度淡入淡出：
     // 模糊核不随帧变化，引擎可以缓存光栅；Windows 上再缩小半径。
@@ -1413,7 +1571,7 @@ class _PressableState extends State<Pressable> {
                   child:
                       widget.hoverColor == null &&
                           widget.hoverOverlayColor == null
-                      ? widget.child
+                      ? marked
                       : Stack(
                           fit: StackFit.passthrough,
                           children: [
@@ -1435,7 +1593,7 @@ class _PressableState extends State<Pressable> {
                                   ),
                                 ),
                               ),
-                            widget.child,
+                            marked,
                             if (widget.hoverOverlayColor != null)
                               Positioned.fill(
                                 child: IgnorePointer(

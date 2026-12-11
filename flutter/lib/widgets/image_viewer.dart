@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import 'app_image.dart';
 import 'paper.dart';
@@ -74,8 +75,9 @@ class _CitroImageViewerState extends State<CitroImageViewer> {
     final wide = media.size.width >= 720;
     final multi = widget.urls.length > 1;
     final c = context.c;
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return CitroPopupScope(
+      child: Scaffold(
+        backgroundColor: Colors.black,
       body: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): _close,
@@ -190,6 +192,7 @@ class _CitroImageViewerState extends State<CitroImageViewer> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -351,6 +354,7 @@ class _CircleButton extends StatelessWidget {
       onTap: onTap,
       size: 44,
       tint: const Color(0x66202026),
+      keepTint: true,
     );
   }
 }

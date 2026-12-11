@@ -77,11 +77,16 @@ void main() {
     await tester.pump();
 
     // 四格目的地 + CICI 头像按钮，全部通过 Semantics 暴露。
+    // 抬起镜片式的导航条把每一格画两遍（镜片内 / 镜片外），标签会命中两个。
     for (final label in ['首页', '计划', '游戏', '社区', 'CICI 智能助手']) {
-      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+      expect(
+        find.bySemanticsLabel(label),
+        findsAtLeastNWidgets(1),
+        reason: label,
+      );
     }
 
-    await tester.tap(find.bySemanticsLabel('计划'));
+    await tester.tap(find.bySemanticsLabel('计划').first);
     await tester.pump();
     expect(index, 1);
     await tester.pumpAndSettle();
@@ -171,7 +176,8 @@ void main() {
     for (final n in const [5, 12, 999]) {
       final label = n > 99 ? '99+' : '$n';
       final text = find.text(label);
-      expect(text, findsOneWidget, reason: '角标文字 $label 应存在');
+      // 镜片内 / 镜片外两层各画一遍角标。
+      expect(text, findsAtLeastNWidgets(1), reason: '角标文字 $label 应存在');
       Container? box;
       text.evaluate().first.visitAncestorElements((e) {
         final w = e.widget;

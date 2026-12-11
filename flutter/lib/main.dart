@@ -12,6 +12,9 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart' as renderer;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+// 软体玻璃（滑块、tab 抬起镜片、按钮形变）走 liquid_glass_easy；
+// 和 widgets / renderer 的同名符号用前缀隔开。
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 
 import 'app_keys.dart';
 import 'ledger/ledger_intake.dart';
@@ -31,6 +34,7 @@ import 'services/web_route.dart';
 import 'state/app_state.dart';
 import 'theme/ambient_palette.dart';
 import 'theme/app_theme.dart';
+import 'theme/day_cycle.dart';
 import 'theme/desktop_visual.dart';
 import 'theme/breakpoints.dart';
 import 'theme/glass.dart';
@@ -59,6 +63,12 @@ Future<void> _warmGlass() async {
     } catch (_) {}
     try {
       await renderer.LiquidGlass.precache().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    // liquid_glass_easy 的镜片 / 软体形变着色器（滑块、tab 镜片）。
+    try {
+      await easy.LiquidGlassShaders.ensureLoaded().timeout(
+        const Duration(seconds: 3),
+      );
     } catch (_) {}
   }
   unawaited(_warmTingyuCover());
@@ -102,6 +112,12 @@ Future<void> main() async {
     ..maximumSize = kIsWeb ? 80 : (desktopCache ? 180 : 120)
     ..maximumSizeBytes = (kIsWeb ? 32 : (desktopCache ? 96 : 48)) << 20;
   ErrorWidget.builder = (details) => _FriendlyError(details: details);
+  // 桌面 / Web 没有 Flutter GPU：liquid_glass_easy 的镜片统一走 lite 玻璃
+  // （霜面 + 着色 + 亮边，无着色器、无背景抓取），不碰那条会让 Windows 崩掉的
+  // 抓取路线；原生光学可用时保持真折射。必须在第一块镜片构建之前设好。
+  if (!CitroGlassEngine.supportsNativeOptics) {
+    easy.LiquidGlassEngine.liteGlassOnSkia = true;
+  }
   // iPhone 默认锁竖屏，只有 Duo 内屏解锁横屏；iPad 交给 Info.plist。
   if (!kIsWeb && !platform.isIOS && !platform.isDesktop) {
     try {
@@ -272,7 +288,11 @@ class _CitroAppState extends State<CitroApp> {
   final AppState _state = AppState.instance;
   late ThemeMode _themeMode = _state.themeMode;
   late bool _reduceMotion = _state.reduceMotion;
-  // 主题色随首页背景图派生，记录已应用到界面的版本号。
+  // 背景明暗（随机轮换 / 自定义图）决定压在背景上的文字走黑还是白。
+  late bool _backdropDark = CitroDayCycle.onBackdropDark.value;
+  // 背景换图（双击随机 / 设置页自定义）后主题要重建：记一个版本号。
+  int _backdropEpoch = CitroDayCycle.revision.value;
+  // 主题色随背景取色，记录已应用到界面的版本号。
   int _paletteEpoch = AmbientPalette.revision.value;
 
   @override
@@ -281,20 +301,32 @@ class _CitroAppState extends State<CitroApp> {
     // AppState 还会为天气 / 未读 / 弹层状态等发通知。只关心主题，
     // 避免每次 notifyListeners 都重建整个 MaterialApp（弹层开合时尤其明显）。
     _state.addListener(_syncTheme);
-    // 首页背景换图 → 全局主题色跟着换。
+    // 背景换图 / 时段渐变取色 → 全局主题色跟着换。
     AmbientPalette.revision.addListener(_syncTheme);
+    // 背景随时段逐级变化：分钟级刷新 + 明暗翻转时重建主题。
+    CitroDayCycle.start();
+    CitroDayCycle.onBackdropDark.addListener(_syncTheme);
+    CitroDayCycle.revision.addListener(_syncTheme);
   }
 
   void _syncTheme() {
     final mode = _state.themeMode;
     final reduce = _state.reduceMotion;
-    if (mode != _themeMode || reduce != _reduceMotion) {
+    final dark = CitroDayCycle.onBackdropDark.value;
+    final epoch = AmbientPalette.revision.value;
+    final backdropEpoch = CitroDayCycle.revision.value;
+    if (mode != _themeMode ||
+        reduce != _reduceMotion ||
+        dark != _backdropDark ||
+        epoch != _paletteEpoch ||
+        backdropEpoch != _backdropEpoch) {
       setState(() {
         _themeMode = mode;
         _reduceMotion = reduce;
+        _backdropDark = dark;
+        _paletteEpoch = epoch;
+        _backdropEpoch = backdropEpoch;
       });
-    } else if (_paletteEpoch != AmbientPalette.revision.value) {
-      setState(() => _paletteEpoch = AmbientPalette.revision.value);
     }
   }
 
@@ -302,9 +334,13 @@ class _CitroAppState extends State<CitroApp> {
   void dispose() {
     _state.removeListener(_syncTheme);
     AmbientPalette.revision.removeListener(_syncTheme);
+    CitroDayCycle.onBackdropDark.removeListener(_syncTheme);
+    CitroDayCycle.revision.removeListener(_syncTheme);
     super.dispose();
   }
 
+  /// 主题配色：强调色一族跟背景取色（[AmbientPalette]）；
+  /// 直接压在背景上的墨色由 [buildCitroTheme] 按背景明暗实时取黑或白。
   @override
   Widget build(BuildContext context) {
     return _MemoryGuard(
@@ -729,14 +765,11 @@ class _BootError extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                FilledButton(
+                CitroButton(
+                  label: '重试',
+                  style: CitroButtonStyle.surface,
+                  height: 44,
                   onPressed: onRetry,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.c.ink,
-                    foregroundColor: context.c.bg,
-                    shape: const StadiumBorder(),
-                  ),
-                  child: const Text('重试'),
                 ),
               ],
             ),

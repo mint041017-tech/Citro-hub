@@ -14,7 +14,9 @@ import '../theme/tokens.dart';
 import '../tingyu/tingyu_controller.dart';
 import '../tingyu/tingyu_play_chip.dart';
 import '../utils/navigation.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/paper.dart';
+import '../widgets/soft_glass.dart';
 import '../widgets/tab_bar.dart';
 import 'me_page.dart';
 
@@ -329,136 +331,47 @@ class WebThemeMenu extends StatelessWidget {
       ThemeMode.dark => AppIcons.moon,
       ThemeMode.system => AppIcons.monitor,
     };
-    return PopupMenuButton<ThemeMode>(
-      tooltip: '主题模式',
-      initialValue: state.themeMode,
-      onSelected: state.setThemeMode,
-      color: c.surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 16,
-      shadowColor: c.scrim,
-      position: PopupMenuPosition.under,
-      offset: const Offset(0, 8),
-      menuPadding: const EdgeInsets.all(8),
-      constraints: const BoxConstraints(minWidth: 224, maxWidth: 250),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        side: BorderSide(color: c.line),
-      ),
-      itemBuilder: (context) => [
-        PopupMenuItem<ThemeMode>(
-          enabled: false,
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+    const modes = <(ThemeMode, String, String)>[
+      (ThemeMode.light, '浅色模式', AppIcons.sun),
+      (ThemeMode.dark, '深色模式', AppIcons.moon),
+      (ThemeMode.system, '跟随系统', AppIcons.monitor),
+    ];
+    return CitroGlassMenu(
+      semanticLabel: '主题模式',
+      menuWidth: 236,
+      triggerBuilder: (context, toggle) => CitroSoftGlass(
+        height: 46,
+        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Pressable(
+          onTap: toggle,
+          scale: .96,
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '外观主题',
-                style: context.body(
-                  size: CitroType.small,
-                  weight: CitroType.medium,
-                  color: c.inkSoft,
-                  letterSpacing: 1.4,
-                ),
+                '主题',
+                style: context.body(size: CitroType.meta, color: c.inkSoft),
               ),
-              const Spacer(),
-              Text(
-                'APPEARANCE',
-                style: context.body(
-                  size: CitroType.micro,
-                  weight: CitroType.medium,
-                  color: c.inkSoft,
-                  letterSpacing: 1.2,
-                ),
-              ),
+              const SizedBox(width: AppSpacing.x1),
+              AppIcon(strokeSvg(icon), size: 22, color: c.accentInk),
             ],
           ),
         ),
-        PopupMenuDivider(height: 10, color: c.line),
-        _themeItem(context, ThemeMode.light, '浅色模式', AppIcons.sun),
-        _themeItem(context, ThemeMode.dark, '深色模式', AppIcons.moon),
-        _themeItem(context, ThemeMode.system, '跟随系统', AppIcons.monitor),
+      ),
+      items: [
+        for (final (mode, label, ic) in modes)
+          CitroGlassMenuItem(
+            title: label,
+            selected: state.themeMode == mode,
+            icon: AppIcon(
+              strokeSvg(ic),
+              size: 18,
+              color: state.themeMode == mode ? c.accentInk : c.ink2,
+            ),
+            onTap: () => state.setThemeMode(mode),
+          ),
       ],
-      child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: c.surface2,
-          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-          border: Border.all(color: c.line),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '主题',
-              style: context.body(size: CitroType.meta, color: c.inkSoft),
-            ),
-            const SizedBox(width: AppSpacing.x1),
-            AppIcon(strokeSvg(icon), size: 22, color: c.accentInk),
-          ],
-        ),
-      ),
-    );
-  }
-
-  PopupMenuItem<ThemeMode> _themeItem(
-    BuildContext context,
-    ThemeMode mode,
-    String label,
-    String icon,
-  ) {
-    final c = context.c;
-    final selected = context.app.themeMode == mode;
-    return PopupMenuItem(
-      value: mode,
-      height: 52,
-      padding: EdgeInsets.zero,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: selected ? c.accentLt.withAlpha(140) : Colors.transparent,
-          borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: selected ? c.accent : c.surface2,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: AppIcon(
-                  strokeSvg(icon),
-                  size: 16,
-                  color: selected ? c.onAccent : c.ink2,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.x2),
-            Expanded(
-              child: Text(
-                label,
-                style: context.body(
-                  size: CitroType.body,
-                  weight: selected ? CitroType.medium : CitroType.regular,
-                  color: selected ? c.accentInk : c.ink,
-                ),
-              ),
-            ),
-            if (selected)
-              AppIcon(
-                strokeSvg('<path d="M20 6 9 17l-5-5"/>', width: 2.4),
-                size: 16,
-                color: c.accentInk,
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

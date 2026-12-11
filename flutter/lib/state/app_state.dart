@@ -108,11 +108,12 @@ class AppState extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
-    glassVariant = switch (Prefs.getString(PrefKeys.glassVariant)) {
-      // 旧版本把「透明」叫 frosted，升级后沿用同一个清透外观。
-      'transparent' || 'frosted' => CitroGlassVariant.transparent,
-      _ => CitroGlassVariant.tinted,
-    };
+    // 玻璃外观只保留「色调」一种：设置页的切换开关已经移除，
+    // 旧的「透明 / frosted」存档一律回到色调，避免用户卡在没入口的外观里。
+    glassVariant = CitroGlassVariant.tinted;
+    if (Prefs.getString(PrefKeys.glassVariant) != 'tinted') {
+      unawaited(Prefs.setString(PrefKeys.glassVariant, 'tinted'));
+    }
     glassVariantNotifier.value = glassVariant;
     gid = Prefs.getString(PrefKeys.gid) ?? '';
     if (gid.isEmpty) {

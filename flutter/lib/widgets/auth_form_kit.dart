@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../overlays/qr_login_view.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'modal.dart';
@@ -401,13 +402,10 @@ class _AuthFormKitState extends State<AuthFormKit> {
     return Center(
       child: Pressable(
         onTap: () => setState(() => _qrMode = true),
-        child: Container(
+        child: CitroGlassPanel(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: c.surface2,
-            borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-            border: Border.all(color: c.line2),
-          ),
+          borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+          scope: CitroGlassScope.control,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -434,59 +432,33 @@ class _AuthFormKitState extends State<AuthFormKit> {
 
   Widget _modeSwitch() {
     final c = context.c;
-    // iOS 分段控件：灰色轨道 + 白色浮起滑块。
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(10),
+    // 登录 / 注册：走全站统一的玻璃分段控件（原来是自己拼的实心胶囊）。
+    return CitroSegmentedControl(
+      segments: const [
+        CitroSegment(label: '登录'),
+        CitroSegment(label: '注册'),
+      ],
+      selectedIndex: mode == 'login' ? 0 : 1,
+      onSelected: (index) {
+        final value = index == 0 ? 'login' : 'register';
+        if (loading || mode == value) return;
+        setState(() {
+          mode = value;
+          error = null;
+          if (value == 'register') _agreed = false;
+        });
+      },
+      height: 40,
+      indicatorColor: c.controlKnob,
+      selectedTextStyle: context.body(
+        size: CitroType.body,
+        weight: CitroType.strong,
+        color: c.ink,
       ),
-      child: Row(
-        children: [_modeChip('登录', 'login'), _modeChip('注册', 'register')],
-      ),
-    );
-  }
-
-  Widget _modeChip(String label, String value) {
-    final c = context.c;
-    final active = mode == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          if (loading || active) return;
-          setState(() {
-            mode = value;
-            error = null;
-            if (value == 'register') _agreed = false;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 34,
-          decoration: BoxDecoration(
-            color: active ? c.controlKnob : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: active
-                ? const [
-                    BoxShadow(
-                      color: Color(0x1F000000),
-                      blurRadius: 8,
-                      offset: Offset(0, 3),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: context.body(
-                size: CitroType.body,
-                weight: active ? CitroType.strong : CitroType.medium,
-                color: active ? c.ink : c.inkSoft,
-              ),
-            ),
-          ),
-        ),
+      unselectedTextStyle: context.body(
+        size: CitroType.body,
+        weight: CitroType.medium,
+        color: c.inkSoft,
       ),
     );
   }

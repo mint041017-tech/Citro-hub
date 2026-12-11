@@ -85,18 +85,18 @@ class _TestsHubPageState extends State<TestsHubPage> {
                       children: [
                         Text(
                           '测试',
-                          textAlign: TextAlign.center,
+                          // 左对齐：和日历 / 待办 / 账单等二级页面同一套页头。
                           style: context.display(
                             size: 34,
                             weight: CitroType.strong,
                             color: c.ink,
                             letterSpacing: -.8,
+                            height: 1.15,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         Text(
                           '两种视角，看见更完整的自己。',
-                          textAlign: TextAlign.center,
                           style: context.body(
                             size: CitroType.meta,
                             color: c.inkSoft,

@@ -23,12 +23,14 @@ import '../todo/todo_ai.dart';
 import '../todo/todo_models.dart';
 import '../todo/todo_store.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/cici_chat_kit.dart';
 import '../widgets/cici_composer.dart';
 import '../widgets/modal.dart';
 import '../widgets/paper.dart';
+import '../widgets/soft_glass.dart';
 
 final List<CiciChatMessage> _history = [];
 
@@ -376,7 +378,9 @@ class _AiChatSheetState extends State<_AiChatSheet>
     });
   }
 
-  /// 顶栏的圆形图标按钮：性格 / 新对话 / 关闭，三枚统一 36。
+  /// 顶栏的圆形图标按钮：性格 / 新对话 / 关闭，三枚统一 44。
+  ///
+  /// 玻璃是透明的：只留亮边和接触阴影，不叠白雾。
   Widget _HeaderIcon({
     required String icon,
     required String tooltip,
@@ -384,10 +388,11 @@ class _AiChatSheetState extends State<_AiChatSheet>
   }) {
     final c = context.c;
     return CitroGlassIconButton(
-      icon: AppIcon(strokeSvg(icon, width: 2), size: 18, color: c.ink2),
+      icon: AppIcon(strokeSvg(icon, width: 2), size: 20, color: c.ink2),
       label: tooltip,
       onTap: onTap,
-      size: 36,
+      size: 44,
+      tint: c.dark ? const Color(0x14000000) : const Color(0x14FFFFFF),
     );
   }
 
@@ -683,147 +688,153 @@ class _AiChatSheetState extends State<_AiChatSheet>
     final height = math.min(available, math.max(360.0, available * .9));
     return Padding(
       padding: EdgeInsets.only(bottom: inset),
-      child: _CiciGlassPanel(
-        radius: CitroColors.radii.modal,
-        child: SizedBox(
-          height: height,
-          child: SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 8),
-                  decoration: BoxDecoration(
-                    color: c.line2,
-                    borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+      // CiCi 是一整页浮层（虽然走弹层路由）：输入栏、圆形按钮在这里要读背景、
+      // 出亮边，所以把玻璃从「弹窗里不用玻璃」的规则里豁免出来。
+      child: CitroGlassExempt(
+        child: _CiciGlassPanel(
+          radius: CitroColors.radii.modal,
+          child: SizedBox(
+            height: height,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(top: 8),
+                    decoration: BoxDecoration(
+                      color: c.line2,
+                      borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: c.accent.withAlpha(70),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.line2),
-                          boxShadow: CitroColors.shadows.sm(c),
-                        ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/cici_avatar.webp',
-                            fit: BoxFit.cover,
-                            cacheWidth: 152,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'CiCi',
-                              style: context.heading(
-                                size: CitroType.titleLg,
-                                color: c.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              _subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.body(
-                                size: CitroType.micro,
-                                color: c.inkSoft,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // 三个等大的圆形图标按钮：性格 / 新对话 / 关闭。
-                      // 以前是「带字胶囊 + 圆形」混着来，宽度不一、重心乱；
-                      // 现在统一 36 圆钮，一行对齐，功能都还在。
-                      _HeaderIcon(
-                        icon: AppIcons.sparkle,
-                        tooltip: '性格',
-                        onTap: _editPersona,
-                      ),
-                      const SizedBox(width: 6),
-                      _HeaderIcon(
-                        icon: AppIcons.plus,
-                        tooltip: '新对话',
-                        onTap: _clear,
-                      ),
-                      const SizedBox(width: 6),
-                      _HeaderIcon(
-                        icon: AppIcons.close,
-                        tooltip: '关闭',
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                    ],
-                  ),
-                ),
-                CitroDivider(color: _glassRim(c)),
-                // 奖励 / 转运提示：合并成一块紧凑的通知区，不再上下各挂一条
-                // 大横幅把消息列表挤窄。
-                if (_chatRewarded || (widget.goodDeed && _deedShared))
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Column(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                    child: Row(
                       children: [
-                        if (_chatRewarded)
-                          _notice(
-                            context,
-                            icon: AppIcons.sparkle,
-                            color: c.accentInk,
-                            background: c.accentLt.withAlpha(c.dark ? 70 : 170),
-                            border: c.accent.withAlpha(80),
-                            text: '今日首次找 CiCi · 卡面抽卡机会 +1，去「我的 - 卡面收藏」抽',
+                        Container(
+                          width: 38,
+                          height: 38,
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: c.accent.withAlpha(70),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.line2),
+                            boxShadow: CitroColors.shadows.sm(c),
                           ),
-                        if (widget.goodDeed && _deedShared) ...[
-                          if (_chatRewarded) const SizedBox(height: 6),
-                          _notice(
-                            context,
-                            icon: AppIcons.sparkle,
-                            color: c.mintInk,
-                            background: c.mintSoft,
-                            border: c.mintLine,
-                            text: '转运机会 +1 · 关掉对话，回签卡点「再抽一签」',
+                          child: ClipOval(
+                            child: Image.asset(
+                              'assets/images/cici_avatar.webp',
+                              fit: BoxFit.cover,
+                              cacheWidth: 152,
+                            ),
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'CiCi',
+                                style: context.heading(
+                                  size: CitroType.titleLg,
+                                  color: c.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                _subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.body(
+                                  size: CitroType.micro,
+                                  color: c.inkSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // 三个等大的圆形图标按钮：性格 / 新对话 / 关闭。
+                        // 以前是「带字胶囊 + 圆形」混着来，宽度不一、重心乱；
+                        // 现在统一 44 圆钮（透明玻璃），一行对齐，功能都还在。
+                        _HeaderIcon(
+                          icon: AppIcons.sparkle,
+                          tooltip: '性格',
+                          onTap: _editPersona,
+                        ),
+                        const SizedBox(width: 6),
+                        _HeaderIcon(
+                          icon: AppIcons.plus,
+                          tooltip: '新对话',
+                          onTap: _clear,
+                        ),
+                        const SizedBox(width: 6),
+                        _HeaderIcon(
+                          icon: AppIcons.close,
+                          tooltip: '关闭',
+                          onTap: () => Navigator.of(context).pop(),
+                        ),
                       ],
                     ),
                   ),
-                Expanded(
-                  child: _messages.isEmpty
-                      ? _welcome(context)
-                      : CiciMessageListView(
-                          messages: _messages,
-                          controller: _scroll,
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                          bubbleBuilder: _bubble,
-                        ),
-                ),
-                if (_session.error != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                    child: Text(
-                      _session.error!,
-                      style: context.body(
-                        size: CitroType.small,
-                        color: c.stamp,
+                  CitroDivider(color: _glassRim(c)),
+                  // 奖励 / 转运提示：合并成一块紧凑的通知区，不再上下各挂一条
+                  // 大横幅把消息列表挤窄。
+                  if (_chatRewarded || (widget.goodDeed && _deedShared))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Column(
+                        children: [
+                          if (_chatRewarded)
+                            _notice(
+                              context,
+                              icon: AppIcons.sparkle,
+                              color: c.accentInk,
+                              background: c.accentLt.withAlpha(
+                                c.dark ? 70 : 170,
+                              ),
+                              border: c.accent.withAlpha(80),
+                              text: '今日首次找 CiCi · 卡面抽卡机会 +1，去「我的 - 卡面收藏」抽',
+                            ),
+                          if (widget.goodDeed && _deedShared) ...[
+                            if (_chatRewarded) const SizedBox(height: 6),
+                            _notice(
+                              context,
+                              icon: AppIcons.sparkle,
+                              color: c.mintInk,
+                              background: c.mintSoft,
+                              border: c.mintLine,
+                              text: '转运机会 +1 · 关掉对话，回签卡点「再抽一签」',
+                            ),
+                          ],
+                        ],
                       ),
                     ),
+                  Expanded(
+                    child: _messages.isEmpty
+                        ? _welcome(context)
+                        : CiciMessageListView(
+                            messages: _messages,
+                            controller: _scroll,
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                            bubbleBuilder: _bubble,
+                          ),
                   ),
-                _inputBar(context),
-              ],
+                  if (_session.error != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                      child: Text(
+                        _session.error!,
+                        style: context.body(
+                          size: CitroType.small,
+                          color: c.stamp,
+                        ),
+                      ),
+                    ),
+                  _inputBar(context),
+                ],
+              ),
             ),
           ),
         ),
@@ -1093,6 +1104,25 @@ class _AiChatSheetState extends State<_AiChatSheet>
 
   Widget _inputBar(BuildContext context) {
     final c = context.c;
+    // 桌面 / 平板输入栏的圆形按钮：和手机端同一套——无着色透明玻璃 +
+    // 软体按压（与社区「举报」入口同一套）。
+    Widget round({
+      required Widget child,
+      VoidCallback? onTap,
+      double size = 34,
+    }) => Pressable(
+      onTap: onTap,
+      scale: 1,
+      hoverLift: 0,
+      hoverShadow: false,
+      borderRadius: BorderRadius.circular(size / 2),
+      child: CitroSoftGlass(
+        width: size,
+        height: size,
+        borderRadius: BorderRadius.circular(size / 2),
+        child: Center(child: child),
+      ),
+    );
     // 手机端统一用胶囊输入栏：按住说话、松开发送。
     if (platform.isAndroid || platform.isIOS) {
       return Column(
@@ -1241,161 +1271,134 @@ class _AiChatSheetState extends State<_AiChatSheet>
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              GestureDetector(
-                onTap: _session.picking || _session.sending ? null : _pickImage,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  margin: const EdgeInsets.only(right: 8, bottom: 2),
-                  decoration: BoxDecoration(
-                    color: _glassFill(c),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: _session.picking
-                        ? SizedBox(
-                            width: 15,
-                            height: 15,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 1.8,
-                              color: c.accent,
-                            ),
-                          )
-                        : AppIcon(
-                            strokeSvg(AppIcons.image, width: 2),
-                            size: 18,
-                            color: c.accentInk,
+              Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 2),
+                child: round(
+                  onTap: _session.picking || _session.sending
+                      ? null
+                      : _pickImage,
+                  child: _session.picking
+                      ? SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: c.accent,
                           ),
-                  ),
+                        )
+                      : AppIcon(
+                          strokeSvg(AppIcons.image, width: 2),
+                          size: 18,
+                          color: c.ink2,
+                        ),
                 ),
               ),
-              Listener(
-                onPointerDown: (_) => _micDown(),
-                onPointerUp: (_) => _micUp(),
-                onPointerCancel: (_) => _micUp(),
-                child: GestureDetector(
-                  onTap: () {
-                    if (_micLongPressed) {
-                      _micLongPressed = false;
-                      return;
-                    }
-                    if (!_session.sending && !_session.picking) _toggleVoice();
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 34,
-                    height: 34,
-                    margin: const EdgeInsets.only(right: 8, bottom: 2),
-                    decoration: BoxDecoration(
-                      color: _listening
-                          ? c.accent.withAlpha(36)
-                          : _glassFill(c),
-                      shape: BoxShape.circle,
-                      border: _listening ? Border.all(color: c.accent) : null,
-                    ),
-                    child: Center(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        switchInCurve: CitroMotion.easeOut,
-                        switchOutCurve: CitroMotion.exit,
-                        transitionBuilder: (child, animation) =>
-                            ScaleTransition(
-                              scale: animation,
-                              child: FadeTransition(
-                                opacity: animation,
-                                child: child,
-                              ),
-                            ),
-                        child: Icon(
-                          _listening
-                              ? Icons.stop_rounded
-                              : Icons.mic_none_rounded,
-                          key: ValueKey(_listening),
-                          size: 20,
-                          color: _listening ? c.accent : c.accentInk,
-                        ),
+              Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 2),
+                child: Listener(
+                  onPointerDown: (_) => _micDown(),
+                  onPointerUp: (_) => _micUp(),
+                  onPointerCancel: (_) => _micUp(),
+                  child: round(
+                    onTap: () {
+                      if (_micLongPressed) {
+                        _micLongPressed = false;
+                        return;
+                      }
+                      if (!_session.sending && !_session.picking) {
+                        _toggleVoice();
+                      }
+                    },
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      switchInCurve: CitroMotion.easeOut,
+                      switchOutCurve: CitroMotion.exit,
+                      transitionBuilder: (child, animation) => ScaleTransition(
+                        scale: animation,
+                        child: FadeTransition(opacity: animation, child: child),
+                      ),
+                      child: Icon(
+                        _listening
+                            ? Icons.stop_rounded
+                            : Icons.mic_none_rounded,
+                        key: ValueKey(_listening),
+                        size: 20,
+                        color: _listening ? c.accentInk : c.ink2,
                       ),
                     ),
                   ),
                 ),
               ),
               Expanded(
-                child: Container(
+                child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     minHeight: 38,
                     maxHeight: 108,
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: _glassFill(c),
+                  // 输入框和全站按钮是同一套玻璃（iOS 27 轻量着色器 + 软体按压），
+                  // 无着色透明玻璃。
+                  child: CitroSoftGlass(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     borderRadius: BorderRadius.circular(CitroColors.radii.chip),
-                  ),
-                  child: TextField(
-                    controller: _input,
-                    focusNode: _focus,
-                    autofocus: true,
-                    minLines: 1,
-                    maxLines: 4,
-                    textAlignVertical: TextAlignVertical.center,
-                    textInputAction: TextInputAction.send,
-                    onTap: () {
-                      _focus.requestFocus();
-                      SystemChannels.textInput.invokeMethod<void>(
-                        'TextInput.show',
-                      );
-                      _jumpToEnd();
-                      Future<void>.delayed(
-                        const Duration(milliseconds: 260),
-                        _jumpToEnd,
-                      );
-                    },
-                    onSubmitted: (_) => _send(),
-                    onTapOutside: (_) => _focus.unfocus(),
-                    style: context.body(size: CitroType.meta, height: 1.5),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                      hintText: '和 CiCi 聊聊…',
-                      hintStyle: context.body(
-                        size: CitroType.meta,
-                        color: c.inkSoft,
+                    child: TextField(
+                      controller: _input,
+                      focusNode: _focus,
+                      autofocus: true,
+                      minLines: 1,
+                      maxLines: 4,
+                      textAlignVertical: TextAlignVertical.center,
+                      textInputAction: TextInputAction.send,
+                      onTap: () {
+                        _focus.requestFocus();
+                        SystemChannels.textInput.invokeMethod<void>(
+                          'TextInput.show',
+                        );
+                        _jumpToEnd();
+                        Future<void>.delayed(
+                          const Duration(milliseconds: 260),
+                          _jumpToEnd,
+                        );
+                      },
+                      onSubmitted: (_) => _send(),
+                      onTapOutside: (_) => _focus.unfocus(),
+                      style: context.body(size: CitroType.meta, height: 1.5),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 10,
+                        ),
+                        hintText: '和 CiCi 聊聊…',
+                        hintStyle: context.body(
+                          size: CitroType.meta,
+                          color: c.inkSoft,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              GestureDetector(
-                onTap: _session.sending ? null : _send,
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: _session.sending
-                        ? c.accent.withAlpha(100)
-                        : c.accent,
-                    shape: BoxShape.circle,
-                    boxShadow: _session.sending
-                        ? null
-                        : CitroColors.shadows.glow(c),
-                  ),
-                  child: Center(
-                    child: _session.sending
-                        ? SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: c.ink,
-                            ),
-                          )
-                        : AppIcon(
-                            strokeSvg(AppIcons.send, width: 2),
-                            size: 18,
-                            color: c.onAccent,
+              // 发送：无着色透明玻璃圆钮，强调色只走图标。
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: round(
+                  size: 38,
+                  onTap: _session.sending ? null : _send,
+                  child: _session.sending
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: c.accentInk,
                           ),
-                  ),
+                        )
+                      : AppIcon(
+                          strokeSvg(AppIcons.send, width: 2),
+                          size: 18,
+                          color: c.accentInk,
+                        ),
                 ),
               ),
             ],
@@ -1618,18 +1621,17 @@ class _PersonaSheetState extends State<_PersonaSheet> {
   }
 }
 
-/// 叠在玻璃面板上的「二层玻璃」：气泡、输入框、建议胶囊。
-Color _glassFill(CitroColors c) =>
-    c.dark ? const Color(0x1AFFFFFF) : const Color(0x99FFFFFF);
+/// 叠在面板上的「二层」控件底：气泡、输入框、建议胶囊。
+/// 面板已改成不透明表面，半透明白叠上去会直接看不见，所以统一把内嵌灰
+/// （surface2）压到面板底上，得到一块看得见的浅灰实心。
+Color _glassFill(CitroColors c) => Color.alphaBlend(c.surface2, c.surface);
 
 /// 玻璃的亮边。
 /// 玻璃不画白边：这里只给分隔线用，取一条很淡的墨色细线。
 Color _glassRim(CitroColors c) => c.ink.withValues(alpha: c.dark ? .10 : .08);
 
-/// CiCi 对话面板：盖在页面上的高模糊液态玻璃。
-///
-/// 使用上游 regular 光学，并显式提高模糊半径，确保长文本阅读时底页内容
-/// 不会与气泡、输入框竞争注意力。
+/// CiCi 对话面板：磨砂玻璃——底下那一页被虚化后透上来，面板是一层半透明的
+/// 雾面（顶部发丝线）。长文本气泡自己是实心的，可读性不受影响。
 class _CiciGlassPanel extends StatelessWidget {
   final double radius;
   final Widget child;
@@ -1638,37 +1640,29 @@ class _CiciGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.c.dark;
-    final panel = dark ? const Color(0x991C1B1F) : const Color(0x80FFFFFF);
+    final c = context.c;
+    final dark = c.dark;
+    // 实时磨砂只在 Android / iOS / macOS 开启：Windows 与 Web 没有便宜的背景模糊，
+    // 那边直接用一层更实的半透明雾面（不读背景）。
+    final frost = platform.isAndroid || platform.isIOS || platform.isMacOS;
+    final base = c.sheet;
+    final veil = base.withValues(alpha: !frost ? 1 : (dark ? .74 : .82));
+    final panel = DecoratedBox(
+      decoration: BoxDecoration(
+        color: veil,
+        border: Border(top: BorderSide(color: c.line, width: .8)),
+      ),
+      child: child,
+    );
     return ClipRRect(
       borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
-      child: Stack(
-        children: [
-          // 磨砂背景单独铺一层，不把内容当成 BackdropFilter 的 child：
-          // 这样输入框自己的玻璃仍能正常采样，不会被嵌套滤镜吃掉。
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: ColoredBox(color: panel),
-            ),
-          ),
-          child,
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: Colors.white.withValues(alpha: dark ? .18 : .45),
-                      width: .8,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: frost
+          // 透明度用纯色盖层而不是 Opacity：面板里的气泡、玻璃按钮不继承透明度。
+          ? BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+              child: panel,
+            )
+          : panel,
     );
   }
 }

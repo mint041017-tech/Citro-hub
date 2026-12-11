@@ -337,18 +337,18 @@ class _KeiPageState extends State<KeiPage> {
         children: [
           Text(
             '十二系亲密关系',
-            textAlign: TextAlign.center,
+            // 左对齐：和二级页面的页头同一套。
             style: context.display(
-              size: 30,
+              size: 34,
               weight: CitroType.strong,
               color: c.ink,
-              letterSpacing: -.5,
+              letterSpacing: -.8,
+              height: 1.15,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             '四十题，看见你在关系里的默认姿态。',
-            textAlign: TextAlign.center,
             style: context.body(size: CitroType.meta, color: c.inkSoft),
           ),
           const SizedBox(height: AppSpacing.x3),

@@ -16,6 +16,9 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart' as renderer;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'app_theme.dart';
+import 'day_cycle.dart';
+import 'tokens.dart';
+import '../widgets/sheen.dart';
 
 /// 全站玻璃外观版本。
 enum CitroGlassVariant {
@@ -119,10 +122,14 @@ class CitroGlassStyle {
           dark: dark,
           widgetSettings: _regular(dark),
           quality: GlassQuality.standard,
+          // 原生光学必须跟着明暗走：上游 ios27Regular 的 brightness 决定
+          // 玻璃本体是「白纱」还是「暗纱」，写死 light 会让深色模式用浅色玻璃。
           nativeSettings: renderer.LiquidGlassSettings.ios27Regular(
-            brightness: Brightness.light,
+            brightness: dark ? Brightness.dark : Brightness.light,
           ),
-          nativeAppearance: _regularAppearance(dark),
+          nativeAppearance: renderer.LiquidGlassAppearance.ios27Regular(
+            brightness: dark ? Brightness.dark : Brightness.light,
+          ),
         );
     }
   }
@@ -150,25 +157,11 @@ class CitroGlassStyle {
   static Color _transparentTint(bool dark) =>
       dark ? const Color(0x22000000) : const Color(0x14FFFFFF);
 
-  static LiquidGlassSettings _regular(bool dark) {
-    final base = LiquidGlassSettings.ios27Light;
-    if (!dark) return base;
-    return base.copyWith(
-      // 直接叠一层低透明深灰，避免 53% 白底在深色背景上过亮。
-      glassColor: const Color(0x40343A40),
-      bodyMode: GlassBodyMode.clear,
-      frostOpacity: 0.42,
-      bodyShade: 0.04,
-      whitenStrength: 0,
-    );
-  }
-
-  static renderer.LiquidGlassAppearance _regularAppearance(bool dark) {
-    return renderer.LiquidGlassAppearance.ios27Regular(
-      brightness: Brightness.light,
-      tint: dark ? const Color(0x40343A40) : const Color(0x00007AFF),
-    );
-  }
+  /// 浅色用上游 ios27Light（淡白纱），深色用上游 ios27Dark（暗纱 + 抬边高光）。
+  /// 之前是「浅色预设 + 手动叠一层深灰」，和上游暗色预设不是一套光学，
+  /// 深色模式下玻璃会发灰发亮。
+  static LiquidGlassSettings _regular(bool dark) =>
+      dark ? LiquidGlassSettings.ios27Dark : LiquidGlassSettings.ios27Light;
 }
 
 /// 原生真折射引擎的可用性。
@@ -191,6 +184,146 @@ class CitroGlassEngine {
           defaultTargetPlatform == TargetPlatform.macOS);
 }
 
+/// 当前是否有背景图：用户长按设了自定义图，或双击主动切换过背景。
+///
+/// `false` 时页面是纯白（浅色）/ 纯黑（深色），玻璃底下没有可折射的内容，
+/// 所以玻璃表面会补一条发丝描边，保证 tab 栏和控件在纯色底上仍然读得出边界。
+final ValueNotifier<bool> citroBackdropActive = ValueNotifier(false);
+
+/// 玻璃允许出现的位置。
+///
+/// 全站只有这三类可以用玻璃；内容层（卡片、面板）一律实心，弹窗子树
+/// （[CitroPopupScope]）里连按钮和搜索框也不用玻璃。
+/// 没有显式声明作用域的调用点，[CitroGlassSurface] 直接渲染成实心表面。
+enum CitroGlassScope {
+  /// 导航：底部 tab 栏、dock、悬浮侧栏。
+  tabBar,
+
+  /// 标签栏：页面内的分段切换栏与分类胶囊行。
+  tagBar,
+
+  /// 控件：按钮、搜索框、圆形图标按钮等可交互小件。
+  control,
+}
+
+/// 弹窗作用域：弹层 / 对话框 / 浮窗的子树里不用玻璃。
+///
+/// 弹窗本体和里面的卡片、面板、按钮、搜索框一律实心。入口统一在根部包一层：
+/// [citroOpaqueSurface]、「我的」抽屉、搜索气泡、图片查看器等。
+///
+/// 弹窗本身是固定颜色的表面，所以整棵子树的墨色也钉回主题默认
+/// （[CitroFixedInk]）：背景变暗时弹窗里的字不会跟着翻成白色。
+class CitroPopupScope extends StatelessWidget {
+  const CitroPopupScope({super.key, required this.child});
+
+  final Widget child;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PopupMarker>() != null;
+
+  @override
+  Widget build(BuildContext context) =>
+      _PopupMarker(child: CitroFixedInk(child: child));
+}
+
+class _PopupMarker extends InheritedWidget {
+  const _PopupMarker({required super.child});
+
+  @override
+  bool updateShouldNotify(_PopupMarker oldWidget) => false;
+}
+
+/// 弹窗里**允许玻璃**的子树。
+///
+/// CiCi 这类整屏浮层虽然走的是弹层路由（`showCitroSheet`），但它是一整页，
+/// 里面的输入栏、圆形按钮要读背景、出亮边 —— 用这层包住即可在弹窗作用域里
+/// 把玻璃放出来，其余弹窗（对话框、底部操作面板）照旧实心。
+class CitroGlassExempt extends InheritedWidget {
+  const CitroGlassExempt({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CitroGlassExempt>() != null;
+
+  @override
+  bool updateShouldNotify(CitroGlassExempt oldWidget) => false;
+}
+
+/// 当前子树是否允许玻璃：声明了作用域，且不在弹窗里（[CitroGlassExempt] 豁免）。
+bool citroGlassAllowed(BuildContext context, CitroGlassScope? scope) =>
+    scope != null &&
+    (CitroGlassExempt.of(context) || !CitroPopupScope.of(context));
+
+/// 实心表面：内容层与弹窗的统一底材。
+///
+/// 与玻璃共用同一套圆角 / 内边距接口，视觉上是无玻璃的卡片：底色取
+/// `c.sheet`（不透明，背景图上不会透出底图），一条发丝描边；只有最外层的
+/// 卡片带投影，嵌在另一块实心表面里的小块只留描边。
+class CitroSolidSurface extends StatelessWidget {
+  const CitroSolidSurface({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(28)),
+    this.padding,
+    this.width,
+    this.height,
+  });
+
+  final Widget child;
+  final BorderRadius borderRadius;
+  final EdgeInsetsGeometry? padding;
+  final double? width;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    // 已经嵌在另一块实心表面里：只留描边，不再叠投影。
+    final flat =
+        context.dependOnInheritedWidgetOfExactType<_SolidMarker>() != null;
+    return _SolidMarker(
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Container(
+            width: width,
+            height: height,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: c.sheet,
+              borderRadius: borderRadius,
+              border: Border.all(color: c.line),
+              boxShadow: flat ? null : CitroColors.shadows.card(c),
+            ),
+            // 实心表面是固定颜色：背景变暗时上面的字不能跟着翻成白色。
+            child: CitroFixedInk(
+              child: padding == null
+                  ? child
+                  : Padding(padding: padding!, child: child),
+            ),
+          ),
+          // 表面再附着一点玻璃元素：顶部一道高光 + 一层很淡的斜向亮。
+          // 本体仍是实心底色，文字对比度不变。
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: CitroSurfaceSheen(radius: borderRadius),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 标记：子树里已经在实心表面内部。
+class _SolidMarker extends InheritedWidget {
+  const _SolidMarker({required super.child});
+
+  @override
+  bool updateShouldNotify(_SolidMarker oldWidget) => false;
+}
+
 /// 把一屏里大量小玻璃合并到同一个 [LiquidGlassLayer]：
 /// 多个形状共用一次背景采样和一次几何 pass，但每个形状仍各自折射/高光。
 /// 只用于同一明暗主题下的静态面板组，不要把动画中的元素放进来。
@@ -205,13 +338,15 @@ class CitroGlassGroup extends StatelessWidget {
     // 并在 Impeller 下触发 SetInheritedOpacity 断言（点开“我的”直接卡死）。
     // 桌面端不建共享层，让每块玻璃走 widgets 包的 BackdropFilter 路径。
     if (!CitroGlassEngine.supportsNativeOptics) return child;
-    final brightness = Theme.of(context).brightness;
+    final glassDark =
+        context.c.dark ||
+        CitroDayCycle.backdropDarkFor(darkTheme: context.c.dark);
     return ValueListenableBuilder<CitroGlassVariant>(
       valueListenable: glassVariantNotifier,
       builder: (context, variant, _) {
         final style = CitroGlassStyle.of(
           CitroGlassMaterial.regular,
-          dark: brightness == Brightness.dark,
+          dark: glassDark,
           variant: variant,
         );
         return _GlassGroupMarker(
@@ -242,6 +377,10 @@ class _GlassGroupMarker extends InheritedWidget {
 }
 
 /// 一块玻璃表面。参数完全来自上游预设。
+///
+/// [scope] 决定这里到底是不是玻璃：只有声明了作用域（tab 栏 / 标签栏 / 控件）
+/// 且不在弹窗里才会采样背景，其余情况一律渲染成 [CitroSolidSurface]。
+/// 内容层和弹窗不需要改调用点，默认就是实心。
 class CitroGlassSurface extends StatelessWidget {
   final Widget child;
   final BorderRadius borderRadius;
@@ -249,6 +388,9 @@ class CitroGlassSurface extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final double? width;
   final double? height;
+
+  /// 玻璃的作用域；`null` = 内容层（实心）。
+  final CitroGlassScope? scope;
 
   /// 覆盖材质模糊半径（逻辑像素 sigma，`null` = 用上游预设）。
   final double? blurSigma;
@@ -280,6 +422,7 @@ class CitroGlassSurface extends StatelessWidget {
     this.padding,
     this.width,
     this.height,
+    this.scope,
     this.blurSigma,
     this.quality,
     this.tint,
@@ -290,16 +433,49 @@ class CitroGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 内容层 / 弹窗：不声明作用域或处在弹窗里，直接走实心表面。
+    if (!citroGlassAllowed(context, scope)) {
+      return CitroSolidSurface(
+        borderRadius: borderRadius,
+        padding: padding,
+        width: width,
+        height: height,
+        child: child,
+      );
+    }
     return ValueListenableBuilder<CitroGlassVariant>(
       valueListenable: glassVariantNotifier,
-      builder: (context, variant, _) => _buildSurface(context, variant),
+      builder: (context, variant, _) => ValueListenableBuilder<bool>(
+        valueListenable: citroBackdropActive,
+        builder: (context, backdrop, _) {
+          // 玻璃控件（按钮、搜索框、tab 栏）本身半透明：文字跟着背景明暗走，
+          // 玻璃光学也按背景明暗取深 / 浅（见 _buildSurface）。
+          final surface = _buildSurface(context, variant);
+          if (backdrop) return surface;
+          // 纯白 / 纯黑底上没有可折射的内容：补一条发丝描边，
+          // 否则 tab 栏和控件会整块融进底色里。
+          return Container(
+            foregroundDecoration: BoxDecoration(
+              borderRadius: borderRadius,
+              border: Border.all(color: context.c.line),
+            ),
+            child: surface,
+          );
+        },
+      ),
     );
   }
 
   Widget _buildSurface(BuildContext context, CitroGlassVariant variant) {
+    // 玻璃是半透明的：它的明暗要跟「背景」走，而不是只跟系统主题走——
+    // 背景压暗时玻璃也跟着换成深色光学，文字才读得清。
+    // 明暗按当前主题实际用的那张背景图算（深色模式看夜色版）。
+    final glassDark =
+        context.c.dark ||
+        CitroDayCycle.backdropDarkFor(darkTheme: context.c.dark);
     final style = CitroGlassStyle.of(
       material,
-      dark: context.c.dark,
+      dark: glassDark,
       variant: variant,
     );
     var settings = style.widgetSettings;
@@ -322,7 +498,7 @@ class CitroGlassSurface extends StatelessWidget {
     // 会拿不到 backdrop，整块变成不透明黑。退回 widgets 包的标准
     // shader（仍是实时折射/模糊），保证滚动时颜色稳定。
     final inScrollable = Scrollable.maybeOf(context) != null;
-    if (inScrollable && context.c.dark) {
+    if (inScrollable && glassDark) {
       // 深色滚动列表里给标准 shader 一点可见的雾面，避免整块玻璃
       // 完全透明、看起来像“没有卡片”。
       settings = settings.copyWith(
@@ -332,7 +508,7 @@ class CitroGlassSurface extends StatelessWidget {
     }
     final useNative =
         nativeOptics &&
-        !(inScrollable && context.c.dark) &&
+        !(inScrollable && glassDark) &&
         CitroGlassEngine.supportsNativeOptics;
 
     // 桌面/Web：没有 Flutter GPU，上游包的 standard/minimal 路径内部仍然是
@@ -344,7 +520,7 @@ class CitroGlassSurface extends StatelessWidget {
         borderRadius: borderRadius,
         material: material,
         variant: variant,
-        dark: context.c.dark,
+        dark: glassDark,
         padding: padding,
         width: width,
         height: height,
@@ -477,12 +653,16 @@ class _CitroFlatGlass extends StatelessWidget {
           : const Color(0xE2E9EDF3);
     }
     // 上游 `tint` 只在「色调」模式下用来给玻璃着色。
+    // 透明度按调用方给的值原样使用（原生 / widgets 两条路径也是直接用 tint 的
+    // alpha）：早先这里写死 .34 / .22，调用方传的 .16~.24 全部被放大成 34%，
+    // 浅色玻璃被压成一块深灰、深色玻璃被抬成一块浅灰 —— 看起来正好反了。
+    final double ta = tint == null ? 0 : tint!.a.clamp(0.0, 1.0);
     final Color top = tint == null
         ? topBase
-        : Color.alphaBlend(tint!.withValues(alpha: .34), topBase);
+        : Color.alphaBlend(tint!.withValues(alpha: ta), topBase);
     final Color bottom = tint == null
         ? bottomBase
-        : Color.alphaBlend(tint!.withValues(alpha: .22), bottomBase);
+        : Color.alphaBlend(tint!.withValues(alpha: ta * .65), bottomBase);
     final double fade = fillOpacity.clamp(0.0, 1.0);
     final Color topFill = fade >= 1 ? top : top.withValues(alpha: top.a * fade);
     final Color bottomFill = fade >= 1
@@ -504,10 +684,12 @@ class _CitroFlatGlass extends StatelessWidget {
         ),
         border: Border.all(color: border, width: 1),
         boxShadow: [
+          // 页面默认是纯白/纯黑底，阴影是唯一的体积线索：压低一档、收紧偏移，
+          // 免得小控件（日期胶囊、图标按钮）下面拖一圈脏灰。
           BoxShadow(
-            color: dark ? const Color(0x40000000) : const Color(0x1C0F172A),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: dark ? const Color(0x33000000) : const Color(0x140F172A),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -578,8 +760,9 @@ class CitroSegmentedControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (CitroGlassEngine.supportsNativeOptics) {
-      return GlassSegmentedControl(
+    // 弹窗里不用玻璃，走下面的扁平分段控件。
+    if (CitroGlassEngine.supportsNativeOptics && !CitroPopupScope.of(context)) {
+      final native = GlassSegmentedControl(
         segments: [
           for (var i = 0; i < segments.length; i++)
             GlassSegment(
@@ -607,6 +790,15 @@ class CitroSegmentedControl extends StatelessWidget {
         settings: settings,
         useOwnLayer: true,
         quality: quality,
+      );
+      if (citroBackdropActive.value) return native;
+      // 纯色底：补一条发丝描边。
+      return Container(
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: context.c.line),
+        ),
+        child: native,
       );
     }
 

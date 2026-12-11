@@ -12,6 +12,7 @@ import 'package:citro/theme/breakpoints.dart';
 import 'package:citro/theme/tokens.dart';
 import 'package:citro/widgets/corner_guard.dart';
 import 'package:citro/widgets/home_background.dart';
+import 'package:citro/widgets/paper.dart';
 import 'package:citro/widgets/tablet_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -75,26 +76,30 @@ void main() {
   Widget shell(Size size, Widget page) {
     const railWidth = 84.0;
     return CitroDuoCornerGuard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: CitroLayoutScope(
-              contentWidth: size.width - railWidth,
-              tabletNav: true,
-              duo: true,
-              child: page,
+      child: CitroBackground(
+        // 与正式壳层一致：tab 页的背景由壳层提供，设置页自己铺纯色。
+        backdrop: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: CitroLayoutScope(
+                contentWidth: size.width - railWidth,
+                tabletNav: true,
+                duo: true,
+                child: page,
+              ),
             ),
-          ),
-          SizedBox(
-            width: railWidth,
-            child: CitroDuoRightRail(
-              index: 0,
-              onChanged: (_) {},
-              topInset: CitroForm.duoRailTopInset(size),
+            SizedBox(
+              width: railWidth,
+              child: CitroDuoRightRail(
+                index: 0,
+                onChanged: (_) {},
+                topInset: CitroForm.duoRailTopInset(size),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -113,6 +118,10 @@ void main() {
       for (final page in pages.entries) {
         await tester.pumpWidget(host(shell(form.value, page.value)));
         await tester.pump(const Duration(milliseconds: 350));
+        // 背景图走真实异步解码，fake async 里 pump 不出来：放行一段真实时间。
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
         await tester.pump(const Duration(seconds: 2));
         await expectLater(
           find.byType(MaterialApp),

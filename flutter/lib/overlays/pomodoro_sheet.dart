@@ -7,7 +7,6 @@ import '../services/pomodoro.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
-import '../widgets/browser_effects.dart';
 import '../widgets/paper.dart';
 import '../widgets/modal.dart';
 
@@ -30,10 +29,8 @@ Future<void> showPomodoroOverlay(
         Positioned.fill(
           child: GestureDetector(
             onTap: () => Navigator.of(ctx).maybePop(),
-            child: CitroBackdropBlur(
-              sigma: 28,
-              child: Container(color: ctx.c.scrim),
-            ),
+            // 弹窗不做磨砂：只留一层压暗遮罩，页面内容保持干净。
+            child: Container(color: ctx.c.scrim),
           ),
         ),
         FadeTransition(
@@ -112,10 +109,8 @@ class _PomodoroDoneWatcherState extends State<PomodoroDoneWatcher> {
           Positioned.fill(
             child: GestureDetector(
               onTap: () => Navigator.of(dialogCtx).maybePop(),
-              child: CitroBackdropBlur(
-                sigma: 28,
-                child: Container(color: dialogCtx.c.scrim),
-              ),
+              // 弹窗不做磨砂：只留一层压暗遮罩，页面内容保持干净。
+              child: Container(color: dialogCtx.c.scrim),
             ),
           ),
           FadeTransition(
@@ -609,23 +604,14 @@ class _PomodoroCardState extends State<PomodoroCard> {
             ),
           ],
         ),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 3,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 15),
-            activeTrackColor: c.accent,
-            inactiveTrackColor: c.line2,
-            thumbColor: c.accent,
-          ),
-          child: Slider(
-            value: state.longMinutes.toDouble(),
-            min: 15,
-            max: 30,
-            divisions: 15,
-            label: '${state.longMinutes} 分钟',
-            onChanged: (v) => state.setLongMinutes(v.round()),
-          ),
+        CitroGlassSlider(
+          value: state.longMinutes.toDouble(),
+          min: 15,
+          max: 30,
+          divisions: 15,
+          label: '${state.longMinutes} 分钟',
+          activeColor: c.accent,
+          onChanged: (v) => state.setLongMinutes(v.round()),
         ),
       ],
     );

@@ -242,12 +242,16 @@ class MoodHomeCard extends StatelessWidget {
         const SizedBox(height: 6),
         Expanded(
           child: today.isEmpty
-              ? Text(
-                  '今天还没有记录，点「记录」选一个此刻的心情。',
-                  style: context.ui(
-                    size: CitroType.caption,
-                    color: c.inkSoft,
-                    height: 1.6,
+              // 空状态垂直居中：和右邻卡片（听隅）的重心对齐，不再顶在上沿。
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '今天还没有记录，点「记录」选一个此刻的心情。',
+                    style: context.ui(
+                      size: CitroType.caption,
+                      color: c.inkSoft,
+                      height: 1.6,
+                    ),
                   ),
                 )
               : ListView.builder(

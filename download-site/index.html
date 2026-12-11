@@ -17,8 +17,8 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="assets/fonts/zcool-kuaile.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=3.9.5">
-  <script src="app.js?v=3.9.5" defer></script>
+  <link rel="stylesheet" href="styles.css?v=4.0.0">
+  <script src="app.js?v=4.0.0" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到下载内容</a>
@@ -75,20 +75,20 @@
             </span>
             <span class="download-btn__copy">
               <strong>Windows 版</strong>
-              <small>v3.9.5</small>
+              <small>v3.9.5 · 4.0.0 待构建机</small>
             </span>
             <span class="download-btn__arrow" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"></path></svg>
             </span>
           </a>
 
-          <a class="download-btn download-btn--accent" href="https://obs.chimu-claw.xyz/APK/Citro-v3.9.5-release.apk" target="_blank" rel="noopener" data-download="Citro Android 安装包">
+          <a class="download-btn download-btn--accent" href="https://obs.chimu-claw.xyz/APK/Citro-v4.0.0-release.apk" target="_blank" rel="noopener" data-download="Citro Android 安装包">
             <span class="platform-icon platform-icon--android" aria-hidden="true">
               <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect><path d="M10.5 5.5h3M11 18.5h2"></path></svg>
             </span>
             <span class="download-btn__copy">
               <strong>Android 版</strong>
-              <small>v3.9.5</small>
+              <small>v4.0.0</small>
             </span>
             <span class="download-btn__arrow" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"></path></svg>
@@ -106,7 +106,7 @@
           <span>安装包直链，无捆绑</span>
         </p>
         <a class="text-link" href="#apps">
-          看看 v3.9.5 更新了什么
+          看看 v4.0.0 更新了什么
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
         </a>
       </div>
@@ -165,7 +165,7 @@
           <p class="section-desc">Windows 桌面端、Android 手机端与 iOS 公测，账号、社区、小游戏与资源库都在里面。</p>
         </div>
         <div class="section-aside">
-          <span class="version-stamp">v3.9.5</span>
+          <span class="version-stamp">v4.0.0</span>
           <span>2026.12.01 更新</span>
         </div>
       </div>
@@ -180,23 +180,25 @@
       <details class="release-notes">
         <summary>
           <span class="release-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></span>
-          v3.9.5 更新了什么
+          v4.0.0 更新了什么
           <span class="release-badge">最新</span>
         </summary>
         <div class="release-cols">
           <div>
             <h3>桌面端（Windows / Web）</h3>
             <ul>
+              <li>4.0.0：全站按钮、开关、滑块、下拉框统一成 iOS 27 液态玻璃，所有弹窗压暗并模糊背景；横屏首页改版，左栏新增「今日卡面」区（卡面区与卡片区各占一半）；卡片统一成玻璃并带按压倾斜；CiCi 页输入栏与背景重做；滚动性能优化。Web 版已是 4.0.0；Windows 安装包暂时仍是 3.9.5，4.0.0 待构建机出包后再同步。</li>
               <li>3.9.5：修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等页面玻璃效果消失（含首页卡片进入的页面），修复食谱日记卡片底边 1px 溢出，横屏 / 桌面浅色背景下玻璃层次更清晰；Windows 安装包同步到 3.9.5，覆盖安装即可。</li>
               <li>3.9.1：修好 2048 在棋盘里竖着滑动会带着整页一起滚的问题，现在滑动只移动方块；3.8.0：听隅 / 食谱日记 / 待办 / 记账的侧栏也换成圆角悬浮卡；3.7.8：修好资源库在电脑端的白底（整窗共用一张背景）；3.7.7：悬浮侧栏、统一整窗背景、32 圆角、磨砂「我的」抽屉只对 Windows 与 Web 电脑宽屏生效；iPad / Android / iOS / Web 手机维持 3.7.0 的样子；保留 3.7.1 的稳定性修复（Windows 打不开 0xC0000005、点「我的」卡死）。</li>
               <li>3.7.0：依恋测试（十二系亲密关系测评）接入 CiCi 个性化分析与结果长图二维码分享；MBTI 测评接入作答效度审计与答题节奏记录。</li>
               <li>全局毛玻璃质感调校：保持浅色模式通透度，单独提升深色模式玻璃通透与层次感。</li>
-              <li>Windows 安装包已同步到 3.9.1，覆盖安装即可，账号与本地数据不受影响。</li>
+              <li>Windows 安装包目前仍是 3.9.5（这台机器缺 Visual Studio C++ 工具链与 Inno Setup），覆盖安装即可，账号与本地数据不受影响。</li>
             </ul>
           </div>
           <div>
             <h3>Android 手机端</h3>
             <ul>
+              <li>4.0.0：全站 iOS 27 液态玻璃，横屏首页新增「今日卡面」区（卡面区与卡片区各占一半），卡片统一成玻璃并带按压倾斜，CiCi 页输入栏重做，滚动性能优化；仅 arm64-v8a，直接覆盖安装，本地存档与账号不受影响。</li>
               <li>3.9.5：修复模块页玻璃效果消失与食谱日记卡片 1px 溢出，仅 arm64-v8a，直接覆盖安装，本地存档与账号不受影响。</li>
               <li>3.9.1：2048 棋盘内竖直滑动只移动方块，不再带着页面滚动；版本号 3.9.1，仅 arm64-v8a，直接覆盖安装，本地存档与账号不受影响。</li>
               <li>3.6.0：同步依恋测试 CiCi 分析与长图分享、MBTI 作答效度审计卡片与全局毛玻璃质感升级（浅色保持，深色单独提透）。</li>
@@ -208,7 +210,7 @@
             <ul>
               <li>依恋测试 CiCi 分析与长图分享、MBTI 作答效度审计与全局毛玻璃视觉沿用同一套 Flutter 页面。</li>
               <li>测试档案与十二系记录随账号云端同步，结果页与 iPad 横竖屏、分屏版式保持自适应。</li>
-              <li>3.9.1 源码就绪，IPA 由 TestFlight CI 按 tag 生成，版本号随 pubspec 同步。</li>
+              <li>4.0.0 源码就绪，IPA 由 TestFlight CI 按 tag 生成，版本号随 pubspec 同步。</li>
             </ul>
           </div>
         </div>

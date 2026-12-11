@@ -45,8 +45,8 @@ void main() {
     expect(find.text('本月结余'), findsOneWidget);
     expect(find.text('账单'), findsWidgets);
 
-    // 切到「记一笔」。
-    await tester.tap(find.byKey(const ValueKey('ledger-tab-1')));
+    // 切到「记一笔」。同一格会被导航条画两遍（镜片内 / 镜片外），取第一层定位。
+    await tester.tap(find.byKey(const ValueKey('ledger-tab-1')).first);
     await tester.pumpAndSettle();
     expect(find.text('记下来'), findsOneWidget);
     expect(find.text('手动录入或识别截图'), findsNothing);
@@ -77,7 +77,7 @@ void main() {
     expect(store.entries.single.categoryId, 'transport');
 
     // 回首页，最近账单与概览同步。
-    await tester.tap(find.byKey(const ValueKey('ledger-tab-0')));
+    await tester.tap(find.byKey(const ValueKey('ledger-tab-0')).first);
     await tester.pumpAndSettle();
     expect(find.textContaining('25.50'), findsWidgets);
 

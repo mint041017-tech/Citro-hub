@@ -17,11 +17,13 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/active_listenable.dart';
 import '../widgets/desktop_shell.dart';
+import '../widgets/glass_menu.dart';
 import '../widgets/glass_tab_bar.dart';
 import '../widgets/home_background.dart';
 import '../widgets/modal.dart';
 import '../widgets/module_rail.dart';
 import '../widgets/paper.dart';
+import '../widgets/soft_glass.dart';
 import 'tingyu_controller.dart';
 import 'tingyu_models.dart';
 import '../theme/glass.dart';
@@ -790,6 +792,9 @@ class NookHome extends StatefulWidget {
 class _NookHomeState extends State<NookHome> {
   NookController get c => widget.controller;
   int page = 0;
+  // 翻页动画的方向与上一次页码（见 build 里的更新）。
+  double _pageDir = 1;
+  int _lastPage = 0;
   String category = '全部';
   String query = '';
   final search = TextEditingController();
@@ -1081,36 +1086,18 @@ class _NookHomeState extends State<NookHome> {
           ),
           const SizedBox(height: 16),
           if (c.hasTimer)
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                '保存建议计时',
-                style: TextStyle(fontSize: CitroType.bodyLg),
-              ),
-              subtitle: Text(
-                '保存时长与淡出，不保存剩余时间',
-                style: TextStyle(
-                  fontSize: CitroType.label,
-                  color: Palette.of(ctx).muted,
-                ),
-              ),
+            switchRow(
+              ctx,
+              title: '保存建议计时',
+              subtitle: '保存时长与淡出，不保存剩余时间',
               value: withTimer,
               onChanged: (v) => setLocal(() => withTimer = v),
             ),
           if (c.favoriteId != null)
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                '更新原组合',
-                style: TextStyle(fontSize: CitroType.bodyLg),
-              ),
-              subtitle: Text(
-                '关闭后另存为新组合',
-                style: TextStyle(
-                  fontSize: CitroType.label,
-                  color: Palette.of(ctx).muted,
-                ),
-              ),
+            switchRow(
+              ctx,
+              title: '更新原组合',
+              subtitle: '关闭后另存为新组合',
               value: update,
               onChanged: (v) => setLocal(() => update = v),
             ),
@@ -1192,9 +1179,10 @@ class _NookHomeState extends State<NookHome> {
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: '关闭面板',
-                      onPressed: () => Navigator.pop(ctx),
+                    CitroGlassIconButton(
+                      label: '关闭面板',
+                      size: 40,
+                      onTap: () => Navigator.pop(ctx),
                       icon: const Icon(Icons.close_rounded, size: 20),
                     ),
                   ],
@@ -1532,6 +1520,12 @@ class _NookHomeState extends State<NookHome> {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    // 翻页方向：往序号大的页走时新页从右边进来，反之从左边。只在 page 真的
+    // 变了的那一帧更新，之后过渡期间重建也不会把方向翻过来。
+    if (page != _lastPage) {
+      _pageDir = page > _lastPage ? 1 : -1;
+      _lastPage = page;
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 850;
@@ -1560,14 +1554,28 @@ class _NookHomeState extends State<NookHome> {
                           children: [
                             Positioned.fill(
                               child: AnimatedSwitcher(
+                                // 和主页（壳层）切 Tab 同一套：新旧两页整宽并排
+                                // 横移，首尾相接、不重叠、不做透明度。
                                 duration: CitroMotion.reduced(context)
                                     ? Duration.zero
-                                    : const Duration(milliseconds: 280),
-                                switchInCurve: CitroMotion.easeOut,
-                                switchOutCurve: Curves.easeInCubic,
+                                    : CitroMotion.tabSlide,
+                                switchInCurve: CitroMotion.tabSlideCurve,
+                                switchOutCurve: CitroMotion.tabSlideCurve,
+                                layoutBuilder: (current, previous) => Stack(
+                                  fit: StackFit.expand,
+                                  children: [...previous, ?current],
+                                ),
                                 transitionBuilder: (child, animation) {
+                                  final isNew =
+                                      child.key ==
+                                          ValueKey('nook-page-$page') ||
+                                      child.key ==
+                                          const ValueKey('nook-loading');
                                   final slide = Tween<Offset>(
-                                    begin: const Offset(.06, 0),
+                                    begin: Offset(
+                                      isNew ? _pageDir : -_pageDir,
+                                      0,
+                                    ),
                                     end: Offset.zero,
                                   ).animate(animation);
                                   // 旧页与新页各自独立图层，过渡时只合成不重绘整页。
@@ -1813,6 +1821,7 @@ class _NookHomeState extends State<NookHome> {
         borderRadius: BorderRadius.circular(CitroColors.radii.card),
         material: CitroGlassMaterial.regular,
         padding: const EdgeInsets.fromLTRB(22, 34, 18, 24),
+        scope: CitroGlassScope.tabBar,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2282,9 +2291,10 @@ class _NookHomeState extends State<NookHome> {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: '调节时长与间隔',
-                  onPressed: () => _openDurationSettings(context),
+                CitroGlassIconButton(
+                  label: '调节时长与间隔',
+                  size: 40,
+                  onTap: () => _openDurationSettings(context),
                   icon: const Icon(Icons.tune_rounded, size: 20),
                 ),
               ],
@@ -2345,9 +2355,10 @@ class _NookHomeState extends State<NookHome> {
                     state.chimeKindWood,
                     () => state.setChimeKind('wood'),
                   ),
-                  IconButton(
-                    tooltip: '试听提示音',
-                    onPressed: state.chimePreview,
+                  CitroGlassIconButton(
+                    label: '试听提示音',
+                    size: 40,
+                    onTap: state.chimePreview,
                     icon: const Icon(Icons.volume_up_outlined, size: 20),
                   ),
                 ],
@@ -2357,11 +2368,12 @@ class _NookHomeState extends State<NookHome> {
                 children: [
                   Icon(Icons.volume_down_outlined, size: 20, color: p.muted),
                   Expanded(
-                    child: Slider(
+                    child: CitroGlassSlider(
                       value: state.chimeVolume.toDouble(),
                       max: 100,
                       divisions: 20,
                       label: '${state.chimeVolume}%',
+                      activeColor: p.accent,
                       onChanged: (v) => state.setChimeVolume(v.round()),
                       onChangeEnd: (_) => state.chimePreview(),
                     ),
@@ -2410,6 +2422,61 @@ class _NookHomeState extends State<NookHome> {
         _ => '开始番茄钟时会请求系统通知权限。',
       };
 
+  /// 开关行：图标（可选）+ 标题 / 副标题 + iOS 27 玻璃开关。
+  Widget switchRow(
+    BuildContext context, {
+    IconData? icon,
+    required String title,
+    String? subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final p = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 20, color: p.muted),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: CitroType.body,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: CitroType.meta,
+                      color: p.muted,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          CitroSwitch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: p.accent,
+            colors: p.c,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _pomoSwitch(
     BuildContext context, {
     required IconData icon,
@@ -2417,33 +2484,14 @@ class _NookHomeState extends State<NookHome> {
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
-  }) {
-    final p = Palette.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: SwitchListTile.adaptive(
-        contentPadding: EdgeInsets.zero,
-        secondary: Icon(icon, size: 20, color: p.muted),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontSize: CitroType.body,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(
-            fontSize: CitroType.meta,
-            color: p.muted,
-            height: 1.5,
-          ),
-        ),
-        value: value,
-        onChanged: onChanged,
-      ),
-    );
-  }
+  }) => switchRow(
+    context,
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
+    value: value,
+    onChanged: onChanged,
+  );
 
   Widget _pomoStatsCard(BuildContext context, PomodoroState state) {
     final p = Palette.of(context);
@@ -2631,9 +2679,10 @@ class _NookHomeState extends State<NookHome> {
                                     ],
                                   ),
                                 ),
-                                IconButton(
-                                  tooltip: '关闭',
-                                  onPressed: () => Navigator.of(context).pop(),
+                                CitroGlassIconButton(
+                                  label: '关闭',
+                                  size: 40,
+                                  onTap: () => Navigator.of(context).pop(),
                                   icon: const Icon(Icons.close_rounded),
                                 ),
                               ],
@@ -2749,11 +2798,11 @@ class _NookHomeState extends State<NookHome> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    tooltip: '减少轮数',
-                    onPressed: state.longEvery <= 2
-                        ? null
-                        : () => state.setLongEvery(state.longEvery - 1),
+                  CitroGlassIconButton(
+                    label: '减少轮数',
+                    size: 38,
+                    enabled: state.longEvery > 2,
+                    onTap: () => state.setLongEvery(state.longEvery - 1),
                     icon: const Icon(Icons.remove_rounded, size: 18),
                   ),
                   Text(
@@ -2765,11 +2814,11 @@ class _NookHomeState extends State<NookHome> {
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  IconButton(
-                    tooltip: '增加轮数',
-                    onPressed: state.longEvery >= 8
-                        ? null
-                        : () => state.setLongEvery(state.longEvery + 1),
+                  CitroGlassIconButton(
+                    label: '增加轮数',
+                    size: 38,
+                    enabled: state.longEvery < 8,
+                    onTap: () => state.setLongEvery(state.longEvery + 1),
                     icon: const Icon(Icons.add_rounded, size: 18),
                   ),
                 ],
@@ -2904,14 +2953,15 @@ class _NookHomeState extends State<NookHome> {
         pageHeading(context, '为现在，留一点安静。', '给自己，留一小片安静。'),
         // 「正在播放」卡：封面铺满上半张卡，混音名和状态压在封面底部的
         // 暗色渐变上（Apple Music 的排法）；下半张是磨砂底的播放控件。
+        // 圆角和其他卡片统一。
         CitroGlassPanel(
-          borderRadius: BorderRadius.circular(CitroColors.radii.card + 4),
+          borderRadius: BorderRadius.circular(CitroColors.radii.card),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(CitroColors.radii.card + 4),
+                  top: Radius.circular(CitroColors.radii.card),
                 ),
                 child: AspectRatio(
                   aspectRatio: MediaQuery.sizeOf(context).width < 600
@@ -3227,6 +3277,8 @@ class _NookHomeState extends State<NookHome> {
     );
   }
 
+  /// 可点玻璃件：按钮、搜索框这类控件默认玻璃；弹窗里由 [CitroPopupScope]
+  /// 统一降级成实心。
   Widget glassButton(
     BuildContext context, {
     required Widget child,
@@ -3237,6 +3289,7 @@ class _NookHomeState extends State<NookHome> {
       vertical: 12,
     ),
     BorderRadius? borderRadius,
+    CitroGlassScope? scope = CitroGlassScope.control,
   }) {
     borderRadius ??= BorderRadius.circular(CitroColors.radii.chip);
     return Semantics(
@@ -3254,6 +3307,7 @@ class _NookHomeState extends State<NookHome> {
             padding: padding,
             tint: tint,
             quality: GlassQuality.standard,
+            scope: scope,
             child: child,
           ),
         ),
@@ -3267,6 +3321,8 @@ class _NookHomeState extends State<NookHome> {
       borderRadius: BorderRadius.circular(CitroColors.radii.small),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       quality: GlassQuality.standard,
+      // 输入框归控件类：页面里走玻璃，落进弹窗会被 CitroPopupScope 压成实心。
+      scope: CitroGlassScope.control,
       child: Theme(
         data: theme.copyWith(
           inputDecorationTheme: theme.inputDecorationTheme.copyWith(
@@ -3284,6 +3340,7 @@ class _NookHomeState extends State<NookHome> {
     required Widget child,
     Color? tint,
     BorderRadius? borderRadius,
+    CitroGlassScope? scope = CitroGlassScope.control,
   }) {
     borderRadius ??= BorderRadius.circular(CitroColors.radii.xs);
     return CitroGlassPanel(
@@ -3291,6 +3348,7 @@ class _NookHomeState extends State<NookHome> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       quality: GlassQuality.standard,
       tint: tint,
+      scope: scope,
       child: child,
     );
   }
@@ -3298,17 +3356,12 @@ class _NookHomeState extends State<NookHome> {
   Widget sceneCard(BuildContext context, SceneSpec scene) {
     final p = Palette.of(context);
     // 场景卡：磨砂底上叠一层场景自己的色调（浅色）/ 强调色（深色），
-    // 亮边勾出卡片轮廓。
-    final inField = CitroFieldScope.toneOf(context) != null;
+    // 亮边勾出卡片轮廓。圆角和听隅里其他卡片统一，不再随色场变。
     return CitroGlassPanel(
-      borderRadius: BorderRadius.circular(
-        inField ? 26 : CitroColors.radii.card,
-      ),
+      borderRadius: BorderRadius.circular(CitroColors.radii.card),
       child: InkWell(
         onTap: () => loadScene(scene),
-        borderRadius: BorderRadius.circular(
-          inField ? 26 : CitroColors.radii.card,
-        ),
+        borderRadius: BorderRadius.circular(CitroColors.radii.card),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -3570,11 +3623,12 @@ class _NookHomeState extends State<NookHome> {
         ),
         Semantics(
           label: '总音量',
-          child: Slider(
+          child: CitroGlassSlider(
             value: c.master.toDouble(),
             min: 0,
             max: 100,
             label: '${c.master}%',
+            activeColor: p.accent,
             onChanged: (v) => setMasterVolume(v.round()),
           ),
         ),
@@ -3704,20 +3758,29 @@ class _NookHomeState extends State<NookHome> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              glassButton(
-                context,
-                onTap: () => trackVolumeSheet(sound, value),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                child: Text(
-                  '${value.round()}%',
-                  style: TextStyle(
-                    fontSize: CitroType.label,
-                    fontWeight: FontWeight.w400,
-                    color: p.muted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+              // 百分比只是读数，不套玻璃：点一下打开精确调整。
+              Semantics(
+                button: true,
+                child: Pressable(
+                  onTap: () => trackVolumeSheet(sound, value),
+                  scale: .96,
+                  hoverLift: 0,
+                  hoverShadow: false,
+                  borderRadius: BorderRadius.circular(CitroColors.radii.xs),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
+                    ),
+                    child: Text(
+                      '${value.round()}%',
+                      style: TextStyle(
+                        fontSize: CitroType.label,
+                        fontWeight: FontWeight.w400,
+                        color: p.muted,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -3737,11 +3800,12 @@ class _NookHomeState extends State<NookHome> {
               Expanded(
                 child: Semantics(
                   label: '${sound.name}音量',
-                  child: Slider(
+                  child: CitroGlassSlider(
                     value: value,
                     min: 0,
                     max: 100,
                     label: '${value.round()}%',
+                    activeColor: p.accent,
                     onChanged: (v) => setTrackVolume(sound.id, v.round()),
                   ),
                 ),
@@ -3788,12 +3852,13 @@ class _NookHomeState extends State<NookHome> {
                 ),
               ),
             ),
-            Slider(
+            CitroGlassSlider(
               value: current.toDouble(),
               min: 0,
               max: 100,
               divisions: 100,
               label: '$current%',
+              activeColor: p.accent,
               onChanged: (v) => unawaited(apply(v.round())),
             ),
             const SizedBox(height: 8),
@@ -3965,9 +4030,10 @@ class _NookHomeState extends State<NookHome> {
               hintText: '搜索雨声、森林、风铃…',
               labelText: '搜索声音',
               suffixIcon: query.isNotEmpty
-                  ? IconButton(
-                      tooltip: '清除搜索',
-                      onPressed: () => setState(() {
+                  ? CitroGlassIconButton(
+                      label: '清除搜索',
+                      size: 36,
+                      onTap: () => setState(() {
                         query = '';
                         search.clear();
                       }),
@@ -3996,6 +4062,8 @@ class _NookHomeState extends State<NookHome> {
                           child: glassButton(
                             context,
                             onTap: () => setState(() => category = v),
+                            // 分类胶囊行是标签栏：这一排保留玻璃。
+                            scope: CitroGlassScope.tagBar,
                             child: Text(
                               v,
                               style: TextStyle(
@@ -4430,30 +4498,43 @@ class _NookHomeState extends State<NookHome> {
   Widget sortButton(BuildContext context) {
     final p = Palette.of(context);
     const labels = {'recent': '最近使用', 'created': '最近创建', 'name': '名称排序'};
-    return PopupMenuButton<String>(
-      initialValue: c.favoriteSort,
-      tooltip: '收藏排序',
-      position: PopupMenuPosition.under,
-      onSelected: c.setFavoriteSort,
-      itemBuilder: (ctx) => const [
-        PopupMenuItem(value: 'recent', child: Text('最近使用')),
-        PopupMenuItem(value: 'created', child: Text('最近创建')),
-        PopupMenuItem(value: 'name', child: Text('名称排序')),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.sort_rounded, size: 18, color: p.muted),
-            const SizedBox(width: 6),
-            Text(
-              labels[c.favoriteSort] ?? '最近使用',
-              style: TextStyle(fontSize: CitroType.label, color: p.muted),
-            ),
-          ],
+    return CitroGlassMenu(
+      semanticLabel: '收藏排序',
+      menuWidth: 200,
+      triggerBuilder: (context, toggle) => CitroSoftGlass(
+        colors: p.c,
+        borderRadius: BorderRadius.circular(CitroColors.radii.chip),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Pressable(
+          onTap: toggle,
+          scale: .96,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.sort_rounded, size: 18, color: p.muted),
+              const SizedBox(width: 6),
+              Text(
+                labels[c.favoriteSort] ?? '最近使用',
+                style: TextStyle(fontSize: CitroType.label, color: p.muted),
+              ),
+            ],
+          ),
         ),
       ),
+      items: [
+        for (final entry in labels.entries)
+          CitroGlassMenuItem(
+            title: entry.value,
+            colors: p.c,
+            selected: c.favoriteSort == entry.key,
+            titleStyle: TextStyle(
+              fontSize: CitroType.label,
+              fontWeight: FontWeight.w600,
+              color: p.text,
+            ),
+            onTap: () => c.setFavoriteSort(entry.key),
+          ),
+      ],
     );
   }
 
@@ -4610,22 +4691,57 @@ class _NookHomeState extends State<NookHome> {
                               ],
                             ),
                           ),
-                          PopupMenuButton<String>(
-                            tooltip: '更多操作',
-                            position: PopupMenuPosition.under,
-                            icon: const Icon(
-                              Icons.more_horiz_rounded,
-                              size: 22,
+                          CitroGlassMenu(
+                            semanticLabel: '更多操作',
+                            menuWidth: 190,
+                            triggerBuilder: (context, toggle) => CitroSoftGlass(
+                              colors: p.c,
+                              width: 40,
+                              height: 40,
+                              borderRadius: BorderRadius.circular(999),
+                              child: Pressable(
+                                onTap: toggle,
+                                scale: .92,
+                                child: Center(
+                                  child: Icon(
+                                    Icons.more_horiz_rounded,
+                                    size: 22,
+                                    color: p.muted,
+                                  ),
+                                ),
+                              ),
                             ),
-                            onSelected: (value) async {
-                              switch (value) {
-                                case 'load':
-                                  await loadFavorite(f, autoplay: false);
-                                  break;
-                                case 'rename':
-                                  await renameFavorite(f);
-                                  break;
-                                case 'delete':
+                            items: [
+                              CitroGlassMenuItem(
+                                title: '仅载入',
+                                colors: p.c,
+                                titleStyle: TextStyle(
+                                  fontSize: CitroType.label,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.text,
+                                ),
+                                onTap: () => loadFavorite(f, autoplay: false),
+                              ),
+                              CitroGlassMenuItem(
+                                title: '重命名',
+                                colors: p.c,
+                                titleStyle: TextStyle(
+                                  fontSize: CitroType.label,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.text,
+                                ),
+                                onTap: () => renameFavorite(f),
+                              ),
+                              CitroGlassMenuItem(
+                                title: '删除收藏',
+                                colors: p.c,
+                                destructive: true,
+                                titleStyle: TextStyle(
+                                  fontSize: CitroType.label,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.error,
+                                ),
+                                onTap: () async {
                                   if (await confirm(
                                     '删除这份声音配方？',
                                     '“${f['name']}”会从收藏中移除，声音文件不会被删除。',
@@ -4635,18 +4751,7 @@ class _NookHomeState extends State<NookHome> {
                                       toast(c.error!);
                                     }
                                   }
-                                  break;
-                              }
-                            },
-                            itemBuilder: (ctx) => const [
-                              PopupMenuItem(value: 'load', child: Text('仅载入')),
-                              PopupMenuItem(
-                                value: 'rename',
-                                child: Text('重命名'),
-                              ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('删除收藏'),
+                                },
                               ),
                             ],
                           ),
@@ -4862,10 +4967,11 @@ class _NookHomeState extends State<NookHome> {
                 '${clockText(l['duration'] as num? ?? 0)} · ${sizeText(l['size'] as num? ?? 0)}',
                 style: const TextStyle(fontSize: CitroType.label),
               ),
-              trailing: IconButton(
-                tooltip: '删除本地声音${l['name']}',
+              trailing: CitroGlassIconButton(
+                label: '删除本地声音${l['name']}',
+                size: 40,
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                onPressed: () async {
+                onTap: () async {
                   if (await confirm(
                     '删除本地声音？',
                     '删除“${l['name']}”的浏览器副本。正在播放的这一轨会被移除，关联收藏会标记缺失；原文件不会被改动。',
@@ -4966,6 +5072,8 @@ class _NookHomeState extends State<NookHome> {
     return CitroCard(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(20),
+      // 听隅里的卡片圆角统一成一个值，不随色场变化。
+      radius: CitroColors.radii.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

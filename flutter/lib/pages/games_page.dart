@@ -11,9 +11,9 @@ import '../widgets/card_morph.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/paper.dart';
 import '../widgets/shared_element.dart';
+import '../widgets/soft_glass.dart';
 import '../widgets/tablet_shell.dart';
 import 'web_scrapbook.dart';
-import '../theme/glass.dart';
 
 class GamesPage extends StatelessWidget {
   const GamesPage({super.key});
@@ -216,9 +216,14 @@ class _GameCard extends StatelessWidget {
       scale: .98,
       borderRadius: shape,
       hoverShadow: false,
-      child: CitroGlassPanel(
+      // 游戏卡是一块会按的玻璃：玻璃本体与全站按钮同一套（iOS 27 轻量着色器 +
+      // 软体按压），封面渐变压到 84% —— 卡片整体读起来是实的，只在边缘和
+      // 标题条留出玻璃。
+      child: CitroSoftGlass(
         borderRadius: shape,
-        material: CitroGlassMaterial.regular,
+        // 卡片是「看得久」的表面：保留灌色，卡片整体读起来是实的。
+        tint: identity.primary.withValues(alpha: c.dark ? .26 : .20),
+        keepTint: true,
         child: Column(
           children: [
             Expanded(
@@ -229,7 +234,9 @@ class _GameCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: entry.gradient,
+                    colors: [
+                      for (final g in entry.gradient) g.withValues(alpha: .84),
+                    ],
                   ),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(16),
