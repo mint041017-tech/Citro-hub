@@ -47,6 +47,6 @@ SHA-256：
 
 - Windows 安装包暂未做代码签名，SmartScreen 可能提示“未知发布者”；安装到当前用户目录，无需管理员权限。
 - iOS 2.0.3 已完成预打包配置与清单，IPA 需在 macOS + Xcode 上执行 `flutter/ios/build_ipa.sh` 生成。
-- 线上镜像：<https://obs.chimu-claw.xyz/>，应用内更新清单为 `APK/update.json`、`exe/update.json`、`web/latest.json`。
+- 线上镜像：<https://obs.citro.cn/>，应用内更新清单为 `APK/update.json`、`exe/update.json`、`web/latest.json`。
 - 下载站整包 `Citro-downloads-2.0.3.zip`（1,088,357 B）已生成并上传 OBS `web/`；
-  公网 `dl.chimu-claw.xyz` 需用整包覆盖站点根后生效。
+  公网 `dl.citro.cn` 需用整包覆盖站点根后生效。

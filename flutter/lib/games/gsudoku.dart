@@ -16,7 +16,6 @@ import '../widgets/modal.dart';
 import '../widgets/paper.dart';
 import 'game_ui.dart';
 import 'game_common.dart' show showGameLeaderboard, fmtDuration;
-import 'game_random.dart';
 import 'sudoku/sudoku_board_view.dart';
 import 'sudoku/sudoku_cube_face_view.dart';
 import 'sudoku/sudoku_cube_view.dart';
@@ -24,6 +23,7 @@ import 'sudoku/sudoku_kernel.dart';
 import 'sudoku/sudoku_mode_select.dart';
 import 'sudoku/sudoku_resume.dart';
 import 'sudoku/sudoku_scoring.dart';
+import 'sudoku/sudoku_task.dart';
 import 'game_theme.dart';
 import '../theme/glass.dart';
 
@@ -240,23 +240,18 @@ class _GameSudokuPageState extends State<GameSudokuPage> {
       _revision++;
     });
     _progress.value = '${mode.title} · ${difficulty.label} · 正在生成唯一解…';
-    await Future<void>.delayed(const Duration(milliseconds: 16));
     try {
-      SudokuPuzzle? puzzle;
-      var usedSeed = 0;
-      for (var attempt = 0; attempt < 3; attempt++) {
-        final seed = widget.initialSeed != null
-            ? widget.initialSeed! + attempt
-            : GameRandom.create().nextInt(1 << 31);
-        puzzle = SudokuEngine.generate(mode, difficulty, seed: seed);
-        if (!mounted || _mode != mode || _difficulty != difficulty) return;
-        usedSeed = seed;
-        if (puzzle.difficultyMet) break;
-      }
-      if (puzzle == null) {
-        throw StateError('生成结果为空');
-      }
-      final generated = puzzle;
+      // 出题在 isolate 里跑（单次 58–174 ms，最坏还要重试 3 次），主线程
+      // 只等结果，转场动画不会卡住。
+      final result = await SudokuTask.generate(
+        mode,
+        difficulty,
+        seed: widget.initialSeed,
+        attempts: 3,
+      );
+      if (!mounted || _mode != mode || _difficulty != difficulty) return;
+      final generated = result.puzzle;
+      final usedSeed = result.seed;
       setState(() {
         _puzzle = generated;
         _board = List<int>.from(generated.givens);
@@ -956,13 +951,12 @@ class _GameSudokuPageState extends State<GameSudokuPage> {
       _revision++;
     });
     _progress.value = '${mode.title} · ${resume.difficultyLabel} · 正在恢复对局…';
-    await Future<void>.delayed(const Duration(milliseconds: 16));
     try {
-      final puzzle = SudokuEngine.generate(
+      final puzzle = (await SudokuTask.generate(
         mode,
         resume.difficulty,
         seed: resume.seed,
-      );
+      )).puzzle;
       if (!mounted) return;
       if (puzzle.givens.join(',') != resume.fingerprint ||
           puzzle.cellCount != resume.board.length) {

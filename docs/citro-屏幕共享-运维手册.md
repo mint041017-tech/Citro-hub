@@ -1,5 +1,7 @@
 # Citro 屏幕共享 · 运维手册
 
+> 2026-12-16：屏幕分享功能已下线（用户确认不再迁移），本文档仅作历史参考；相关域名/Worker 不再维护。
+
 配套方案：`citro-屏幕共享-cloudflare升级方案.md`
 
 本手册只写「怎么部署、怎么观察、怎么救火」。架构与成本见方案文档。
@@ -135,24 +137,24 @@ workers.dev   citro（已通过 API 注册，账户原本没有）
 
 ### 4.2 POC 必须走自定义域名
 
-> **域名现状（2026-11-14 更新）**：下面按 `chimu-claw.xyz` 写的迁移步骤都已经执行过，
-> zone 也建好了；但之后 `chimu-claw.xyz` 的**注册局委派又回到了华为云 DNS**
+> **域名现状（2026-11-14 更新）**：下面按 `citro.cn` 写的迁移步骤都已经执行过，
+> zone 也建好了；但之后 `citro.cn` 的**注册局委派又回到了华为云 DNS**
 > （`.xyz` 的 TLD 服务器当前一致返回 `ns1.huaweicloud-dns.*`，见 §4.4），
-> 而华为云侧没有 `share` 记录，所以 `share.chimu-claw.xyz` 在公网是 NXDOMAIN。
+> 而华为云侧没有 `share` 记录，所以 `share.citro.cn` 在公网是 NXDOMAIN。
 >
-> 因此**屏幕分享现在改用 `share.mint1017.cn`**：zone `cd9934c8…`（NS
+> 因此**屏幕分享现在改用 `share.citro.cn`**：zone `cd9934c8…`（NS
 > `kirk` / `tessa`）已 active，自定义域绑定 `enabled`，证书已签发，
-> `https://share.mint1017.cn/` 与 `/api/health` 均返回 200，App 内的
+> `https://share.citro.cn/` 与 `/api/health` 均返回 200，App 内的
 > `kShareApiBase` 默认值与邀请链接也都指向它。
 >
-> `wrangler.toml` 目前**两个域都保留**：`share.chimu-claw.xyz` 作为备用，
+> `wrangler.toml` 目前**两个域都保留**：`share.citro.cn` 作为备用，
 > 哪天它的 NS 指回 Cloudflare 就能直接恢复，无需重新部署。
 >
 > 下面的迁移叙述依然有效（记录怎么建、为什么必须橙云），只是最终对外域名换成了
-> `share.mint1017.cn`。
+> `share.citro.cn`。
 
 原始约束：账户原本**一个 zone 都没有**（`GET /zones` 返回空），而
-`chimu-claw.xyz` 托管在华为云 DNS。要让 `share.*` 可用，需要先把 zone 建起来。
+`citro.cn` 托管在华为云 DNS。要让 `share.*` 可用，需要先把 zone 建起来。
 
 #### 为什么 partial（CNAME）setup 走不通
 
@@ -162,8 +164,8 @@ workers.dev   citro（已通过 API 注册，账户原本没有）
    「A CNAME setup (partial) is only available to customers on a Business
    or Enterprise plan」。当前账户 `type: standard`（免费），用不了。
 2. **CNAME 目标不解析**：partial setup 要求在华为云加
-   `share.chimu-claw.xyz CNAME share.chimu-claw.xyz.cdn.cloudflare.net`，
-   但实测 `cdn.cloudflare.net` 与 `share.chimu-claw.xyz.cdn.cloudflare.net`
+   `share.citro.cn CNAME share.citro.cn.cdn.cloudflare.net`，
+   但实测 `cdn.cloudflare.net` 与 `share.citro.cn.cdn.cloudflare.net`
    都查不到 A/AAAA 记录（8.8.8.8 如此，Cloudflare 自己的权威 NS 也如此）。
    注：也不排除要等 zone 建好后才会应答，但既然卡在套餐上，这条已无关紧要。
 
@@ -173,33 +175,33 @@ workers.dev   citro（已通过 API 注册，账户原本没有）
 #### 可行路径：整域迁到 Cloudflare（Free 即可）
 
 Workers Custom Domains 在 Free 套餐可用，唯一前提是**同账户下有 active zone**。
-所以把 `chimu-claw.xyz` 的 NS 换成 Cloudflare 的就行，不需要升级套餐。
+所以把 `citro.cn` 的 NS 换成 Cloudflare 的就行，不需要升级套餐。
 
 **关键是代理记录会被 CNAME 展平。** 官方文档：
 
 > Proxied records are flattened by default as they return Cloudflare anycast IPs.
 
-也就是说 `share.chimu-claw.xyz` 解析出来直接是 Cloudflare 边缘 IP，
+也就是说 `share.citro.cn` 解析出来直接是 Cloudflare 边缘 IP，
 **客户端的递归 DNS 根本不会去查 `*.workers.dev`**，TLS SNI 也是
-`share.chimu-claw.xyz`（未被阻断）。这是大陆能用的关键，也是整域迁移
+`share.citro.cn`（未被阻断）。这是大陆能用的关键，也是整域迁移
 风险可控的原因。
 
-**`chimu-claw.xyz` zone 记录清单（2026-11-14 实测，共 6 条）**：
+**`citro.cn` zone 记录清单（2026-11-14 实测，共 6 条）**：
 
 | 记录 | 类型 | 值 | 迁移后是否代理 |
 |---|---|---|---|
-| `chimu-claw.xyz` | A | `110.41.11.107` | 否（灰云） |
-| `www.chimu-claw.xyz` | A | `110.41.11.107` | 否（灰云） |
-| `dl.chimu-claw.xyz` | A | `110.41.11.107` | 否（灰云） |
-| `test.chimu-claw.xyz` | A | `110.41.11.107` | 否（灰云） |
-| `obs.chimu-claw.xyz` | CNAME | `citro.obs.cn-south-1.myhuaweicloud.com` | 否（灰云，OBS 不能走代理） |
-| `share.chimu-claw.xyz` | AAAA | `100::`（Workers 自定义域占位记录） | **是（橙云）** |
+| `citro.cn` | A | `110.41.11.107` | 否（灰云） |
+| `www.citro.cn` | A | `110.41.11.107` | 否（灰云） |
+| `dl.citro.cn` | A | `110.41.11.107` | 否（灰云） |
+| `test.citro.cn` | A | `110.41.11.107` | 否（灰云） |
+| `obs.citro.cn` | CNAME | `obs.citro.cn` | 否（灰云，OBS 不能走代理） |
+| `share.citro.cn` | AAAA | `100::`（Workers 自定义域占位记录） | **是（橙云）** |
 
-**`mint1017.cn` zone 记录清单（2026-11-14 实测，共 1 条）**：
+**`citro.cn` zone 记录清单（2026-11-14 实测，共 1 条）**：
 
 | 记录 | 类型 | 值 | 迁移后是否代理 |
 |---|---|---|---|
-| `share.mint1017.cn` | AAAA | `100::`（Workers 自定义域占位记录） | **是（橙云）** |
+| `share.citro.cn` | AAAA | `100::`（Workers 自定义域占位记录） | **是（橙云）** |
 
 没有 MX / TXT / CAA / SRV / DMARC / DKIM，注册商处也没有 DS 记录
 （即**未启用 DNSSEC**），所以迁移不会碰到邮箱和 DNSSEC 的坑。
@@ -210,7 +212,7 @@ Workers Custom Domains 在 Free 套餐可用，唯一前提是**同账户下有 
 #### 操作顺序
 
 1. Dashboard 建 API Token（需要 `zone:edit` / `dns:edit` / `workers_routes:write`）；
-2. 用 API 建 `chimu-claw.xyz` 的 **full zone**，拿到 Cloudflare 分配的 NS；
+2. 用 API 建 `citro.cn` 的 **full zone**，拿到 Cloudflare 分配的 NS；
 3. 在 Cloudflare 里把上面 4 条记录建好（灰云），再加 `share`（橙云）；
 4. 去注册商把 NS 改成 Cloudflare 的（华为云 DNSPod / 注册商控制台）；
 5. 等 zone 变 active，验证主站与 `obs` 都没事；
@@ -240,16 +242,16 @@ curl -X POST https://<域名>/api/rooms \
 
 ---
 
-### 4.4 chimu-claw.xyz 委派回归：症状与排查（2026-11-14）
+### 4.4 citro.cn 委派回归：症状与排查（2026-11-14）
 
-`chimu-claw.xyz` 的 zone 建好后曾正常服务 `share.chimu-claw.xyz`；之后**注册局
+`citro.cn` 的 zone 建好后曾正常服务 `share.citro.cn`；之后**注册局
 委派又变回华为云 DNS**，导致该子域在公网变成 NXDOMAIN。Cloudflare 侧一切正常，
 所以这类故障只能从注册局查。
 
 **确认委派（不要只看递归解析器 —— 它们会缓存负答案）**：直连 `.xyz` 的 TLD
 服务器读 Authority 段。先用 DoH 查 `xyz` 的 NS 拿到 IP
 （`x.nic.xyz` / `y.nic.xyz` / `z.nic.xyz` / `generationxyz.nic.xyz`），
-再直连 UDP 53 问 `chimu-claw.xyz` 的 NS。
+再直连 UDP 53 问 `citro.cn` 的 NS。
 
 2026-11-14 实测：4 台 TLD 服务器一致返回 `ns1.huaweicloud-dns.{org,cn,com,net}`；
 Google / Cloudflare / AliDNS 三家 DoH 的 NS 答案也一致 —— 委派确实在华为云。
@@ -260,16 +262,16 @@ Google / Cloudflare / AliDNS 三家 DoH 的 NS 答案也一致 —— 委派确�
 |---|---|
 | Cloudflare zone / 绑定 / 证书 | 全部正常（`active`、`enabled`、证书在） |
 | 直连 Cloudflare 边缘 IP + SNI | 仍然 200（边缘认得这个 hostname） |
-| 公网递归 | `share.chimu-claw.xyz` NXDOMAIN |
+| 公网递归 | `share.citro.cn` NXDOMAIN |
 | 同 zone 其他名字（apex / www / dl / test） | 正常（华为云 DNS 里那些记录还在） |
 | 直接问 Cloudflare 的权威 NS | 有记录（自建自答） |
 
 「问 Cloudflare NS 有、问公网没有」是这个故障的典型特征 —— 说明 zone 没坏，
 坏的是委派。
 
-**修复**：去注册商把 `chimu-claw.xyz` 的 DNS 服务器改回
+**修复**：去注册商把 `citro.cn` 的 DNS 服务器改回
 `eleanor.ns.cloudflare.com` / `kareem.ns.cloudflare.com`。
-当前屏幕分享不依赖它（走 `share.mint1017.cn`），所以不是紧急项。
+当前屏幕分享不依赖它（走 `share.citro.cn`），所以不是紧急项。
 
 ---
 
@@ -375,7 +377,7 @@ npx wrangler tail
 # POC：指向 workers.dev
 flutter build apk --debug --dart-define=SHARE_API_BASE=https://<子域>.workers.dev
 
-# 正式：默认就是 https://share.mint1017.cn，无需 define
+# 正式：默认就是 https://share.citro.cn，无需 define
 flutter build apk --release
 ```
 
@@ -386,7 +388,7 @@ flutter build apk --release
 - [ ] `TRASH_API_BASE` 已配置（**否则房间创建是开放的**）
 - [ ] `ROOM_TOKEN_SECRET` 已配置且与本地不同
 - [ ] TURN Key 已配置
-- [ ] `share.mint1017.cn` DNS 已接入 Cloudflare（当前域名）
+- [ ] `share.citro.cn` DNS 已接入 Cloudflare（当前域名）
 - [ ] App 的 `SHARE_API_BASE` 与线上一致
 - [ ] Android release 已配 ProGuard（flutter_webrtc 自带 consumer rules）
 - [ ] 大陆三大运营商网络实测通过（方案 §7.2 矩阵）

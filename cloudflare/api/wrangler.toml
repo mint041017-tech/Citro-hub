@@ -1,0 +1,29 @@
+name = "citro-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+routes = [
+  { pattern = "citro.cn/trashapi/*", zone_name = "citro.cn" },
+  { pattern = "www.citro.cn/trashapi/*", zone_name = "citro.cn" },
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lume"
+database_id = "ffb4fb08-e16c-4171-91eb-da6a3f148dd3"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "lume-files"
+
+[vars]
+INVITE_CODE = "MinT"
+GLM_MODEL = "glm-5.3-flash"
+APNS_TEAM_ID = "3F78UC4868"
+APNS_KEY_ID = "AZDL3WSDX9"
+APNS_BUNDLE_ID = "com.chimu.crew"
+
+[triggers]
+crons = ["0 * * * *"]

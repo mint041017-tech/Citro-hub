@@ -14,7 +14,7 @@
     'train', 'fan', 'traffic', 'clock', 'keyboard', 'fireplace', 'bubbles', 'laundry']);
   const NOISE = new Set(['white', 'pink', 'brown']);
   // 录音只从这个固定地址读取，清单里的 file 字段不能改变音频来源。
-  const AUDIO_BASE = 'https://obs.chimu-claw.xyz/ambient%20noise/';
+  const AUDIO_BASE = 'https://obs.citro.cn/ambient%20noise/';
   const AUDIO_NAME = /^[a-z][a-z0-9_]{0,63}$/;
   const MAX_BYTES = 50 * 1024 * 1024;
   const CACHE_BYTES = 64 * 1024 * 1024;

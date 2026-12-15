@@ -53,13 +53,13 @@ Release 产物为 `build/web/`。桌面宽屏使用侧栏，窄屏使用底部�
 ## 应用内更新（Android）
 
 - App 启动 3 秒后静默检查，只对高于当前 `versionCode` 的版本弹窗；「我的 → 关于 → 检查更新」可手动检查，支持下载进度、取消、跳过此版本和失败重试。
-- 版本源：`https://obs.chimu-claw.xyz/APK/update.json`。该文件不存在时回退读取同一 OBS 的 `APK/` 对象列表，所以只上传新 APK 也能被发现。
+- 版本源：`https://obs.citro.cn/APK/update.json`。该文件不存在时回退读取同一 OBS 的 `APK/` 对象列表，所以只上传新 APK 也能被发现。
 - `node build.js release` 会生成 `../APK/update.json`，**请和 APK 一起上传**。更新说明每条一行写在 `flutter/update_notes.txt`（可选）；需要强制更新时在生成的 JSON 里把 `force` 改为 `true`。
 - 下载完成后通过 FileProvider 拉起系统安装器；Android 8+ 首次需在系统设置中允许 Citro 安装未知应用。
 
 ## 应用内更新（Windows）
 
-- 版本源：`https://obs.chimu-claw.xyz/exe/update.json`；`node tool/build_windows.js` 会生成 `../exe/update.json`，与安装包一起上传。
+- 版本源：`https://obs.citro.cn/exe/update.json`；`node tool/build_windows.js` 会生成 `../exe/update.json`，与安装包一起上传。
 - 应用下载到临时目录后校验 `size` 与 SHA-256，再以 PowerShell 启动 Inno Setup；确认安装器已启动后应用退出，Setup 静默安装并自动拉起新版本。
 - 安装包按用户级安装到 `%LOCALAPPDATA%\Programs\Citro`，无需管理员；便携版触发更新时会更新到该目录。
 - 未配置代码签名，SmartScreen 可能提示未知发布者；正式分发建议接入 SignTool。
@@ -76,7 +76,7 @@ Release 产物为 `build/web/`。桌面宽屏使用侧栏，窄屏使用底部�
 [`../docs/ios-mac-checklist.md`](../docs/ios-mac-checklist.md)。快捷构建脚本：
 `bash ios/build_ipa.sh`（需先设置 Team 与 CocoaPods；AI provider key 只配置在 Node 服务端，不属于客户端构建配置）。
 
-- 后端：`https://chimu-claw.xyz/trashapi`（`lib/services/api.dart`）
+- 后端：`https://citro.cn/trashapi`（`lib/services/api.dart`）
 - 包名 / Bundle ID：`com.chimu.crew`；Android minSdk 24 / targetSdk 36；iOS 15.0+
 - 字体子集：Kalam / ZCOOL KuaiLe / Caveat / Noto Sans SC（`assets/fonts`，按代码字符集裁剪）
 - 测试：`flutter test`（583 个用例，含 golden 像素回归，goldens 在 `test/*/goldens/`）

@@ -1,7 +1,7 @@
 {
   "name": "Citro 下载站",
   "short_name": "Citro",
-  "description": "Citro 客户端、游戏 Mod、实用工具与外设驱动下载。",
+  "description": "Citro 客户端与外设驱动下载。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

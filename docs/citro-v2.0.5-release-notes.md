@@ -43,7 +43,7 @@ SHA-256：
   `web/latest.json`、`web/Citro-downloads-2.0.5.zip`、`web/downloads.json`。
 - 下载站源码（`download-site/app.js`、`index.html`）已更新到 v2.0.5，`dist/` 已重新构建，
   整包 `Citro-downloads-2.0.5.zip` 已上传 OBS `web/`。
-- 公网 `dl.chimu-claw.xyz` 当前仍为 2.0.3，需用整包覆盖站点根后生效（本机无该服务器
+- 公网 `dl.citro.cn` 当前仍为 2.0.3，需用整包覆盖站点根后生效（本机无该服务器
   SSH 凭证，未自动执行）。
 - 线上 Web 站点如需更新，同样用 `Citro-web-2.0.5.zip` 覆盖站点根（保留 `/trashapi` 与 `/api` 反代）。
 

@@ -73,6 +73,36 @@ class CitroSoftGlass extends StatelessWidget {
   /// 直接给颜色，绕开 `context.c`（听隅这类没有 CitroSkin 扩展的子树用）。
   final CitroColors? colors;
 
+  /// 默认按钮（透明、blur 5、圆角 28）占全站绝大多数。`LiquidGlassSettings`
+  /// 与 shape 做了值相等比较，缓存同值实例避免每次 rebuild 都构造新对象、
+  /// 让 LightweightLiquidGlass 的 render object 误判配置变化而重绘。
+  static final Map<(int, double), glassui.LiquidGlassSettings> _settingsCache =
+      {};
+  static final Map<double, glassui.LiquidRoundedSuperellipse> _shapeCache = {};
+
+  static glassui.LiquidGlassSettings _settingsFor(Color color, double blur) {
+    final key = (color.toARGB32(), blur);
+    final cached = _settingsCache[key];
+    if (cached != null) return cached;
+    if (_settingsCache.length >= 128) _settingsCache.clear();
+    final settings = glassui.LiquidGlassSettings(
+      glassColor: color,
+      bodyMode: glassui.GlassBodyMode.clear,
+      blur: blur,
+    );
+    _settingsCache[key] = settings;
+    return settings;
+  }
+
+  static glassui.LiquidRoundedSuperellipse _shapeFor(double radius) {
+    final cached = _shapeCache[radius];
+    if (cached != null) return cached;
+    if (_shapeCache.length >= 128) _shapeCache.clear();
+    final shape = glassui.LiquidRoundedSuperellipse(borderRadius: radius);
+    _shapeCache[radius] = shape;
+    return shape;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = colors ?? context.c;
@@ -113,14 +143,8 @@ class CitroSoftGlass extends StatelessWidget {
     // 玻璃本体与上游 GlassButton / GlassPullDownButton（社区「举报」入口）
     // 同一套：显式 settings + GlassBodyMode.clear 灌色。
     Widget glass = glassui.AdaptiveGlass(
-      shape: glassui.LiquidRoundedSuperellipse(
-        borderRadius: borderRadius.topLeft.x,
-      ),
-      settings: glassui.LiquidGlassSettings(
-        glassColor: tintColor,
-        bodyMode: glassui.GlassBodyMode.clear,
-        blur: frost > 0 ? frost : 5,
-      ),
+      shape: _shapeFor(borderRadius.topLeft.x),
+      settings: _settingsFor(tintColor, frost > 0 ? frost : 5),
       quality: refraction
           ? glassui.GlassQuality.premium
           : glassui.GlassQuality.standard,

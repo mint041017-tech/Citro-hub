@@ -42,7 +42,7 @@ SHA-256：
   `web/Citro-web-2.0.6.zip`、`web/latest.json`、
   `web/Citro-downloads-2.0.6.zip`、`web/downloads.json`。
 - 下载站源码与 `dist/` 已更新到 v2.0.6，整包已上传 OBS `web/`。
-- 公网 `dl.chimu-claw.xyz` 需用整包覆盖站点根后生效（本机无该服务器 SSH 凭证，由运营者手动执行）。
+- 公网 `dl.citro.cn` 需用整包覆盖站点根后生效（本机无该服务器 SSH 凭证，由运营者手动执行）。
 
 ## 说明
 

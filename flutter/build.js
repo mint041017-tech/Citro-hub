@@ -108,7 +108,7 @@ if (buildType === 'release' && version !== 'x') {
   const manifest = {
     version,
     versionCode,
-    url: `https://obs.chimu-claw.xyz/APK/${path.basename(dst)}`,
+    url: `https://obs.citro.cn/APK/${path.basename(dst)}`,
     size: fs.statSync(dst).size,
     notes,
     publishedAt: new Date().toISOString().slice(0, 10),

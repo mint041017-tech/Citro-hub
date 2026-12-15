@@ -10,9 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-const _manifestUri = 'https://obs.chimu-claw.xyz/APK/update.json';
-const _listingUri = 'https://obs.chimu-claw.xyz/?prefix=APK/&max-keys=1000';
-const _apkUri = 'https://obs.chimu-claw.xyz/APK/Citro-v1.7.11-release.apk';
+const _manifestUri = 'https://obs.citro.cn/APK/update.json';
+const _listingUri = 'https://obs.citro.cn/?prefix=APK/&max-keys=1000';
+const _apkUri = 'https://obs.citro.cn/APK/Citro-v1.7.11-release.apk';
 
 const _listingXml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <ListBucketResult>
@@ -81,7 +81,7 @@ void main() {
       expect(
         () => UpdateInfo.fromJson({
           'version': '1.7.11',
-          'url': 'http://obs.chimu-claw.xyz/APK/Citro-v1.7.11-release.apk',
+          'url': 'http://obs.citro.cn/APK/Citro-v1.7.11-release.apk',
         }),
         throwsFormatException,
       );
@@ -117,7 +117,7 @@ void main() {
       expect(info.size, 200);
       expect(
         info.url.toString(),
-        'https://obs.chimu-claw.xyz/APK/Citro-v1.7.10-release.apk',
+        'https://obs.citro.cn/APK/Citro-v1.7.10-release.apk',
       );
       expect(info.publishedAt, '2026-10-23');
     });
@@ -337,11 +337,11 @@ void main() {
         'versionCode': 1801,
         'url': 'Citro-v1.8.1-win64-setup.exe',
         'size': 25000000,
-      }, baseUri: Uri.parse('https://obs.chimu-claw.xyz/exe/update.json'));
+      }, baseUri: Uri.parse('https://obs.citro.cn/exe/update.json'));
 
       expect(
         info.url.toString(),
-        'https://obs.chimu-claw.xyz/exe/Citro-v1.8.1-win64-setup.exe',
+        'https://obs.citro.cn/exe/Citro-v1.8.1-win64-setup.exe',
       );
       expect(info.fileName, 'Citro-v1.8.1-win64-setup.exe');
       expect(info.versionCode, 1801);
@@ -351,7 +351,7 @@ void main() {
       final info = UpdateInfo.latestFromListing(
         windowsListingXml,
         baseUri: Uri.parse(
-          'https://obs.chimu-claw.xyz/?prefix=exe/&max-keys=1000',
+          'https://obs.citro.cn/?prefix=exe/&max-keys=1000',
         ),
       );
       expect(info, isNotNull);
@@ -359,7 +359,7 @@ void main() {
       expect(info.size, 25000000);
       expect(
         info.url.toString(),
-        'https://obs.chimu-claw.xyz/exe/Citro-v1.8.1-win64-setup.exe',
+        'https://obs.citro.cn/exe/Citro-v1.8.1-win64-setup.exe',
       );
     });
   });
@@ -370,7 +370,7 @@ void main() {
         'version': '1.8.1',
         'url': 'Citro-v1.8.1-win64-setup.exe',
         'sha256': 'A' * 64,
-      }, baseUri: Uri.parse('https://obs.chimu-claw.xyz/exe/update.json'));
+      }, baseUri: Uri.parse('https://obs.citro.cn/exe/update.json'));
       expect(info.sha256, 'a' * 64);
     });
 

@@ -29,14 +29,14 @@ const APPS = [
     badge: "桌面端",
     name: "Citro for Windows",
     desc: "iPad 同款界面，窗口缩放和宽屏自适应都安排好了。资源库、社区、小游戏与更新能力全部在桌面端。",
-    version: "v3.9.3",
-  sizeBytes: 38804807,
+    version: "v4.1.1216",
+    sizeBytes: 41972879,
     system: "Windows 10 / 11",
     format: "EXE",
-    url: "https://obs.chimu-claw.xyz/exe/Citro-v3.9.3-win64-setup.exe",
-    sha256: "d64cb02624d10d276d46571c85760d76aba4f5d2467bbe46314a7826d2e76ac2",
+    url: "https://obs.citro.cn/exe/Citro-v4.1.1216-win64-setup.exe",
+    sha256: "1d453edea8423044fab802d166c3c4b62dfb726134736491dbb97f63e4d3454c",
     warning: "安装包暂未代码签名，SmartScreen 可能提示“未知发布者”；安装到当前用户目录，无需管理员权限。",
-    file: "Citro-v3.9.3-win64-setup.exe",
+    file: "Citro-v4.1.1216-win64-setup.exe",
     keywords: "windows win 桌面 电脑 客户端 安装包 更新 静默安装",
   },
   {
@@ -44,14 +44,14 @@ const APPS = [
     badge: "移动端",
     name: "Citro for Android",
     desc: "手机上的 Citro，原生界面、小游戏、社区、食谱和星象都在。装好后可以在 App 内直接检查下一版。",
-    version: "v3.9.3",
-    sizeBytes: 66852182,
+    version: "v4.1.1216",
+    sizeBytes: 70866222,
     system: "Android 8.0+",
     format: "APK",
-    url: "https://obs.chimu-claw.xyz/APK/Citro-v3.9.3-release.apk",
-    sha256: "fd233431c408a3f3401aa22a45bc63b409c3b5b15c75b090cd00628df6a09f0f",
+    url: "https://obs.citro.cn/APK/Citro-v4.1.1216-release.apk",
+    sha256: "727f690b96b6a94103ed8d4b2c8efc472dec4aa9d3c291ac908db9157144d908",
     warning: "arm64-v8a 安装包，已使用 Citro 发布签名；安装未知来源应用时，请在系统设置中允许本次安装。",
-    file: "Citro-v3.9.3-release.apk",
+    file: "Citro-v4.1.1216-release.apk",
     keywords: "android 安卓 手机 移动端 apk 安装包 更新",
   },
   {
@@ -71,196 +71,6 @@ const APPS = [
   },
 ];
 
-const MODS = [
-  {
-    name: "REPO",
-    desc: "《REPO》整合模组，前置齐全、汉化到位，开黑即装即玩。",
-    tag: "整合包",
-    sizeBytes: 3292063755,
-    cover: "assets/mods/mod-repo.jpg",
-    file: "REPO.zip",
-    url: "https://obs.chimu-claw.xyz/MOD/REPO.zip",
-    keywords: "repo 整合 联机 开黑 汉化",
-  },
-  {
-    name: "雨中冒险2",
-    desc: "UES 优化整合包，帧数更稳、跑图更顺，联机体验拉满。",
-    tag: "性能优化",
-    sizeBytes: 53561235,
-    cover: "assets/mods/mod-risk2.jpg",
-    file: "雨中冒险2 UES优化.zip",
-    url: "https://obs.chimu-claw.xyz/MOD/%E9%9B%A8%E4%B8%AD%E5%86%92%E9%99%A92%20UES%E4%BC%98%E5%8C%96.zip",
-    keywords: "雨中冒险2 risk of rain 2 ror2 ues 优化 帧数",
-  },
-  {
-    name: "与友赌博",
-    desc: "把赌场搬进游戏，和朋友欢乐梭哈，输了请客那种。",
-    tag: "趣味玩法",
-    sizeBytes: 32610187,
-    cover: "assets/mods/mod-gamble.jpg",
-    file: "与友赌博.zip",
-    url: "https://obs.chimu-claw.xyz/MOD/%E4%B8%8E%E5%8F%8B%E8%B5%8C%E5%8D%9A.zip",
-    keywords: "赌博 赌场 趣味 联机 欢乐",
-  },
-  {
-    name: "PEAK",
-    desc: "登山冒险整合 Mod，中文化与功能模组一步到位，开箱即玩。",
-    tag: "整合包",
-    sizeBytes: 91763815,
-    cover: "assets/mods/mod-peak.jpg",
-    file: "PEAK.zip",
-    url: "https://obs.chimu-claw.xyz/MOD/PEAK.zip",
-    keywords: "peak 登山 冒险 整合 中文化",
-  },
-  {
-    name: "迷魅狩猎",
-    desc: "神秘狩猎玩法扩展，给探险加点意想不到的邪门乐趣。",
-    tag: "玩法扩展",
-    sizeBytes: 15741533,
-    cover: "assets/mods/mod-hunt.jpg",
-    file: "迷魅狩猎.zip",
-    url: "https://obs.chimu-claw.xyz/MOD/%E8%BF%B7%E9%AD%85%E7%8B%A9%E7%8C%8E.zip",
-    keywords: "迷魅狩猎 狩猎 探险 玩法 扩展",
-  },
-  {
-    name: "崩溃小队",
-    desc: "混乱多人乱斗模组，场面越崩越快乐，适合整活之夜。",
-    tag: "多人乱斗",
-    sizeBytes: 1449969,
-    cover: "assets/mods/mod-crash.jpg",
-    file: "崩溃小队.zip",
-    url: "https://obs.chimu-claw.xyz/MOD/%E5%B4%A9%E6%BA%83%E5%B0%8F%E9%98%9F.zip",
-    keywords: "崩溃小队 多人 乱斗 整活 派对",
-  },
-];
-
-const TOOLS = [
-  {
-    name: "万兴优转",
-    desc: "视频格式转换与压缩，处理录屏和素材很顺手。",
-    category: "装机必备",
-    mark: "转",
-    links: [{ label: "下载", meta: "ZIP", bytes: 361154255, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/%E4%B8%87%E5%85%B4%E4%BC%98%E8%BD%AC.zip" }],
-    keywords: "视频 转换 压缩 录制 素材 万兴",
-  },
-  {
-    name: "DirectX 修复工具",
-    desc: "一键修补 DirectX 运行库，解决游戏启动报错。",
-    category: "装机必备",
-    mark: "DX",
-    links: [{ label: "下载", meta: "ZIP", bytes: 217528158, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/DirectX_Repair.zip" }],
-    keywords: "directx dx 运行库 修复 报错 dll 游戏",
-  },
-  {
-    name: "图吧工具箱",
-    desc: "硬件检测、烤机和系统信息，装机和排障都能用。",
-    category: "装机必备",
-    mark: "图",
-    links: [{ label: "下载", meta: "EXE", bytes: 197547422, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/%E5%9B%BE%E5%90%A7%E5%B7%A5%E5%85%B7%E7%AE%B1.exe" }],
-    keywords: "图吧 硬件 检测 烤机 cpu 显卡 装机",
-  },
-  {
-    name: "Office Tool",
-    desc: "Office 部署、激活与版本管理，一个工具管明白。",
-    category: "装机必备",
-    mark: "OT",
-    links: [{ label: "下载", meta: "ZIP", bytes: 77838370, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/Office_Tool.zip" }],
-    keywords: "office word excel ppt 激活 部署",
-  },
-  {
-    name: "TreeSize",
-    desc: "查清磁盘空间被谁吃了，大文件夹一目了然。",
-    category: "装机必备",
-    mark: "TS",
-    links: [{ label: "下载", meta: "7Z", bytes: 30923172, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/TreeSize.7z" }],
-    keywords: "磁盘 空间 清理 文件夹 硬盘 treesize",
-  },
-  {
-    name: "Bandizip",
-    desc: "免费好用的压缩软件，压缩包预览和分卷都方便。",
-    category: "装机必备",
-    mark: "BZ",
-    links: [{ label: "下载", meta: "EXE", bytes: 11285533, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/Bandizip.exe" }],
-    keywords: "压缩 解压 zip rar 7z 分卷 bandizip",
-  },
-  {
-    name: "Geek Uninstaller",
-    desc: "轻量级软件卸载，顺手清掉残留注册表和目录。",
-    category: "装机必备",
-    mark: "G",
-    links: [{ label: "下载", meta: "EXE", bytes: 7020016, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/geek.exe" }],
-    keywords: "卸载 残留 清理 软件 geek uninstaller",
-  },
-  {
-    name: "Twinkle Tray",
-    desc: "给没有物理按键的显示器一个顺手的亮度调节入口。",
-    category: "装机必备",
-    mark: "TT",
-    links: [{ label: "下载", meta: "EXE", bytes: 1106976, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/Twinkle%20Tray.exe" }],
-    keywords: "显示器 亮度 调节 twinkle tray 屏幕",
-  },
-  {
-    name: "Steam",
-    desc: "官方客户端，或者开箱即用的游戏管家版本，按需选。",
-    category: "游戏平台",
-    mark: "S",
-    links: [
-      { label: "Steam 官方版", meta: "EXE", bytes: 2380800, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%B0%8F%E5%B7%A5%E5%85%B7/SteamSetup.exe" },
-      { label: "游戏管家专版", meta: "EXE", bytes: 14741624, kind: "download", url: "https://obs.chimu-claw.xyz/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/Steam%E6%B8%B8%E6%88%8F%E7%AE%A1%E5%AE%B6_2.0.0.2985.exe" },
-    ],
-    keywords: "steam 游戏 平台 客户端 管家 正版 leo",
-  },
-  {
-    name: "瞬投",
-    desc: "游戏投掷物点位地图，查点位比翻视频快。",
-    category: "游戏工具",
-    mark: "投",
-    links: [{ label: "打开官网", meta: "在线工具", kind: "site", url: "https://shuntou.top/" }],
-    keywords: "瞬投 投掷物 点位 地图 烟雾 闪光 无畏契约",
-  },
-  {
-    name: "瞄准专家",
-    desc: "无畏契约预瞄与架枪训练地图，练枪前先热身。",
-    category: "游戏工具",
-    mark: "瞄",
-    links: [{ label: "打开官网", meta: "在线工具", kind: "site", url: "https://ishoutu.cn/aim" }],
-    warn: "打瓦的时候不要挂在后台！",
-    keywords: "瞄准 预瞄 架枪 练枪 无畏契约 valorant aim",
-  },
-  {
-    name: "KOOK",
-    desc: "游戏语音沟通平台，开黑、频道和社群都能装下。",
-    category: "语音与远程",
-    mark: "K",
-    links: [{ label: "打开官网", meta: "官方下载", kind: "site", url: "https://www.kookapp.cn/" }],
-    keywords: "kook 语音 开黑 频道 游戏 聊天",
-  },
-  {
-    name: "NN 语音",
-    desc: "语音聊天社交应用，找搭子和开黑房都方便。",
-    category: "语音与远程",
-    mark: "NN",
-    links: [{ label: "打开官网", meta: "官方下载", kind: "site", url: "https://www.nn.com/home" }],
-    keywords: "nn 语音 聊天 社交 开黑 搭子",
-  },
-  {
-    name: "UU 远程",
-    desc: "网易远程控制工具，出门也能连回自己的电脑。",
-    category: "语音与远程",
-    mark: "UU",
-    links: [{ label: "打开官网", meta: "官方下载", kind: "site", url: "https://uuyc.163.com/" }],
-    keywords: "uu 远程 控制 网易 串流 电脑",
-  },
-  {
-    name: "青柠起始页",
-    desc: "简洁清爽的浏览器起始页，把常用入口收在一屏。",
-    category: "装机必备",
-    mark: "青",
-    links: [{ label: "打开官网", meta: "在线工具", kind: "site", url: "https://www.limestart.cn/" }],
-    keywords: "青柠 起始页 浏览器 主页 导航 搜索",
-  },
-];
-
 const DRIVERS = [
   {
     name: "ROG 奥创中心",
@@ -269,7 +79,7 @@ const DRIVERS = [
     kind: "client",
     bytes: 4309912,
     format: "EXE",
-    url: "https://obs.chimu-claw.xyz/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/ROG%E5%A5%A5%E5%88%9B%E4%B8%AD%E5%BF%83.exe",
+    url: "https://obs.citro.cn/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/ROG%E5%A5%A5%E5%88%9B%E4%B8%AD%E5%BF%83.exe",
     keywords: "rog 华硕 asus 奥创 灯效 键盘 鼠标 耳机",
   },
   {
@@ -279,7 +89,7 @@ const DRIVERS = [
     kind: "client",
     bytes: 13064344,
     format: "EXE",
-    url: "https://obs.chimu-claw.xyz/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E7%BD%97%E6%8A%80%E9%A9%B1%E5%8A%A8%E7%B2%BE%E7%AE%80%E7%89%88.exe",
+    url: "https://obs.citro.cn/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E7%BD%97%E6%8A%80%E9%A9%B1%E5%8A%A8%E7%B2%BE%E7%AE%80%E7%89%88.exe",
     keywords: "罗技 logitech 精简 驱动 键盘 鼠标",
   },
   {
@@ -289,7 +99,7 @@ const DRIVERS = [
     kind: "client",
     bytes: 70346392,
     format: "EXE",
-    url: "https://citro.obs.cn-south-1.myhuaweicloud.com/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E7%BD%97%E6%8A%80G-HUB.exe",
+    url: "https://obs.citro.cn/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E7%BD%97%E6%8A%80G-HUB.exe",
     keywords: "罗技 logitech ghub g hub 灯效 宏 鼠标 键盘 耳机",
   },
   {
@@ -299,7 +109,7 @@ const DRIVERS = [
     kind: "client",
     bytes: 111032304,
     format: "EXE",
-    url: "https://obs.chimu-claw.xyz/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/Woot%E9%A9%B1%E5%8A%A8%E5%AE%A2%E6%88%B7%E7%AB%AF.exe",
+    url: "https://obs.citro.cn/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/Woot%E9%A9%B1%E5%8A%A8%E5%AE%A2%E6%88%B7%E7%AB%AF.exe",
     keywords: "wooting woot 磁轴 键盘 驱动 固件",
   },
   {
@@ -309,7 +119,7 @@ const DRIVERS = [
     kind: "client",
     bytes: 14923464,
     format: "EXE",
-    url: "https://citro.obs.cn-south-1.myhuaweicloud.com/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E9%9B%B7%E4%BA%914.exe",
+    url: "https://obs.citro.cn/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E9%9B%B7%E4%BA%914.exe",
     keywords: "雷蛇 razer 雷云 4 synapse 驱动 灯效 鼠标 键盘",
   },
   {
@@ -319,7 +129,7 @@ const DRIVERS = [
     kind: "client",
     bytes: 128140248,
     format: "EXE",
-    url: "https://obs.chimu-claw.xyz/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E5%8D%93%E5%A8%81U2.exe",
+    url: "https://obs.citro.cn/%E5%A4%96%E8%AE%BE%E9%A9%B1%E5%8A%A8/%E5%8D%93%E5%A8%81U2.exe",
     keywords: "卓威 zowie u2 鼠标 驱动 dpi 回报率",
   },
   {
@@ -518,13 +328,6 @@ const DRIVERS = [
 
 const GROUPS = {
   apps: { data: APPS, grid: null, section: null, filter: () => true },
-  mods: { data: MODS, grid: null, section: null, filter: () => true },
-  tools: {
-    data: TOOLS,
-    grid: null,
-    section: null,
-    filter: (item) => state.toolFilter === "all" || item.category === state.toolFilter,
-  },
   drivers: {
     data: DRIVERS,
     grid: null,
@@ -535,7 +338,6 @@ const GROUPS = {
 
 const state = {
   query: "",
-  toolFilter: "all",
   driverFilter: "all",
 };
 
@@ -596,12 +398,6 @@ function makeSearchText(item, extra = []) {
 APPS.forEach((item) => {
   item.haystack = makeSearchText(item, [item.format, item.file]);
 });
-MODS.forEach((item) => {
-  item.haystack = makeSearchText(item, [item.file]);
-});
-TOOLS.forEach((item) => {
-  item.haystack = makeSearchText(item);
-});
 DRIVERS.forEach((item) => {
   item.haystack = makeSearchText(item, [item.kind === "client" ? "客户端 直链 下载" : "官网 在线 控制台"]);
 });
@@ -650,67 +446,6 @@ function renderApps() {
   }).join("");
 }
 
-function renderMods() {
-  const grid = document.getElementById("modGrid");
-  grid.innerHTML = MODS.map(
-    (mod) => `
-      <article class="mod-card" data-search="${escapeHtml(mod.haystack)}">
-        <div class="mod-cover">
-          <img src="${escapeHtml(mod.cover)}" alt="${escapeHtml(mod.name)} Mod 封面" width="720" height="405" loading="lazy" decoding="async">
-          <span class="mod-tag">${escapeHtml(mod.tag)}</span>
-          <span class="mod-size">${formatBytes(mod.sizeBytes)}</span>
-        </div>
-        <div class="mod-body">
-          <h3 class="mod-name">${escapeHtml(mod.name)}</h3>
-          <p class="mod-desc">${escapeHtml(mod.desc)}</p>
-          <div class="mod-foot">
-            <span class="mod-file" title="${escapeHtml(mod.file)}">${escapeHtml(mod.file)}</span>
-            <a class="mod-download" href="${escapeHtml(mod.url)}" target="_blank" rel="noopener" data-download="${escapeHtml(mod.file)}" aria-label="下载 ${escapeHtml(mod.name)} Mod，${formatBytes(mod.sizeBytes)}">
-              ${ICONS.downloadSmall}
-              下载
-            </a>
-          </div>
-        </div>
-      </article>`
-  ).join("");
-}
-
-function renderTools() {
-  const grid = document.getElementById("toolGrid");
-  grid.innerHTML = TOOLS.map((tool, index) => {
-    const links = tool.links
-      .map((link) => {
-        const isDownload = link.kind === "download";
-        const meta = isDownload ? `${link.meta} · ${formatBytes(link.bytes)}` : link.meta || "官方页面";
-        const action = isDownload ? `data-download="${escapeHtml(tool.name)} ${escapeHtml(link.label)}"` : `data-external="${escapeHtml(tool.name)}"`;
-        return `
-          <a class="resource-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener" ${action}>
-            ${isDownload ? ICONS.download : ICONS.external}
-            <span class="resource-link__label">
-              <strong>${escapeHtml(link.label)}</strong>
-              <small>${escapeHtml(meta)}</small>
-            </span>
-            <span class="link-goto">${ICONS.arrow}</span>
-          </a>`;
-      })
-      .join("");
-
-    return `
-      <article class="resource-card" data-search="${escapeHtml(tool.haystack)}" data-category="${escapeHtml(tool.category)}">
-        <div class="resource-head">
-          <span class="resource-mark" data-tone="${index % 6}" aria-hidden="true">${escapeHtml(tool.mark)}</span>
-          <div class="resource-title">
-            <h3>${escapeHtml(tool.name)}</h3>
-            <span class="resource-cat">${escapeHtml(tool.category)}</span>
-          </div>
-        </div>
-        <p class="resource-desc">${escapeHtml(tool.desc)}</p>
-        ${tool.warn ? `<p class="resource-warn">${escapeHtml(tool.warn)}</p>` : ""}
-        <div class="resource-links">${links}</div>
-      </article>`;
-  }).join("");
-}
-
 function renderDrivers() {
   const grid = document.getElementById("driverGrid");
   grid.innerHTML = DRIVERS.map((driver, index) => {
@@ -740,8 +475,6 @@ function renderDrivers() {
 function setCounts() {
   const counts = {
     apps: APPS.length,
-    mods: MODS.length,
-    tools: TOOLS.length,
     drivers: DRIVERS.length,
   };
   Object.entries(counts).forEach(([key, value]) => {
@@ -857,7 +590,6 @@ function bindFilterChips() {
     chip.addEventListener("click", () => {
       const group = chip.dataset.filterGroup;
       const value = chip.dataset.filter;
-      if (group === "tools") state.toolFilter = value;
       if (group === "drivers") state.driverFilter = value;
       chips.forEach((other) => {
         if (other.dataset.filterGroup !== group) return;
@@ -997,16 +729,10 @@ function bindActiveNav() {
 function init() {
   GROUPS.apps.grid = document.getElementById("appGrid");
   GROUPS.apps.section = document.getElementById("apps");
-  GROUPS.mods.grid = document.getElementById("modGrid");
-  GROUPS.mods.section = document.getElementById("mods");
-  GROUPS.tools.grid = document.getElementById("toolGrid");
-  GROUPS.tools.section = document.getElementById("tools");
   GROUPS.drivers.grid = document.getElementById("driverGrid");
   GROUPS.drivers.section = document.getElementById("drivers");
 
   renderApps();
-  renderMods();
-  renderTools();
   renderDrivers();
   setCounts();
   bindFilterChips();

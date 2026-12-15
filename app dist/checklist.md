@@ -20,7 +20,7 @@
 - [ ] 更新时只替换 `trash.js`，没有覆盖线上 `trash/data/`
 - [ ] 已备份线上 `trash/data/` 与 Nginx 配置
 - [ ] `pm2 restart trash`（或其他进程管理器）后服务正常
-- [ ] `https://chimu-claw.xyz/trashapi/api/posts` 返回 200，不是 404/502
+- [ ] `https://citro.cn/trashapi/api/posts` 返回 200，不是 404/502
 - [ ] 演示账号可登录；`/api/auth/me` 正常返回
 - [ ] AI 代理可用；GLM Key 只在服务端，App 内无密钥
 - [ ] 举报接口可用；举报后运营者能看到记录
@@ -33,14 +33,14 @@
 
 ## C. 法务页面
 
-- [ ] `https://chimu-claw.xyz/privacy.html` 返回 200，中文正常，内容与 App 内隐私政策一致
-- [ ] `https://chimu-claw.xyz/terms.html` 返回 200
-- [ ] `https://chimu-claw.xyz/account-deletion.html` 返回 200
+- [ ] `https://citro.cn/privacy.html` 返回 200，中文正常，内容与 App 内隐私政策一致
+- [ ] `https://citro.cn/terms.html` 返回 200
+- [ ] `https://citro.cn/account-deletion.html` 返回 200
 - [ ] 隐私政策包含：手机号/昵称/头像/生日、UGC 图文语音、笔记/食谱、位置、AI 文字与图片、游戏/卡面/抽签、第三方 Open-Meteo 与智谱 GLM、注销与联系方式
 - [ ] 用户协议包含：社区零容忍、举报/拉黑、账号注销、AI 娱乐免责声明
 - [ ] 三个页面无需登录即可访问，手机浏览器排版正常
 - [ ] 隐私政策生效日期与版本号已更新（建议与本次上架版本同步）
-- [ ] `app dist/support.html` 已部署为 `https://chimu-claw.xyz/support.html`，支持 URL 可访问
+- [ ] `app dist/support.html` 已部署为 `https://citro.cn/support.html`，支持 URL 可访问
 
 ## D. iOS 构建与上传
 

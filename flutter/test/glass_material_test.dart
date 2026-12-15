@@ -5,6 +5,7 @@ import 'package:citro/theme/glass.dart';
 import 'package:citro/theme/tokens.dart';
 import 'package:citro/widgets/home_background.dart';
 import 'package:citro/widgets/paper.dart';
+import 'package:citro/widgets/soft_glass.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart' as renderer;
@@ -115,10 +116,12 @@ void main() {
     glassVariantNotifier.value = CitroGlassVariant.tinted;
 
     Future<List<Color>> colors() async {
-      final container = tester.widgetList<Container>(find.byType(Container)).firstWhere(
-        (box) =>
-            (box.decoration as BoxDecoration?)?.gradient is LinearGradient,
-      );
+      final container = tester
+          .widgetList<Container>(find.byType(Container))
+          .firstWhere(
+            (box) =>
+                (box.decoration as BoxDecoration?)?.gradient is LinearGradient,
+          );
       final gradient =
           (container.decoration! as BoxDecoration).gradient! as LinearGradient;
       return gradient.colors;
@@ -179,7 +182,8 @@ void main() {
     // 会被后构造的深色主题覆盖，玻璃和墨色一起反色。
     expect(CitroDayCycle.backdropDarkFor(darkTheme: false), isFalse);
     expect(CitroDayCycle.backdropDarkFor(darkTheme: true), isTrue);
-    final lightSkin = buildCitroTheme(CitroColors.light).extension<CitroSkin>()!;
+    final lightSkin = buildCitroTheme(CitroColors.light)
+        .extension<CitroSkin>()!;
     expect(lightSkin.colors.ink, CitroColors.light.ink);
 
     // 双击换图：随机换一张，一定与当前不同。
@@ -306,5 +310,27 @@ void main() {
     );
     expect(find.byType(renderer.LiquidGlassLayer), findsNothing);
     expect(find.byType(SizedBox), findsOneWidget);
+  });
+
+  testWidgets('soft glass reuses upstream settings and shape objects', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildCitroTheme(CitroColors.light),
+        home: const Column(
+          children: [
+            CitroSoftGlass(child: SizedBox(width: 10, height: 10)),
+            CitroSoftGlass(child: SizedBox(width: 10, height: 10)),
+          ],
+        ),
+      ),
+    );
+    final glasses = tester
+        .widgetList<AdaptiveGlass>(find.byType(AdaptiveGlass))
+        .toList();
+    expect(glasses.length, 2);
+    expect(glasses[0].settings, same(glasses[1].settings));
+    expect(glasses[0].shape, same(glasses[1].shape));
   });
 }

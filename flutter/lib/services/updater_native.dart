@@ -229,16 +229,16 @@ class UpdateInfo {
 class UpdateService {
   static const String defaultManifestUrl = String.fromEnvironment(
     'UPDATE_MANIFEST_URL',
-    defaultValue: 'https://obs.chimu-claw.xyz/APK/update.json',
+    defaultValue: 'https://obs.citro.cn/APK/update.json',
   );
   static const String windowsManifestUrl = String.fromEnvironment(
     'WINDOWS_UPDATE_MANIFEST_URL',
-    defaultValue: 'https://obs.chimu-claw.xyz/exe/update.json',
+    defaultValue: 'https://obs.citro.cn/exe/update.json',
   );
   static const String _defaultListingUrl =
-      'https://obs.chimu-claw.xyz/?prefix=APK/&max-keys=1000';
+      'https://obs.citro.cn/?prefix=APK/&max-keys=1000';
   static const String _windowsListingUrl =
-      'https://obs.chimu-claw.xyz/?prefix=exe/&max-keys=1000';
+      'https://obs.citro.cn/?prefix=exe/&max-keys=1000';
 
   final http.Client _client;
   final Uri manifestUri;

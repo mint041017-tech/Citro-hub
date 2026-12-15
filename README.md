@@ -2,13 +2,13 @@
 
 > 游戏 Mod 与实用工具、15 款小游戏、食谱日记和同频社区。不卷段位，随缘开黑。
 
-新版 Web、Android / iOS 与 Windows 桌面端共用 `flutter/lib/` 中的 Flutter 页面、游戏和业务逻辑，
-后端为 Rust 实现（`server-rust/`，axum 单二进制）。Windows 桌面端采用 iPad 同款界面与动效，并增加无边框窗口与右上角悬浮窗控、
+新版 Web、Android / iOS 与 Windows 桌面端共用 `flutter/lib/` 中的 Flutter 页面、游戏和业务逻辑。
+后端已迁到 Cloudflare Workers（`cloudflare/`，JS + D1 + R2）；`server-rust/` 保留为行为基准与 parity 参考（不再部署）。Windows 桌面端采用 iPad 同款界面与动效，并增加无边框窗口与右上角悬浮窗控、
 全量资源库与应用内更新；Web 宽屏与其他端共用同一套响应式布局与侧栏导航。
 
-- 线上站点：<https://chimu-claw.xyz>
+- 线上站点：<https://citro.cn>
 - 新版前端：Flutter Web，`bash tool/build_web.sh` 构建（本地 CanvasKit、裁剪未用渲染器并预压缩）
-- 后端：Rust 单二进制（`citro-api`），JSON 文件存储，systemd 托管，前端与 Nginx 无需改动
+- 后端：Cloudflare Workers `citro-api`（`cloudflare/api/`）+ D1 + R2，对象存储 `obs.citro.cn`，Cron 清理任务；静态站/下载站/对象域均为 Workers
 
 ---
 
@@ -41,14 +41,18 @@
 
 - **Web**：Flutter 3.47 原生 Widget，与移动端共享页面和状态；浏览器定位、录音等能力通过条件导入适配
 - **Windows**：Flutter 3.47 Windows 原生构建（Impeller），`window_manager` 无边框窗口，Inno Setup 用户级安装与静默更新；WebView2 运行「极限刹车」
-- **后端**：Rust + axum + tokio，单 crate 单二进制（`server-rust/`）；JSON 文件存储 + scrypt 密码哈希 + httpOnly Cookie 会话，全部路由由单元/集成测试与三套响应级对拍脚本守护
+- **后端**：Cloudflare Workers（JS，`cloudflare/api/`）+ D1（`docs` 文档库 + `rate_hits` 限流）+ R2（上传目录与旧 OBS 对象）；81 条路由、文档 JSON 形状、scrypt 密码哈希与 httpOnly Cookie 会话与旧实现对齐。原 Rust + axum + tokio 实现保留在 `server-rust/` 作为行为基准与对拍（不再部署）
 - **Android / iOS**：与 Web 共用 Flutter 原生 Widget 实现，全部页面 / 游戏 / 社区 / 食谱 / 星象均为原生 UI
 
 ## 目录结构
 
 ```
 Citro/
-├─ server-rust/               # 后端（Rust，唯一后端）
+├─ cloudflare/                # 生产：Workers（API + 静态站/下载站/OBS/测试页）
+│  ├─ api/                    #   citro-api：81 条路由、D1、R2、Cron
+│  ├─ web/ dl/ obs/ test/ val/#   Workers Assets 与对象代理
+│  └─ README.md               #   线上资源、构建部署与验证记录
+├─ server-rust/               # 旧 Rust 后端（行为基准/parity，不再部署）
 │  ├─ src/                    #   入口、路由装配、业务模块（src/api/*.rs）
 │  ├─ src/bot.rs              #   CiCi 社区机器人
 │  ├─ src/push_delivery.rs    #   APNs 推送投递
@@ -111,7 +115,11 @@ flutter run -d windows
 贪吃蛇用 WASD / 方向键，跳一跳支持空格；成语接龙与飞花令选好输入法候选词后点“接”提交。
 Windows 版使用 iPad 界面，与其他端共用同一套响应式版式。
 
-### 3. 起后端（社区 / 登录 / 食谱 / 星象 / 推送）
+### 3. 后端（Cloudflare 生产 / 本地 Rust 参考）
+
+生产后端是 Cloudflare Workers，部署、资源与本地开发命令见 [`cloudflare/README.md`](cloudflare/README.md)（前端通过 `https://citro.cn/trashapi` 访问；本地可用 `wrangler dev --config api/wrangler.toml`）。
+
+本地 Rust 参考实现（行为基准/对拍，不再部署）：
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"   # cargo 不在默认 PATH
@@ -120,19 +128,16 @@ cargo run --release
 # 默认监听 127.0.0.1:10003，对外暴露 /api/*
 ```
 
-前端通过 `/trashapi` 前缀访问后端（线上由 Nginx 反代）。纯本地静态预览时社区/登录功能不可用，
-控制台出现 `/trashapi` 404 属正常现象。
+前端通过 `/trashapi` 前缀访问后端（生产由 Workers 路由 `citro.cn/trashapi/*` 与 `www.citro.cn/trashapi/*` 接管）。纯本地静态预览时社区/登录功能不可用，控制台出现 `/trashapi` 404 属正常现象。
 
 `server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。改动后端后请依次执行
 `cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`（当前 109 项）。
 
-生产部署（Linux + systemd + Nginx 反代、数据目录、冒烟、回滚）见
-[`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)，配套文件在 [`deploy/`](deploy/)。
+生产部署已改为 Cloudflare Workers（见 [`cloudflare/README.md`](cloudflare/README.md)）；原 Linux + systemd + Nginx 部署文档 [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md) 与 `deploy/` 仅作迁移前历史参考（2026-12-16 起华为云源站已停用）。
 
 ## 配置
 
-敏感配置**不写进代码**，`server-rust` 优先读环境变量，其次读 `server-rust/config.local.json`
-（该文件已被 `.gitignore` 排除）：
+敏感配置**不写进代码**。生产 Worker 的密钥用 `wrangler secret put` 配置（`GLM_API_KEY`、`SHOWAPI_KEY`、`APNS_PRIVATE_KEY`，见 `cloudflare/README.md`）；本地 Rust 参考实现优先读环境变量，其次读 `server-rust/config.local.json`（该文件已被 `.gitignore` 排除）：
 
 | 变量 | 用途 | 不配置时 |
 | --- | --- | --- |
@@ -171,7 +176,8 @@ node tool/build_windows.js
 避免脚本被一起结束或旧实例互斥锁挡住重启。
 
 发布更新时，把 `exe/Citro-vX-win64-setup.exe` 和 `exe/update.json` 上传到
-`https://obs.chimu-claw.xyz/exe/`（清单中的 `url` 默认指向该目录）。构建时可覆盖：
+`https://obs.citro.cn/exe/`（清单中的 `url` 默认指向该目录）。对象存储已改为 Cloudflare R2（`citro-obs` Worker），不再公开写：
+用 `node devtools/upload-obs.mjs exe exe/Citro-vX-win64-setup.exe exe/update.json` 上传，令牌从环境变量 `CITRO_OBS_TOKEN` 或本机 `~/.citro/obs-upload-token.txt` 读取。构建时可覆盖：
 
 - `UPDATE_BASE_URL=https://your.host/exe`：修改清单里生成的下载地址
 - `WINDOWS_UPDATE_MANIFEST_URL=https://your.host/exe/update.json`：修改应用内检查地址
@@ -215,11 +221,13 @@ node build.js release     # 产出 ../APK/Citro-v1.8.0-release.apk
 ## 协作与文档
 
 - [`AGENTS.md`](AGENTS.md)：目录、构建、工作规则、完成定义
+- [`cloudflare/README.md`](cloudflare/README.md)：Cloudflare 生产资源、构建部署与验证记录
+- [`docs/citro-后端搬迁Cloudflare-可行性评估.md`](docs/citro-后端搬迁Cloudflare-可行性评估.md)：搬迁评估与实施结果
 - [`server-rust/CONTRACT.md`](server-rust/CONTRACT.md)：后端接口契约与并行开发约定
 - [`docs/CODE-STANDARDS.md`](docs/CODE-STANDARDS.md)：代码规范与评审清单
 - [`memory/`](memory/)：多 agent 长期记忆（`node devtools/memory/memory.mjs digest`）
 - [`docs/adr/`](docs/adr/)：架构决策记录
-- [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)：生产部署与回滚
+- [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md)：旧 Linux 生产部署与回滚（历史参考，已停用）
 - [nosh 风格重设计](docs/citro-nosh-redesign.md)（**当前视觉**，2026-11 起）
 - [旧版设计规范](docs/citro-design.md)（手账 Paper Desk，已退役，仅作历史对照）
 - [素材与字体清单](docs/citro-assets.md)

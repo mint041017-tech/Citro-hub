@@ -70,6 +70,15 @@ Future<void> _warmGlass() async {
         const Duration(seconds: 3),
       );
     } catch (_) {}
+  } else {
+    // 桌面 / Web 的按钮、卡片和分段控件走 widgets 包的 standard 轻量着色器。
+    // 提前加载这份着色器，避免首屏第一块玻璃先画降级色再异步重绘；
+    // 不碰原生 ShaderLibrary，也不会触发桌面端的 precache 崩溃。
+    try {
+      await LightweightLiquidGlass.preWarm().timeout(
+        const Duration(seconds: 3),
+      );
+    } catch (_) {}
   }
   unawaited(_warmTingyuCover());
 }

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 
@@ -2369,6 +2370,42 @@ class _AiRecipePromptDialogState extends State<_AiRecipePromptDialog> {
   }
 }
 
+/// 裁切封面的后台入口：解码一张原图（isolate 入口必须是顶层函数）。
+@visibleForTesting
+img.Image? decodeCoverImage(Uint8List bytes) {
+  try {
+    return img.decodeImage(bytes);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// 裁切封面的后台入口：裁成正方形 → 缩到 400–1200 → JPEG q90。
+@visibleForTesting
+Uint8List cropCoverImage(Map<String, Object> args) {
+  final source = args['src']! as img.Image;
+  final left = args['left']! as int;
+  final top = args['top']! as int;
+  final side = args['side']! as int;
+  final cropped = img.copyCrop(
+    source,
+    x: left,
+    y: top,
+    width: side,
+    height: side,
+  );
+  final out = math.min(1200, math.max(400, side)).toInt();
+  final resized = out == side
+      ? cropped
+      : img.copyResize(
+          cropped,
+          width: out,
+          height: out,
+          interpolation: img.Interpolation.linear,
+        );
+  return Uint8List.fromList(img.encodeJpg(resized, quality: 90));
+}
+
 class _CoverCropDialog extends StatefulWidget {
   final Uint8List bytes;
   const _CoverCropDialog({required this.bytes});
@@ -2378,7 +2415,9 @@ class _CoverCropDialog extends StatefulWidget {
 
 class _CoverCropDialogState extends State<_CoverCropDialog> {
   final TransformationController _controller = TransformationController();
+  /// null + [_loading] = 还在后台解码；null + ![_loading] = 这张图读不出来。
   img.Image? _source;
+  bool _loading = true;
   bool _fitted = false;
   bool busy = false;
   double _side = 280;
@@ -2389,24 +2428,40 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  /// 大图解码在纯 Dart 里要 380–550 ms（实测 2304×4096），放主线程会直接
+  /// 卡住转场动画。这里整段丢进 isolate；Web 端 `compute` 退化为同线程执行。
+  Future<void> _load() async {
+    img.Image? decoded;
     try {
-      _source = img.decodeImage(widget.bytes);
+      decoded = await compute(decodeCoverImage, widget.bytes);
     } catch (_) {
-      _source = null;
+      decoded = null;
     }
+    if (!mounted) return;
+    setState(() {
+      _source = decoded;
+      _loading = false;
+    });
+    if (decoded != null) _fitIfReady();
+  }
+
+  void _fitIfReady() {
+    if (_source == null || _fitted) return;
+    _side = math.max(
+      200.0,
+      math.min(MediaQuery.sizeOf(context).width - 76, 330.0),
+    );
+    _fit();
+    _fitted = true;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_source != null && !_fitted) {
-      _side = math.max(
-        200.0,
-        math.min(MediaQuery.sizeOf(context).width - 76, 330.0),
-      );
-      _fit();
-      _fitted = true;
-    }
+    _fitIfReady();
   }
 
   void _fit() {
@@ -2453,23 +2508,13 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
           .round()
           .clamp(0, math.max(0, source.height - sideInt))
           .toInt();
-      final cropped = img.copyCrop(
-        source,
-        x: left,
-        y: top,
-        width: sideInt,
-        height: sideInt,
-      );
-      final out = math.min(1200, math.max(400, sideInt)).toInt();
-      final resized = out == sideInt
-          ? cropped
-          : img.copyResize(
-              cropped,
-              width: out,
-              height: out,
-              interpolation: img.Interpolation.linear,
-            );
-      final data = Uint8List.fromList(img.encodeJpg(resized, quality: 90));
+      // 裁切 + 缩放 + JPEG 编码同样在后台（实测 ~60 ms，手机上数倍）。
+      final data = await compute(cropCoverImage, <String, Object>{
+        'src': source,
+        'left': left,
+        'top': top,
+        'side': sideInt,
+      });
       if (!mounted) return;
       Navigator.of(context).pop(data);
     } catch (_) {
@@ -2495,20 +2540,30 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '这张图读不出来',
+                _loading ? '正在读取封面' : '这张图读不出来',
                 style: context.heading(size: CitroType.titleLg, color: c.ink),
               ),
               const SizedBox(height: 6),
               Text(
-                '换一张图片再试',
+                _loading ? '大图解码要一两秒，稍等一下' : '换一张图片再试',
                 style: context.body(size: CitroType.small, color: c.inkSoft),
               ),
               const SizedBox(height: 14),
-              AccentButton(
-                text: '关闭',
-                height: 42,
-                onTap: () => Navigator.pop(context),
-              ),
+              if (_loading)
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    valueColor: AlwaysStoppedAnimation<Color>(c.ink2),
+                  ),
+                )
+              else
+                AccentButton(
+                  text: '关闭',
+                  height: 42,
+                  onTap: () => Navigator.pop(context),
+                ),
             ],
           ),
         ),

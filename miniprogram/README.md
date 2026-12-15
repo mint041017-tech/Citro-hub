@@ -1,6 +1,6 @@
 # Citro 小程序
 
-与 Flutter / Windows / Web 端共享同一套账号和后端（`https://chimu-claw.xyz/trashapi`）
+与 Flutter / Windows / Web 端共享同一套账号和后端（`https://citro.cn/trashapi`）
 的微信原生小程序。当前版本 **0.2.4**，包含四个 tab 和全部二级页面，
 不包含小游戏、社区、AI 对话、一起看与桌面端外壳。
 
@@ -43,9 +43,9 @@ tabBar 的第一项也是首页，二者保持一致。
 
 | 类型 | 域名 | 用途 |
 | --- | --- | --- |
-| request | `https://chimu-claw.xyz` | 全部接口 |
-| downloadFile | `https://chimu-claw.xyz` | 食谱封面 / 步骤图（`/trashapi/media/...`） |
-| downloadFile | `https://obs.chimu-claw.xyz` | 听隅音频 |
+| request | `https://citro.cn` | 全部接口 |
+| downloadFile | `https://citro.cn` | 食谱封面 / 步骤图（`/trashapi/media/...`） |
+| downloadFile | `https://obs.citro.cn` | 听隅音频 |
 
 `<image>` 与 `InnerAudioContext` 都走 downloadFile 域名；图片和音频缺一个都会静默失败。
 域名需完成 ICP 备案，且小程序主体不能是个人。
@@ -113,7 +113,7 @@ node miniprogram-ci/upload.js
 
 - 摸鱼：`GET/PUT /api/moyu/config`；
 - 心情：读写 `citro_todo_v1.moods`，与待办共用一份快照；
-- 听隅：28 条声景，`https://obs.chimu-claw.xyz/ambient%20noise/{id}.wav`；
+- 听隅：28 条声景，`https://obs.citro.cn/ambient%20noise/{id}.wav`；
   单轨播放、循环、15/30/60 分钟定时，页面隐藏即停止并销毁；
 - 食谱：`/api/cook*`，封面/步骤图压缩后以 base64 走 `POST /api/cook/img`。
 
@@ -148,8 +148,8 @@ node miniprogram-ci/upload.js
 
 ## 审核清单
 
-- [ ] 服务器域名：request `chimu-claw.xyz`，downloadFile `chimu-claw.xyz` +
-      `obs.chimu-claw.xyz`；域名已备案；
+- [ ] 服务器域名：request `citro.cn`，downloadFile `citro.cn` +
+      `obs.citro.cn`；域名已备案；
 - [ ] 用户隐私保护指引：声明手机号/邮箱、昵称、食谱图片（相册与相机）、
       待办/日历/记账数据；说明保存位置与删除方式；
 - [ ] 注销账号入口可用，且不要求联系客服；

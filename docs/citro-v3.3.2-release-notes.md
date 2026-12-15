@@ -51,5 +51,5 @@
 ## 部署注意
 
 - 用整包覆盖站点根（保留服务端 `/trashapi`、`/api` 反代与 `gzip_static`）。
-- `latest.json` 随包上传 OBS，`url` 指向 `https://obs.chimu-claw.xyz/web/Citro-web-3.3.2.zip`。
+- `latest.json` 随包上传 OBS，`url` 指向 `https://obs.citro.cn/web/Citro-web-3.3.2.zip`。
 - 首次打开 deferred 页面会多一次分片下载，属预期行为；发布后清一次 CDN 缓存更稳。

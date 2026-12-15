@@ -29,5 +29,5 @@
 ## 验证
 
 - 模拟器（393×852dp）本地 API 测试包逐项实测：平移切页抓到中间帧（整页横向位移+淡入）、我的页无导航栏且文案为「社区成员」、收件箱胶囊、搜索按钮点击后直接键入成功、点击动态区域后搜索框自动收起、步进器数值居中且 `1 → +0.5 → +0.5 → −0.5 = 1.5`。
-- 正式包 `aapt`：versionCode 1506 / versionName 1.5.6 / 三个 ABI；`usesCleartextTraffic=false`；`apksigner` 签名通过；`libapp.so` 含 `chimu-claw.xyz` 与 `open.bigmodel.cn` / `glm-5.3-flash`，无本地测试地址。
+- 正式包 `aapt`：versionCode 1506 / versionName 1.5.6 / 三个 ABI；`usesCleartextTraffic=false`；`apksigner` 签名通过；`libapp.so` 含 `citro.cn` 与 `open.bigmodel.cn` / `glm-5.3-flash`，无本地测试地址。
 - 线上站点本次**未部署**；`index.html` 与本地 `APK/Citro-v1.5.6-release.apk` 已同步。

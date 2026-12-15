@@ -1,0 +1,2534 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" id="themeColorMeta" content="#ece8e1">
+  <meta name="description" content="Citro 无畏契约玩法抽签。无需登录，给自己起个名字，抽一条本局玩法。">
+  <title>玩法抽签 · Citro</title>
+
+  <!-- 提前初始化主题：默认严格采用浅色战术骨白模式，避免首次渲染闪烁 -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('citro.play.hud.theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f1923' : '#ece8e1');
+      } catch (_) {}
+    })();
+  </script>
+
+  <style>
+    /* ==========================================================================
+       设计系统变量：无畏契约战术简报 HUD（默认浅色骨白 / 可切换深色黑曜石）
+       ========================================================================== */
+    :root,
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #ece8e1;
+      --bg-grid: rgba(15, 25, 35, 0.042);
+      --bg-grid-major: rgba(15, 25, 35, 0.075);
+      --surface: #f9f8f5;
+      --surface-elevated: #ffffff;
+      --surface-soft: rgba(15, 25, 35, 0.055);
+      --surface-hover: rgba(15, 25, 35, 0.095);
+      --ink: #0f1923;
+      --ink-soft: #525e69;
+      --ink-muted: #76838f;
+      --line: rgba(15, 25, 35, 0.14);
+      --line-strong: rgba(15, 25, 35, 0.25);
+
+      /* 无畏契约绯红主强调色 */
+      --accent: #ff4655;
+      --accent-hover: #e03746;
+      --accent-tint: rgba(255, 70, 85, 0.085);
+      --accent-glow: rgba(255, 70, 85, 0.26);
+
+      /* 战术青色遥测/在线状态色 */
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-tint: rgba(13, 148, 136, 0.12);
+
+      /* 错误警告色 */
+      --danger: #c81e2b;
+      --danger-tint: rgba(200, 30, 43, 0.1);
+
+      /* 阴影与浮层 */
+      --shadow-hud: 0 10px 28px -12px rgba(15, 25, 35, 0.14);
+      --shadow-cta: 0 10px 24px -10px rgba(255, 70, 85, 0.55);
+      --shadow-dialog: 0 24px 60px -12px rgba(15, 25, 35, 0.34);
+      --backdrop: rgba(15, 25, 35, 0.56);
+      --toast-bg: #0f1923;
+      --toast-ink: #ece8e1;
+
+      /* 战术几何斜切尺寸与字体栈 */
+      --cut-lg: 16px;
+      --cut-md: 12px;
+      --cut-sm: 8px;
+      --font-sans: "DIN Next", "Bahnschrift", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1923;
+      --bg-grid: rgba(236, 232, 225, 0.032);
+      --bg-grid-major: rgba(236, 232, 225, 0.065);
+      --surface: #16222e;
+      --surface-elevated: #1c2b3a;
+      --surface-soft: rgba(236, 232, 225, 0.065);
+      --surface-hover: rgba(236, 232, 225, 0.11);
+      --ink: #ece8e1;
+      --ink-soft: #8b9bb0;
+      --ink-muted: #65768b;
+      --line: rgba(236, 232, 225, 0.12);
+      --line-strong: rgba(236, 232, 225, 0.24);
+
+      --accent: #ff4655;
+      --accent-hover: #ff5c69;
+      --accent-tint: rgba(255, 70, 85, 0.15);
+      --accent-glow: rgba(255, 70, 85, 0.36);
+
+      --teal: #1cd4c0;
+      --teal-dark: #5ef2e1;
+      --teal-tint: rgba(28, 212, 192, 0.14);
+
+      --danger: #ff5b68;
+      --danger-tint: rgba(255, 91, 104, 0.16);
+
+      --shadow-hud: 0 14px 36px -14px rgba(0, 0, 0, 0.58);
+      --shadow-cta: 0 10px 28px -8px rgba(255, 70, 85, 0.48);
+      --shadow-dialog: 0 28px 68px -12px rgba(0, 0, 0, 0.78);
+      --backdrop: rgba(6, 11, 16, 0.76);
+      --toast-bg: #ece8e1;
+      --toast-ink: #0f1923;
+    }
+
+    /* ==========================================================================
+       基础样式与战术坐标网格背景
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
+    }
+
+    html {
+      min-height: 100%;
+      background-color: var(--bg);
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(var(--bg-grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid-major) 1px, transparent 1px);
+      background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+      background-position: -1px -1px;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    body:has(dialog[open]) {
+      overflow: hidden;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    :focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    ::selection {
+      color: #ffffff;
+      background: var(--accent);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ==========================================================================
+       页面容器与顶栏 HUD
+       ========================================================================== */
+    .page {
+      position: relative;
+      display: flex;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: min(100% - 32px, 1120px);
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 0 max(36px, env(safe-area-inset-bottom));
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* 顶栏左侧底角绯红装饰刻痕 */
+    .topbar::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      width: 72px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Citro Logo 展示区：浅色模式正片叠底去白底，深色模式置于骨白斜切徽章内 */
+    .brand-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      line-height: 0;
+      transition: background-color 200ms ease, padding 200ms ease;
+    }
+
+    .brand-logo-img,
+    .brand-logo-svg {
+      display: block;
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+      user-select: none;
+    }
+
+    .brand-logo-img {
+      mix-blend-mode: multiply;
+    }
+
+    [data-theme="dark"] .brand-logo-wrap {
+      padding: 4px 10px;
+      background: #f9f8f5;
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-sm)) 0,
+        100% var(--cut-sm),
+        100% 100%,
+        var(--cut-sm) 100%,
+        0 calc(100% - var(--cut-sm))
+      );
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="dark"] .brand-logo-img,
+    [data-theme="dark"] .brand-logo-svg {
+      height: 34px;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 26px;
+      background: var(--line-strong);
+      flex: 0 0 auto;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 850;
+      line-height: 1.1;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* 主题切换按钮（斜切战术图标键） */
+    .theme-toggle {
+      display: inline-grid;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-soft);
+      cursor: pointer;
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-sm)) 0,
+        100% var(--cut-sm),
+        100% 100%,
+        var(--cut-sm) 100%,
+        0 calc(100% - var(--cut-sm))
+      );
+      transition: background-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    /* 玩家档案胶囊（战术铭牌样式） */
+    .profile {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      max-width: 220px;
+      min-height: 44px;
+      padding: 4px 12px 4px 5px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: pointer;
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-sm)) 0,
+        100% var(--cut-sm),
+        100% 100%,
+        var(--cut-sm) 100%,
+        0 calc(100% - var(--cut-sm))
+      );
+      transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--ease-out);
+    }
+
+    .profile:active {
+      transform: scale(0.98);
+    }
+
+    .avatar {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      place-items: center;
+      color: #ffffff;
+      background: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+      transition: background-color 150ms ease;
+    }
+
+    [data-theme="dark"] .avatar {
+      color: #0f1923;
+      background: var(--ink);
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      line-height: 1.2;
+    }
+
+    .profile-kicker {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .profile-name {
+      max-width: 100%;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .profile-edit-icon {
+      width: 14px;
+      height: 14px;
+      margin-left: 2px;
+      color: var(--ink-muted);
+      transition: color 150ms ease;
+    }
+
+    /* ==========================================================================
+       双栏战术指挥台响应式布局（>= 920px 左 60% / 右 40%）
+       ========================================================================== */
+    .workspace {
+      display: grid;
+      flex: 1;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (min-width: 920px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1.48fr) minmax(320px, 1fr);
+        gap: 32px;
+      }
+    }
+
+    .primary-col {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       主标题区
+       ========================================================================== */
+    .intro {
+      margin-bottom: 20px;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .kicker-mark {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4.8vw, 40px);
+      font-weight: 850;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--ink-soft);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ==========================================================================
+       主抽签舞台（斜切双层 1px 结构边框 + 战术角标 + 扫描与锁定光效）
+       ========================================================================== */
+    .stage-frame {
+      padding: 1px;
+      background: var(--line-strong);
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-lg)) 0,
+        100% var(--cut-lg),
+        100% 100%,
+        var(--cut-lg) 100%,
+        0 calc(100% - var(--cut-lg))
+      );
+      filter: drop-shadow(0 12px 24px rgba(15, 25, 35, 0.08));
+      transition: background-color 220ms ease, filter 220ms ease;
+    }
+
+    [data-theme="dark"] .stage-frame {
+      filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45));
+    }
+
+    .stage-frame.rolling {
+      background: var(--accent);
+      filter: drop-shadow(0 0 18px var(--accent-glow));
+    }
+
+    .stage-frame.result {
+      background: var(--teal);
+    }
+
+    .stage-frame.error {
+      background: var(--danger);
+    }
+
+    .stage {
+      position: relative;
+      display: flex;
+      min-height: 312px;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      overflow: hidden;
+      padding: 26px 28px 22px;
+      background-color: var(--surface);
+      background-image:
+        radial-gradient(var(--bg-grid-major) 1px, transparent 1px),
+        linear-gradient(180deg, var(--accent-tint) 0%, transparent 38%);
+      background-size: 20px 20px, 100% 100%;
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-lg)) 0,
+        100% var(--cut-lg),
+        100% 100%,
+        var(--cut-lg) 100%,
+        0 calc(100% - var(--cut-lg))
+      );
+    }
+
+    /* 顶部绯红战术横条 */
+    .stage::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 55%, var(--teal) 100%);
+      z-index: 3;
+    }
+
+    /* 四角精准校准十字角标 */
+    .stage-bracket {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.45;
+      transition: opacity 200ms ease, border-color 200ms ease;
+    }
+
+    .stage-bracket--tl {
+      top: 12px;
+      left: 12px;
+      border-top: 1.5px solid var(--ink);
+      border-left: 1.5px solid var(--ink);
+    }
+
+    .stage-bracket--tr {
+      top: 12px;
+      right: 18px;
+      border-top: 1.5px solid var(--accent);
+      border-right: 1.5px solid var(--accent);
+    }
+
+    .stage-bracket--bl {
+      bottom: 12px;
+      left: 18px;
+      border-bottom: 1.5px solid var(--teal);
+      border-left: 1.5px solid var(--teal);
+    }
+
+    .stage-bracket--br {
+      bottom: 12px;
+      right: 12px;
+      border-bottom: 1.5px solid var(--ink);
+      border-right: 1.5px solid var(--ink);
+    }
+
+    /* 抽签滚动扫描光条与环境光晕 */
+    .stage-scan {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+      transition: opacity 150ms ease;
+    }
+
+    .stage-scan::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 38%;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--teal), transparent);
+      transform: translateX(-120%);
+    }
+
+    .stage-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 45%, var(--accent-tint) 0%, transparent 70%);
+      transition: opacity 200ms ease;
+    }
+
+    .stage-frame.rolling .stage-scan {
+      opacity: 1;
+    }
+
+    .stage-frame.rolling .stage-scan::after {
+      animation: scan-sweep 0.8s linear infinite;
+    }
+
+    .stage-frame.rolling .stage-glow {
+      opacity: 1;
+      animation: hud-pulse 0.7s ease-in-out infinite alternate;
+    }
+
+    .stage-frame.rolling .stage-bracket {
+      opacity: 0.9;
+    }
+
+    /* 结果锁定扫光动效 */
+    .stage-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      background: linear-gradient(112deg, transparent 22%, rgba(255, 70, 85, 0.16) 44%, rgba(13, 148, 136, 0.2) 55%, transparent 76%);
+    }
+
+    .stage-frame.flash-lock .stage-flash {
+      animation: lock-sweep 580ms var(--ease-out);
+    }
+
+    .stage-header {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stage-label-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .stage-label {
+      margin: 0;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .stage-protocol {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* 战术状态徽标（STANDBY / ROLLING / LOCKED / OFFLINE） */
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+    }
+
+    .stage-badge-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--teal);
+    }
+
+    .stage-badge[data-state="rolling"] {
+      color: var(--accent);
+      background: var(--accent-tint);
+      border-color: rgba(255, 70, 85, 0.32);
+    }
+
+    .stage-badge[data-state="rolling"] .stage-badge-dot {
+      background: var(--accent);
+      animation: pulse 0.55s ease-in-out infinite alternate;
+    }
+
+    .stage-badge[data-state="result"] {
+      color: var(--teal-dark);
+      background: var(--teal-tint);
+      border-color: rgba(13, 148, 136, 0.34);
+    }
+
+    .stage-badge[data-state="result"] .stage-badge-dot {
+      background: var(--teal);
+    }
+
+    .stage-badge[data-state="error"] {
+      color: var(--danger);
+      background: var(--danger-tint);
+      border-color: rgba(200, 30, 43, 0.34);
+    }
+
+    .stage-badge[data-state="error"] .stage-badge-dot {
+      background: var(--danger);
+    }
+
+    .stage-copy {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      min-height: 152px;
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      padding: 10px 0;
+    }
+
+    .stage-text {
+      margin: 0;
+      color: var(--ink);
+      font-size: 31px;
+      font-weight: 850;
+      line-height: 1.38;
+      letter-spacing: -0.025em;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+      user-select: text;
+    }
+
+    .stage-text.medium {
+      font-size: 25px;
+      line-height: 1.48;
+    }
+
+    .stage-text.long {
+      font-size: 20px;
+      line-height: 1.62;
+    }
+
+    .stage-text.rolling {
+      color: var(--accent);
+    }
+
+    .stage-text.error {
+      color: var(--danger);
+    }
+
+    .stage-note {
+      min-height: 22px;
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.65;
+    }
+
+    .stage-footer {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .pool-status {
+      display: inline-flex;
+      min-width: 0;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      color: var(--ink-soft);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      background: var(--teal);
+    }
+
+    .pool-status.loading .status-dot {
+      background: var(--accent);
+      animation: pulse 0.85s ease-in-out infinite alternate;
+    }
+
+    .pool-status.error {
+      color: var(--danger);
+    }
+
+    .pool-status.error .status-dot {
+      background: var(--danger);
+    }
+
+    .sync-button {
+      display: inline-flex;
+      min-width: 40px;
+      min-height: 40px;
+      align-items: center;
+      justify-content: center;
+      margin: -6px -6px -6px 0;
+      padding: 8px;
+      border: 1px solid transparent;
+      color: var(--ink-soft);
+      background: transparent;
+      cursor: pointer;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .sync-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .sync-button.loading .icon,
+    .community-refresh.loading .icon {
+      animation: spin 0.9s linear infinite;
+    }
+
+    /* ==========================================================================
+       操作按钮区（斜切无畏契约绯红主按钮 + 战术复制按钮）
+       ========================================================================== */
+    .actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 56px;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .button {
+      position: relative;
+      display: inline-flex;
+      min-height: 54px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 24px;
+      border: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-md)) 0,
+        100% var(--cut-md),
+        100% 100%,
+        var(--cut-md) 100%,
+        0 calc(100% - var(--cut-md))
+      );
+      transition: transform 140ms var(--ease-out), background-color 150ms ease, opacity 150ms ease, color 150ms ease;
+    }
+
+    .button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.42;
+    }
+
+    .button-primary {
+      color: #ffffff;
+      background: var(--accent);
+      box-shadow: var(--shadow-cta);
+    }
+
+    .button-secondary {
+      padding: 0;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+    }
+
+    .button-secondary.copied {
+      color: var(--teal-dark);
+      background: var(--teal-tint);
+      border-color: var(--teal);
+    }
+
+    .button-quiet {
+      min-height: 44px;
+      padding: 0 16px;
+      color: var(--ink-soft);
+      background: transparent;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .privacy-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin: 14px 0 0;
+      color: var(--ink-soft);
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    @media (min-width: 920px) {
+      .privacy-note {
+        justify-content: flex-start;
+        text-align: left;
+      }
+    }
+
+    .privacy-note .icon {
+      width: 14px;
+      height: 14px;
+      color: var(--ink-muted);
+    }
+
+    /* ==========================================================================
+       右侧实时战报流：大家的抽签
+       ========================================================================== */
+    .community-section {
+      min-width: 0;
+    }
+
+    .community-frame {
+      padding: 1px;
+      background: var(--line-strong);
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-md)) 0,
+        100% var(--cut-md),
+        100% 100%,
+        var(--cut-md) 100%,
+        0 calc(100% - var(--cut-md))
+      );
+      filter: drop-shadow(0 10px 22px rgba(15, 25, 35, 0.06));
+    }
+
+    [data-theme="dark"] .community-frame {
+      filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.4));
+    }
+
+    .community-panel {
+      background: var(--surface);
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-md)) 0,
+        100% var(--cut-md),
+        100% 100%,
+        var(--cut-md) 100%,
+        0 calc(100% - var(--cut-md))
+      );
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-elevated);
+    }
+
+    .section-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal-dark);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .section-count {
+      display: inline-grid;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 7px;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+    }
+
+    .community-list {
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    @media (min-width: 920px) {
+      .community-list {
+        max-height: 492px;
+        overflow-y: auto;
+      }
+    }
+
+    .community-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      transition: background-color 140ms ease;
+    }
+
+    .community-item:last-child {
+      border-bottom: 0;
+    }
+
+    .community-item.mine {
+      background: linear-gradient(90deg, var(--accent-tint) 0%, transparent 80%);
+    }
+
+    .community-item.mine::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent);
+    }
+
+    .community-avatar {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      color: var(--ink-soft);
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 800;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+    }
+
+    .community-item.mine .community-avatar {
+      color: #ffffff;
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    .community-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .community-name-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .community-name {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .community-item.mine .community-name {
+      color: var(--accent);
+    }
+
+    .mine-tag {
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-tint);
+      border: 1px solid rgba(255, 70, 85, 0.25);
+      flex: 0 0 auto;
+    }
+
+    .community-time {
+      flex: 0 0 auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+
+    .community-text {
+      margin: 0;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .community-state {
+      padding: 32px 20px;
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       页脚
+       ========================================================================== */
+    .page-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 36px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .footer-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    /* ==========================================================================
+       原生斜切战术弹窗（首次起名 & 修改昵称）
+       ========================================================================== */
+    dialog {
+      width: min(440px, calc(100% - 32px));
+      max-height: calc(100dvh - 32px);
+      padding: 1px;
+      overflow: visible;
+      border: 0;
+      color: var(--ink);
+      background: var(--line-strong);
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-lg)) 0,
+        100% var(--cut-lg),
+        100% 100%,
+        var(--cut-lg) 100%,
+        0 calc(100% - var(--cut-lg))
+      );
+      filter: drop-shadow(0 24px 48px rgba(15, 25, 35, 0.32));
+    }
+
+    dialog::backdrop {
+      background: var(--backdrop);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    dialog[open] {
+      animation: dialog-in 240ms var(--ease-out) both;
+    }
+
+    .dialog-body {
+      position: relative;
+      max-height: calc(100dvh - 34px);
+      overflow-y: auto;
+      padding: 30px;
+      background: var(--surface);
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cut-lg)) 0,
+        100% var(--cut-lg),
+        100% 100%,
+        var(--cut-lg) 100%,
+        0 calc(100% - var(--cut-lg))
+      );
+    }
+
+    .dialog-body::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent);
+    }
+
+    .dialog-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand-logo-wrap--dialog .brand-logo-img,
+    .brand-logo-wrap--dialog .brand-logo-svg {
+      height: 50px;
+    }
+
+    [data-theme="dark"] .brand-logo-wrap--dialog .brand-logo-img,
+    [data-theme="dark"] .brand-logo-wrap--dialog .brand-logo-svg {
+      height: 40px;
+    }
+
+    .dialog-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .dialog-topline {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 850;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .dialog-close {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      margin: -6px -6px 0 0;
+      place-items: center;
+      border: 1px solid var(--line);
+      color: var(--ink-soft);
+      background: var(--surface-soft);
+      cursor: pointer;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .dialog-description {
+      margin: 10px 0 22px;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field-count {
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .name-input {
+      width: 100%;
+      min-height: 50px;
+      padding: 0 16px;
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      background: var(--surface-elevated);
+      caret-color: var(--accent);
+      font-size: 16px;
+      font-weight: 600;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .name-input::placeholder {
+      color: var(--ink-muted);
+      opacity: 1;
+    }
+
+    .name-input:focus {
+      border-color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .field-error {
+      min-height: 20px;
+      margin: 8px 0 0;
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .dialog-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .dialog-actions .button {
+      width: 100%;
+    }
+
+    .dialog-footnote {
+      margin: 16px 0 0;
+      color: var(--ink-muted);
+      font-size: 11px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       浮动 Toast 与无脚本提示
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      z-index: 60;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      width: max-content;
+      max-width: calc(100% - 36px);
+      padding: 10px 20px;
+      color: var(--toast-ink);
+      background: var(--toast-bg);
+      border-left: 3px solid var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.45;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -10px);
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+      transition: opacity 160ms ease, transform 220ms var(--ease-out);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .noscript {
+      position: fixed;
+      z-index: 80;
+      inset: 0;
+      display: grid;
+      padding: 24px;
+      place-items: center;
+      color: var(--ink);
+      background: var(--bg);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       关键帧动画与交互悬停态
+       ========================================================================== */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scan-sweep {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(370%); }
+    }
+
+    @keyframes hud-pulse {
+      from { opacity: 0.35; }
+      to { opacity: 0.9; }
+    }
+
+    @keyframes lock-sweep {
+      0% { opacity: 0; transform: translateX(-40%); }
+      35% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(40%); }
+    }
+
+    @keyframes dialog-in {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @media (hover: hover) {
+      .theme-toggle:hover {
+        color: var(--ink);
+        background: var(--surface-elevated);
+      }
+
+      .profile:hover {
+        background: var(--surface-elevated);
+        border-color: var(--accent);
+      }
+
+      .profile:hover .avatar {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      .profile:hover .profile-edit-icon {
+        color: var(--accent);
+      }
+
+      .button-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .button-secondary:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--surface-elevated);
+      }
+
+      .button-quiet:hover:not(:disabled),
+      .sync-button:hover:not(:disabled) {
+        color: var(--ink);
+        background: var(--surface-soft);
+      }
+
+      .community-item:hover {
+        background: var(--surface-soft);
+      }
+
+      .community-item.mine:hover {
+        background: linear-gradient(90deg, var(--accent-tint) 0%, var(--surface-soft) 100%);
+      }
+
+      .dialog-close:hover {
+        color: var(--ink);
+        background: var(--surface-hover);
+      }
+    }
+
+    /* ==========================================================================
+       移动端响应式适配
+       ========================================================================== */
+    @media (max-width: 600px) {
+      .page {
+        width: calc(100% - 28px);
+      }
+
+      .topbar {
+        margin-bottom: 24px;
+      }
+
+      .brand-logo-img,
+      .brand-logo-svg {
+        height: 38px;
+      }
+
+      [data-theme="dark"] .brand-logo-img,
+      [data-theme="dark"] .brand-logo-svg {
+        height: 30px;
+      }
+
+      .brand-name {
+        font-size: 16px;
+      }
+
+      .stage {
+        min-height: 276px;
+        padding: 22px 20px 18px;
+      }
+
+      .stage-text {
+        font-size: 26px;
+      }
+
+      .stage-text.medium {
+        font-size: 22px;
+      }
+
+      .stage-text.long {
+        font-size: 18px;
+      }
+
+      .stage-protocol {
+        display: none;
+      }
+
+      .dialog-body {
+        padding: 24px 22px;
+      }
+
+      .page-footer {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .page {
+        width: calc(100% - 24px);
+      }
+
+      .brand-divider,
+      .brand-text {
+        display: none;
+      }
+
+      .profile {
+        max-width: 175px;
+      }
+
+      .stage-text {
+        font-size: 23px;
+      }
+
+      .stage-text.medium {
+        font-size: 20px;
+      }
+
+      .stage-text.long {
+        font-size: 17px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page" id="app" inert>
+    <!-- 顶部战术导航栏 -->
+    <header class="topbar">
+      <div class="brand" aria-label="Citro">
+        <span class="brand-logo-wrap">
+          <img
+            src="citro-logo.png"
+            alt="Citro"
+            class="brand-logo-img"
+            onerror="this.hidden=true; if (this.nextElementSibling) this.nextElementSibling.hidden=false;"
+          >
+          <!-- citro-logo.png 缺失时的忠实矢量兜底 SVG -->
+          <svg class="brand-logo-svg" viewBox="0 0 230 175" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Citro" hidden>
+            <g transform="rotate(-8 102 68)">
+              <path d="M48 75 A56 54 0 0 1 154 66" stroke="#F7941D" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M58 72 C60 55 72 41 87 38 C91 49 94 61 95 72 C84 72 69 73 58 72 Z" fill="#F7941D"/>
+              <path d="M93 36 C105 34 117 37 125 43 C119 54 112 64 106 72 C102 61 98 48 93 36 Z" fill="#F7941D"/>
+              <path d="M130 47 C139 54 145 64 147 73 C136 74 124 73 114 72 C119 63 125 55 130 47 Z" fill="#F7941D"/>
+              <path d="M70 63 L76 55 M78 65 L83 58 M104 45 L105 56 M112 46 L110 56 M128 60 L134 66" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+            </g>
+            <g>
+              <path d="M142 50 C134 36 138 18 148 11 C159 17 166 32 162 46 C157 52 148 53 142 50 Z" fill="#FFFFFF" stroke="#62B482" stroke-width="4.2" stroke-linejoin="round"/>
+              <path d="M148 19 C150 31 151 42 152 53 M150 32 L143 27 M151 39 L157 33" stroke="#62B482" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M147 75 C146 58 158 43 179 39 C190 41 196 45 198 48 C196 63 184 79 164 82 C156 83 150 80 147 75 Z" fill="#FFFFFF" stroke="#62B482" stroke-width="4.4" stroke-linejoin="round"/>
+              <path d="M149 77 C163 67 177 56 189 48 M166 64 L164 53 M176 57 L174 48 M164 67 L176 69" stroke="#62B482" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M146 76 C158 80 169 86 175 95" stroke="#62B482" stroke-width="3.6" stroke-linecap="round"/>
+            </g>
+            <g stroke="#F7941D" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M52 93 C58 83 56 72 45 72 C29 72 15 92 15 111 C15 126 26 132 42 128 C53 125 63 117 70 107" stroke-width="11"/>
+              <path d="M74 96 C71 108 69 119 72 125 C75 129 83 125 90 116" stroke-width="10"/>
+              <circle cx="77" cy="79" r="5.8" fill="#F7941D" stroke="none"/>
+              <path d="M90 88 C108 82 132 79 152 81" stroke-width="9"/>
+              <path d="M111 85 C106 101 103 117 104 127" stroke-width="10"/>
+              <path d="M135 90 C131 104 128 117 126 127" stroke-width="10"/>
+              <path d="M126 95 C135 83 151 80 159 86 C166 91 163 102 150 108 C142 111 135 111 133 110 C143 116 155 124 170 128 C180 131 190 130 198 125" stroke-width="9.5"/>
+              <path d="M189 96 C177 96 168 106 168 116 C168 124 175 128 184 126 C194 123 201 113 200 104 C199 98 194 95 189 96 Z" stroke-width="9"/>
+              <path d="M196 112 C204 114 212 108 219 101" stroke-width="7.5"/>
+              <path d="M32 146 C49 138 69 133 88 131" stroke-width="5.5"/>
+            </g>
+            <g>
+              <path d="M72 143 C81 153 92 158 103 159 L101 138 C91 139 81 141 72 143 Z" fill="#62B482"/>
+              <path d="M107 137 L109 159 C120 159 131 156 140 150 L127 136 C120 136 114 136 107 137 Z" fill="#62B482"/>
+              <path d="M132 136 L145 147 C151 142 155 138 158 134 C150 134 141 135 132 136 Z" fill="#62B482"/>
+              <path d="M87 146 L91 151 M116 144 L118 151 M125 144 L128 148 M142 139 L146 141" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M64 146 C84 171 136 173 164 139" stroke="#62B482" stroke-width="5.5" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-name">CITRO</span>
+          <span class="brand-tag">VAL // DRAW</span>
+        </span>
+      </div>
+
+      <div class="topbar-controls">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换到深色模式" title="切换到深色模式">
+          <svg class="icon" id="themeIconMoon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon" id="themeIconSun" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+
+        <button class="profile" id="profileButton" type="button" aria-label="修改昵称">
+          <span class="avatar" id="avatar" aria-hidden="true"></span>
+          <span class="profile-meta">
+            <span class="profile-kicker">AGENT</span>
+            <span class="profile-name" id="profileName"></span>
+          </span>
+          <svg class="icon profile-edit-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 双栏指挥台主体 -->
+    <div class="workspace">
+      <!-- 左栏：标题介绍 + 主抽签舞台 + 操作按钮 -->
+      <div class="primary-col">
+        <section class="intro" aria-labelledby="pageTitle">
+          <p class="kicker">
+            <span class="kicker-mark" aria-hidden="true"></span>
+            <span>VALORANT // RANDOMIZER</span>
+          </p>
+          <h1 id="pageTitle">无畏契约 · 玩法抽签</h1>
+          <p class="subtitle">不知道这局怎么玩？抽一个，整活正式开始。</p>
+        </section>
+
+        <div class="stage-frame" id="stageFrame">
+          <section class="stage" aria-label="抽签结果">
+            <div class="stage-scan" aria-hidden="true"></div>
+            <div class="stage-glow" aria-hidden="true"></div>
+            <div class="stage-flash" aria-hidden="true"></div>
+            <span class="stage-bracket stage-bracket--tl" aria-hidden="true"></span>
+            <span class="stage-bracket stage-bracket--tr" aria-hidden="true"></span>
+            <span class="stage-bracket stage-bracket--bl" aria-hidden="true"></span>
+            <span class="stage-bracket stage-bracket--br" aria-hidden="true"></span>
+
+            <div class="stage-header">
+              <div class="stage-label-group">
+                <p class="stage-label">本局玩法</p>
+                <span class="stage-protocol">PROTOCOL // LOADOUT</span>
+              </div>
+              <span class="stage-badge" id="stageStatusBadge" data-state="idle">
+                <span class="stage-badge-dot" aria-hidden="true"></span>
+                <span id="stageStatusText">STANDBY</span>
+              </span>
+            </div>
+
+            <div class="stage-copy">
+              <p class="stage-text" id="stageText">这局怎么玩，交给随机。</p>
+              <p class="stage-note" id="stageNote">正在从服务器获取签池…</p>
+            </div>
+
+            <div class="stage-footer">
+              <div class="pool-status loading" id="poolStatus" role="status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="poolStatusText">正在连接服务器</span>
+              </div>
+              <button class="sync-button loading" id="syncButton" type="button" aria-label="重新从服务器获取签池" title="重新从服务器获取签池">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div class="actions">
+          <button class="button button-primary" id="drawButton" type="button" disabled>
+            <svg class="icon" id="drawIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg>
+            <span id="drawButtonText">加载签池…</span>
+          </button>
+          <button class="button button-secondary" id="copyButton" type="button" aria-label="复制本次抽签结果" title="复制结果" disabled>
+            <svg class="icon" id="copyIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/></svg>
+          </button>
+        </div>
+
+        <p class="privacy-note">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <span>无需登录，抽签会以游客身份同步到大家的抽签。</span>
+        </p>
+      </div>
+
+      <!-- 右栏：实时全站抽签记录 -->
+      <section class="community-section" aria-labelledby="communityTitle">
+        <div class="community-frame">
+          <div class="community-panel">
+            <div class="section-heading">
+              <div class="section-title-group">
+                <span class="section-kicker">LIVE LOG // GLOBAL FEED</span>
+                <h2 class="section-title" id="communityTitle">大家的抽签 <span class="section-count" id="communityCount">0</span></h2>
+              </div>
+              <button class="sync-button community-refresh" id="communityRefresh" type="button" aria-label="刷新大家的抽签" title="刷新大家的抽签">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              </button>
+            </div>
+            <ul class="community-list" id="communityList"></ul>
+            <p class="community-state" id="communityState" role="status">正在同步全站记录…</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="page-footer">
+      <span>玩法仅供参考，快乐第一。</span>
+      <span class="footer-code">CITRO // TACTICAL BRIEFING HUD</span>
+    </footer>
+  </main>
+
+  <!-- 首次进入起名弹窗（不可通过 Esc 跳过） -->
+  <dialog id="onboardingDialog" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription">
+    <form class="dialog-body" id="onboardingForm" novalidate>
+      <div class="dialog-brand-row">
+        <span class="brand-logo-wrap brand-logo-wrap--dialog">
+          <img
+            src="citro-logo.png"
+            alt="Citro"
+            class="brand-logo-img"
+            onerror="this.hidden=true; if (this.nextElementSibling) this.nextElementSibling.hidden=false;"
+          >
+          <svg class="brand-logo-svg" viewBox="0 0 230 175" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Citro" hidden>
+            <g transform="rotate(-8 102 68)">
+              <path d="M48 75 A56 54 0 0 1 154 66" stroke="#F7941D" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M58 72 C60 55 72 41 87 38 C91 49 94 61 95 72 C84 72 69 73 58 72 Z" fill="#F7941D"/>
+              <path d="M93 36 C105 34 117 37 125 43 C119 54 112 64 106 72 C102 61 98 48 93 36 Z" fill="#F7941D"/>
+              <path d="M130 47 C139 54 145 64 147 73 C136 74 124 73 114 72 C119 63 125 55 130 47 Z" fill="#F7941D"/>
+              <path d="M70 63 L76 55 M78 65 L83 58 M104 45 L105 56 M112 46 L110 56 M128 60 L134 66" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+            </g>
+            <g>
+              <path d="M142 50 C134 36 138 18 148 11 C159 17 166 32 162 46 C157 52 148 53 142 50 Z" fill="#FFFFFF" stroke="#62B482" stroke-width="4.2" stroke-linejoin="round"/>
+              <path d="M148 19 C150 31 151 42 152 53 M150 32 L143 27 M151 39 L157 33" stroke="#62B482" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M147 75 C146 58 158 43 179 39 C190 41 196 45 198 48 C196 63 184 79 164 82 C156 83 150 80 147 75 Z" fill="#FFFFFF" stroke="#62B482" stroke-width="4.4" stroke-linejoin="round"/>
+              <path d="M149 77 C163 67 177 56 189 48 M166 64 L164 53 M176 57 L174 48 M164 67 L176 69" stroke="#62B482" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M146 76 C158 80 169 86 175 95" stroke="#62B482" stroke-width="3.6" stroke-linecap="round"/>
+            </g>
+            <g stroke="#F7941D" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M52 93 C58 83 56 72 45 72 C29 72 15 92 15 111 C15 126 26 132 42 128 C53 125 63 117 70 107" stroke-width="11"/>
+              <path d="M74 96 C71 108 69 119 72 125 C75 129 83 125 90 116" stroke-width="10"/>
+              <circle cx="77" cy="79" r="5.8" fill="#F7941D" stroke="none"/>
+              <path d="M90 88 C108 82 132 79 152 81" stroke-width="9"/>
+              <path d="M111 85 C106 101 103 117 104 127" stroke-width="10"/>
+              <path d="M135 90 C131 104 128 117 126 127" stroke-width="10"/>
+              <path d="M126 95 C135 83 151 80 159 86 C166 91 163 102 150 108 C142 111 135 111 133 110 C143 116 155 124 170 128 C180 131 190 130 198 125" stroke-width="9.5"/>
+              <path d="M189 96 C177 96 168 106 168 116 C168 124 175 128 184 126 C194 123 201 113 200 104 C199 98 194 95 189 96 Z" stroke-width="9"/>
+              <path d="M196 112 C204 114 212 108 219 101" stroke-width="7.5"/>
+              <path d="M32 146 C49 138 69 133 88 131" stroke-width="5.5"/>
+            </g>
+            <g>
+              <path d="M72 143 C81 153 92 158 103 159 L101 138 C91 139 81 141 72 143 Z" fill="#62B482"/>
+              <path d="M107 137 L109 159 C120 159 131 156 140 150 L127 136 C120 136 114 136 107 137 Z" fill="#62B482"/>
+              <path d="M132 136 L145 147 C151 142 155 138 158 134 C150 134 141 135 132 136 Z" fill="#62B482"/>
+              <path d="M87 146 L91 151 M116 144 L118 151 M125 144 L128 148 M142 139 L146 141" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M64 146 C84 171 136 173 164 139" stroke="#62B482" stroke-width="5.5" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </span>
+        <span class="dialog-kicker">AGENT // INIT</span>
+      </div>
+      <h2 class="dialog-title" id="onboardingTitle">先给自己起个名字</h2>
+      <p class="dialog-description" id="onboardingDescription">不用注册，也不用登录。名字会以「游客·」前缀显示在大家的抽签里。</p>
+      <label class="field-label" for="onboardingName">
+        <span>你的名字</span>
+        <span class="field-count" id="onboardingCount">0/5</span>
+      </label>
+      <input class="name-input" id="onboardingName" name="name" type="text" placeholder="例如：橘子汽水" maxlength="5" autocomplete="nickname" autocapitalize="off" spellcheck="false" aria-describedby="onboardingError" required>
+      <p class="field-error" id="onboardingError" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="button button-primary" type="submit">就用这个名字</button>
+      </div>
+      <p class="dialog-footnote">2–5 个中文 · 首次进入必须起名</p>
+    </form>
+  </dialog>
+
+  <!-- 修改名字弹窗 -->
+  <dialog id="renameDialog" aria-labelledby="renameTitle">
+    <form class="dialog-body" id="renameForm" novalidate>
+      <div class="dialog-topline">
+        <div>
+          <span class="dialog-kicker">AGENT // RENAME</span>
+          <h2 class="dialog-title" id="renameTitle">修改名字</h2>
+        </div>
+        <button class="dialog-close" id="closeRenameButton" type="button" aria-label="关闭">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="dialog-description">只修改当前浏览器显示的名字，已有记录保留原来的名字。</p>
+      <label class="field-label" for="renameName">
+        <span>你的名字</span>
+        <span class="field-count" id="renameCount">0/5</span>
+      </label>
+      <input class="name-input" id="renameName" name="name" type="text" maxlength="5" autocomplete="nickname" autocapitalize="off" spellcheck="false" aria-describedby="renameError" required>
+      <p class="field-error" id="renameError" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="button button-primary" type="submit">保存名字</button>
+        <button class="button button-quiet" id="cancelRenameButton" type="button">取消</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
+  <noscript><div class="noscript">请启用 JavaScript 后使用玩法抽签。</div></noscript>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         接口常量与校验规则（与原版 100% 保持一致）
+         ======================================================================== */
+      const API_BASE = 'https://citro.cn/trashapi';
+      const POOL_URL = `${API_BASE}/api/play/puns`;
+      const PLAY_URL = `${API_BASE}/api/play`;
+      const STORAGE_KEY = 'citro.play.standalone.v1';
+      const THEME_STORAGE_KEY = 'citro.play.hud.theme';
+      const NAME_RE = /^[\u4e00-\u9fa5]{2,5}$/;
+
+      /* ========================================================================
+         DOM 引用
+         ======================================================================== */
+      const $ = (id) => document.getElementById(id);
+      const app = $('app');
+      const themeToggle = $('themeToggle');
+      const themeIconSun = $('themeIconSun');
+      const themeIconMoon = $('themeIconMoon');
+      const themeColorMeta = $('themeColorMeta');
+      const onboardingDialog = $('onboardingDialog');
+      const renameDialog = $('renameDialog');
+      const onboardingForm = $('onboardingForm');
+      const renameForm = $('renameForm');
+      const onboardingName = $('onboardingName');
+      const renameName = $('renameName');
+      const onboardingError = $('onboardingError');
+      const renameError = $('renameError');
+      const profileButton = $('profileButton');
+      const profileName = $('profileName');
+      const avatar = $('avatar');
+      const stageFrame = $('stageFrame');
+      const stageStatusBadge = $('stageStatusBadge');
+      const stageStatusText = $('stageStatusText');
+      const stageText = $('stageText');
+      const stageNote = $('stageNote');
+      const drawButton = $('drawButton');
+      const drawButtonText = $('drawButtonText');
+      const drawIcon = $('drawIcon');
+      const copyButton = $('copyButton');
+      const copyIcon = $('copyIcon');
+      const syncButton = $('syncButton');
+      const poolStatus = $('poolStatus');
+      const poolStatusText = $('poolStatusText');
+      const communityList = $('communityList');
+      const communityCount = $('communityCount');
+      const communityState = $('communityState');
+      const communityRefresh = $('communityRefresh');
+      const toast = $('toast');
+      const announcer = $('announcer');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      /* ========================================================================
+         应用状态
+         ======================================================================== */
+      let playerName = '';
+      let deviceId = '';
+      let pool = [];
+      let community = [];
+      let communityLoading = false;
+      let communityVersion = 0;
+      let communityRequestId = 0;
+      let poolLoading = false;
+      let rolling = false;
+      let stopRolling = false;
+      let currentResult = null;
+      let toastTimer = 0;
+      let copyResetTimer = 0;
+
+      const DICE_SVG = '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>';
+      const STOP_SVG = '<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/>';
+      const COPY_SVG = '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/>';
+      const CHECK_SVG = '<path d="M20 6 9 17l-5-5"/>';
+
+      /* ========================================================================
+         主题控制（默认浅色骨白主题，支持一键切换黑曜石深色主题）
+         ======================================================================== */
+      function applyTheme(theme, persist = false) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        if (themeColorMeta) {
+          themeColorMeta.setAttribute('content', next === 'dark' ? '#0f1923' : '#ece8e1');
+        }
+        themeIconSun.hidden = next === 'light';
+        themeIconMoon.hidden = next === 'dark';
+        const tip = next === 'light' ? '切换到深色模式' : '切换到浅色模式';
+        themeToggle.setAttribute('aria-label', tip);
+        themeToggle.setAttribute('title', tip);
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, next);
+          } catch (_) {}
+        }
+      }
+
+      function initTheme() {
+        let initial = 'light';
+        try {
+          const saved = localStorage.getItem(THEME_STORAGE_KEY);
+          if (saved === 'dark' || saved === 'light') initial = saved;
+        } catch (_) {}
+        applyTheme(initial, false);
+      }
+
+      /* ========================================================================
+         基础工具与持久化
+         ======================================================================== */
+      function normalizeName(value) {
+        return String(value || '').trim().replace(/\s+/g, ' ');
+      }
+
+      function validName(value) {
+        return NAME_RE.test(value);
+      }
+
+      function createDeviceId() {
+        const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        const bytes = crypto.getRandomValues(new Uint8Array(20));
+        return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add('show');
+        toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function loadSaved() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (!raw || typeof raw !== 'object') return;
+          const name = normalizeName(raw.name);
+          if (validName(name)) playerName = name;
+          if (typeof raw.deviceId === 'string' && /^[a-z0-9]{12,40}$/.test(raw.deviceId)) {
+            deviceId = raw.deviceId;
+          }
+        } catch (_) {}
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, name: playerName, deviceId }));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function renderProfile() {
+        profileName.textContent = playerName;
+        avatar.textContent = Array.from(playerName)[0] || '';
+        profileButton.setAttribute('aria-label', `修改昵称，当前名字：${playerName}`);
+      }
+
+      function formatTime(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const sameDay = date.toDateString() === now.toDateString();
+        const time = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+        if (sameDay) return `今天 ${time}`;
+        return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) + ' ' + time;
+      }
+
+      /* ========================================================================
+         剪贴板复制（Clipboard API + execCommand 兜底）
+         ======================================================================== */
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return;
+          } catch (_) {}
+        }
+        return new Promise((resolve, reject) => {
+          const field = document.createElement('textarea');
+          field.value = text;
+          field.setAttribute('readonly', '');
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const ok = document.execCommand('copy');
+          field.remove();
+          if (ok) resolve();
+          else reject(new Error('copy failed'));
+        });
+      }
+
+      function resultText(record) {
+        return `Citro · 无畏契约玩法抽签\n${record.name}：${record.text}`;
+      }
+
+      async function copyResult(record) {
+        try {
+          await copyText(resultText(record));
+          window.clearTimeout(copyResetTimer);
+          copyIcon.innerHTML = CHECK_SVG;
+          copyButton.classList.add('copied');
+          copyResetTimer = window.setTimeout(() => {
+            copyIcon.innerHTML = COPY_SVG;
+            copyButton.classList.remove('copied');
+          }, 1800);
+          showToast('抽签结果已复制');
+        } catch (_) {
+          showToast('复制失败，请选中签面文字手动复制');
+        }
+      }
+
+      /* ========================================================================
+         网络请求封装（15s 超时 + 禁缓存 + 省略凭据）
+         ======================================================================== */
+      async function requestJson(url, options = {}) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch(url, {
+            credentials: 'omit',
+            cache: 'no-store',
+            ...options,
+            signal: controller.signal,
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) {
+            const error = new Error(data?.err || `请求失败（${response.status}）`);
+            error.status = response.status;
+            error.body = data;
+            throw error;
+          }
+          return data;
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      }
+
+      /* ========================================================================
+         大家的抽签（防竞态全站记录同步）
+         ======================================================================== */
+      function renderCommunity() {
+        communityList.replaceChildren();
+        communityCount.textContent = String(community.length);
+        communityRefresh.classList.toggle('loading', communityLoading);
+        communityRefresh.disabled = communityLoading;
+        communityState.hidden = community.length > 0 && !communityLoading && !communityState.dataset.error;
+
+        for (const record of community.slice(0, 20)) {
+          const item = document.createElement('li');
+          item.className = `community-item${record.you ? ' mine' : ''}`;
+
+          const avatarEl = document.createElement('span');
+          avatarEl.className = 'community-avatar';
+          avatarEl.setAttribute('aria-hidden', 'true');
+          avatarEl.textContent = Array.from(record.name).at(-1) || '?';
+
+          const body = document.createElement('div');
+          const row = document.createElement('div');
+          row.className = 'community-row';
+
+          const nameWrap = document.createElement('div');
+          nameWrap.className = 'community-name-wrap';
+
+          const nameEl = document.createElement('span');
+          nameEl.className = 'community-name';
+          nameEl.textContent = record.you ? '你' : record.name;
+          nameWrap.appendChild(nameEl);
+
+          if (record.you) {
+            const tag = document.createElement('span');
+            tag.className = 'mine-tag';
+            tag.textContent = 'YOU';
+            nameWrap.appendChild(tag);
+          }
+
+          const timeEl = document.createElement('time');
+          timeEl.className = 'community-time';
+          timeEl.dateTime = new Date(record.ts).toISOString();
+          timeEl.textContent = formatTime(record.ts);
+
+          const textEl = document.createElement('p');
+          textEl.className = 'community-text';
+          textEl.textContent = record.text;
+
+          row.append(nameWrap, timeEl);
+          body.append(row, textEl);
+          item.append(avatarEl, body);
+          communityList.appendChild(item);
+        }
+      }
+
+      function applyCommunity(data) {
+        communityVersion++;
+        communityLoading = false;
+        community = (Array.isArray(data?.records) ? data.records : [])
+          .filter((record) => record && typeof record.t === 'string' && record.t.trim() &&
+            Number.isFinite(record.ts) && Math.abs(record.ts) < 8.64e15)
+          .slice(0, 40)
+          .map((record) => ({
+            text: record.t.trim(),
+            ts: record.ts,
+            name: typeof record.name === 'string' && record.name.trim() ? record.name.trim() : '游客',
+            you: record.you === true,
+          }));
+        delete communityState.dataset.error;
+        if (communityLoading) {
+          communityState.textContent = '正在刷新全站记录…';
+        } else if (community.length === 0) {
+          communityState.textContent = '还没有人抽，做第一个吧。';
+        }
+        renderCommunity();
+      }
+
+      async function loadCommunity() {
+        if (communityLoading) return;
+        communityLoading = true;
+        const version = communityVersion;
+        const requestId = ++communityRequestId;
+        delete communityState.dataset.error;
+        communityState.hidden = false;
+        communityState.textContent = community.length ? '正在刷新全站记录…' : '正在同步全站记录…';
+        renderCommunity();
+        try {
+          const query = deviceId ? `?deviceId=${encodeURIComponent(deviceId)}` : '';
+          const data = await requestJson(`${PLAY_URL}${query}`);
+          if (version !== communityVersion) return;
+          if (data?.ok !== true) throw new Error('全站记录格式不正确');
+          applyCommunity(data);
+        } catch (_) {
+          if (version !== communityVersion) return;
+          communityState.dataset.error = 'true';
+          communityState.textContent = community.length ? '刷新失败，稍后再试。' : '暂时连不上全站记录，请稍后重试。';
+        } finally {
+          if (requestId === communityRequestId) {
+            communityLoading = false;
+            if (version === communityVersion) renderCommunity();
+          }
+        }
+      }
+
+      /* ========================================================================
+         昵称弹窗交互与校验
+         ======================================================================== */
+      function updateNameCount(input, output) {
+        output.textContent = `${Array.from(input.value).length}/5`;
+      }
+
+      function openOnboarding() {
+        onboardingError.textContent = '';
+        updateNameCount(onboardingName, $('onboardingCount'));
+        onboardingDialog.showModal();
+        requestAnimationFrame(() => onboardingName.focus());
+      }
+
+      function finishOnboarding() {
+        const value = normalizeName(onboardingName.value);
+        if (!validName(value)) {
+          onboardingError.textContent = '请输入 2–5 个中文';
+          onboardingName.focus();
+          return;
+        }
+        playerName = value;
+        save();
+        renderProfile();
+        onboardingDialog.close();
+        app.inert = false;
+        drawButton.focus();
+      }
+
+      function openRename() {
+        renameName.value = playerName;
+        renameError.textContent = '';
+        updateNameCount(renameName, $('renameCount'));
+        renameDialog.showModal();
+        requestAnimationFrame(() => {
+          renameName.focus();
+          renameName.select();
+        });
+      }
+
+      function closeRename() {
+        renameDialog.close();
+        profileButton.focus();
+      }
+
+      function finishRename() {
+        const value = normalizeName(renameName.value);
+        if (!validName(value)) {
+          renameError.textContent = '请输入 2–5 个中文';
+          renameName.focus();
+          return;
+        }
+        playerName = value;
+        if (!save()) showToast('名字已更新，但浏览器未能保存');
+        renderProfile();
+        closeRename();
+      }
+
+      /* ========================================================================
+         主舞台文字自适应字号与战术状态指示
+         ======================================================================== */
+      function sizeClassFor(text) {
+        const len = Array.from(String(text || '')).length;
+        if (len > 34) return 'long';
+        if (len > 18) return 'medium';
+        return '';
+      }
+
+      function setStage(text, note, mode = '') {
+        const sizeClass = sizeClassFor(text);
+        stageText.textContent = text;
+        stageText.className = ['stage-text', sizeClass, mode].filter(Boolean).join(' ');
+        stageNote.textContent = note;
+
+        stageFrame.classList.remove('rolling', 'result', 'error', 'flash-lock');
+        let badgeState = 'idle';
+        let badgeLabel = 'STANDBY';
+
+        if (mode === 'rolling') {
+          stageFrame.classList.add('rolling');
+          badgeState = 'rolling';
+          badgeLabel = 'ROLLING';
+        } else if (mode === 'result') {
+          stageFrame.classList.add('result');
+          badgeState = 'result';
+          badgeLabel = 'LOCKED';
+        } else if (mode === 'error') {
+          stageFrame.classList.add('error');
+          badgeState = 'error';
+          badgeLabel = 'OFFLINE';
+        }
+
+        stageStatusBadge.setAttribute('data-state', badgeState);
+        stageStatusText.textContent = badgeLabel;
+      }
+
+      function setPoolStatus(message, state) {
+        poolStatusText.textContent = message;
+        poolStatus.className = `pool-status ${state}`.trim();
+        syncButton.classList.toggle('loading', state === 'loading');
+        syncButton.disabled = state === 'loading';
+      }
+
+      function randomIndex(length) {
+        const values = new Uint32Array(1);
+        const limit = Math.floor(0x100000000 / length) * length;
+        do {
+          crypto.getRandomValues(values);
+        } while (values[0] >= limit);
+        return values[0] % length;
+      }
+
+      function animateStage(isLock = false) {
+        if (reduceMotion.matches) return;
+        if (typeof stageText.animate === 'function') {
+          stageText.animate([
+            { opacity: 0.45, transform: 'translateY(4px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ], { duration: isLock ? 200 : 120, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        }
+        if (isLock) {
+          stageFrame.classList.remove('flash-lock');
+          void stageFrame.offsetWidth;
+          stageFrame.classList.add('flash-lock');
+        }
+      }
+
+      /* ========================================================================
+         抽签流程与签池同步（严格无本地备用签池）
+         ======================================================================== */
+      function completeDraw(data, drawnName) {
+        const text = String(data?.t || '').trim();
+        if (!text) throw new Error('服务器没有返回签面');
+        rolling = false;
+        stopRolling = false;
+        currentResult = { text, ts: Number(data.ts) || Date.now(), name: drawnName };
+        if (Array.isArray(data.records)) applyCommunity(data);
+        setStage(text, '已同步到大家的抽签', 'result');
+        drawButtonText.textContent = '再抽一次';
+        drawButton.disabled = false;
+        drawIcon.innerHTML = DICE_SVG;
+        copyButton.disabled = false;
+        announcer.textContent = `抽到了：${text}`;
+        animateStage(true);
+        drawButton.focus({ preventScroll: true });
+      }
+
+      function failDraw(error) {
+        rolling = false;
+        stopRolling = false;
+        currentResult = null;
+        const message = error?.status === 429
+          ? (error.body?.err || '操作太频繁，稍后再试')
+          : '抽签失败，请检查网络后重试';
+        setStage('这次没有抽成', message, 'error');
+        drawButtonText.textContent = '重试抽取';
+        drawButton.disabled = false;
+        drawIcon.innerHTML = DICE_SVG;
+        copyButton.disabled = true;
+        announcer.textContent = message;
+        drawButton.focus({ preventScroll: true });
+      }
+
+      async function postDraw(name) {
+        return requestJson(PLAY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceId, name: `游客·${name}` }),
+        });
+      }
+
+      async function roll() {
+        if (rolling) {
+          stopRolling = true;
+          return;
+        }
+        if (!pool.length) {
+          loadPool();
+          return;
+        }
+        const drawnName = playerName;
+        rolling = true;
+        stopRolling = false;
+        copyButton.disabled = true;
+        drawButtonText.textContent = '停止抽取';
+        drawIcon.innerHTML = STOP_SVG;
+        setStage('正在抽取…', '服务器正在确定本局玩法', 'rolling');
+
+        const pending = postDraw(drawnName).then((data) => ({ data }), (error) => ({ error }));
+        let settled = false;
+        pending.then(() => { settled = true; });
+
+        if (!reduceMotion.matches) {
+          for (let i = 0; i < 16; i++) {
+            if (stopRolling) break;
+            setStage(pool[randomIndex(pool.length)], '再点一次可以提前停止', 'rolling');
+            animateStage(false);
+            await new Promise((resolve) => setTimeout(resolve, 55 + i * 6));
+          }
+          if (!settled) setStage('正在记录这次抽签…', '服务器正在确定本局玩法', 'rolling');
+        }
+
+        const outcome = await pending;
+        try {
+          if (outcome.error) throw outcome.error;
+          if (outcome.data?.ok !== true) throw new Error('服务器返回格式不正确');
+          completeDraw(outcome.data, drawnName);
+        } catch (error) {
+          failDraw(error);
+        }
+      }
+
+      async function loadPool() {
+        if (poolLoading) return;
+        poolLoading = true;
+        setPoolStatus('正在连接服务器', 'loading');
+        drawButton.disabled = true;
+        drawButtonText.textContent = pool.length ? '更新签池…' : '加载签池…';
+        if (!pool.length) setStage('这局怎么玩，交给随机。', '正在从服务器获取签池…');
+
+        try {
+          const data = await requestJson(POOL_URL);
+          const nextPool = Array.isArray(data?.puns)
+            ? [...new Set(data.puns.filter((text) => typeof text === 'string' && text.trim()).map((text) => text.trim()))]
+            : [];
+          if (data?.ok !== true || nextPool.length === 0) throw new Error('invalid pool');
+          pool = nextPool;
+          setPoolStatus(`服务器签池 · ${pool.length} 条`, 'ready');
+          if (!currentResult) setStage('准备好了？', '点击「开始抽取」，看看这局轮到哪条玩法。', 'idle');
+          if (!rolling) {
+            drawButton.disabled = false;
+            drawButtonText.textContent = currentResult ? '再抽一次' : '开始抽取';
+          }
+        } catch (_) {
+          setPoolStatus(pool.length ? '同步失败 · 仍可使用当前签池' : '服务器连接失败', 'error');
+          if (!pool.length) {
+            setStage('签池连接失败', '请检查网络后重试。签池不会使用本地备用内容。', 'error');
+            drawButton.disabled = false;
+            drawButtonText.textContent = '重新获取签池';
+          } else {
+            drawButton.disabled = rolling;
+            drawButtonText.textContent = rolling ? '停止抽取' : (currentResult ? '再抽一次' : '开始抽取');
+            showToast('签池更新失败，请稍后重试');
+          }
+        } finally {
+          poolLoading = false;
+          syncButton.classList.remove('loading');
+          syncButton.disabled = false;
+        }
+      }
+
+      /* ========================================================================
+         事件绑定与启动流程
+         ======================================================================== */
+      themeToggle.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark', true);
+      });
+
+      onboardingDialog.addEventListener('cancel', (event) => event.preventDefault());
+      onboardingForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        finishOnboarding();
+      });
+      onboardingName.addEventListener('input', () => {
+        updateNameCount(onboardingName, $('onboardingCount'));
+        onboardingError.textContent = '';
+      });
+
+      renameForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        finishRename();
+      });
+      renameName.addEventListener('input', () => {
+        updateNameCount(renameName, $('renameCount'));
+        renameError.textContent = '';
+      });
+      $('closeRenameButton').addEventListener('click', closeRename);
+      $('cancelRenameButton').addEventListener('click', closeRename);
+      renameDialog.addEventListener('close', () => {
+        if (!renameDialog.returnValue) profileButton.focus();
+      });
+
+      profileButton.addEventListener('click', openRename);
+      drawButton.addEventListener('click', roll);
+      copyButton.addEventListener('click', () => {
+        if (currentResult) copyResult(currentResult);
+      });
+      syncButton.addEventListener('click', loadPool);
+      communityRefresh.addEventListener('click', loadCommunity);
+
+      initTheme();
+      loadSaved();
+      if (!deviceId) deviceId = createDeviceId();
+      save();
+      renderProfile();
+      loadPool();
+      loadCommunity();
+      if (!playerName) openOnboarding();
+      else app.inert = false;
+    })();
+  </script>
+</body>
+</html>

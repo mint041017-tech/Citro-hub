@@ -56,7 +56,7 @@ manifest = {
     'build_number': BUILD_NUMBER,
     'build_id': build_id,
     'file': f'Citro-web-{VERSION}.zip',
-    'url': f'https://obs.chimu-claw.xyz/web/Citro-web-{VERSION}.zip',
+    'url': f'https://obs.citro.cn/web/Citro-web-{VERSION}.zip',
     'size': len(b),
     'sha256': sha,
     'published_at': now,

@@ -30,12 +30,16 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-BASE = r'C:\迟暮\迟暮Crew'
-ASSET = os.path.join(BASE, '素材')
+# 源素材目录（原图 + 字体）。这些原图体积大、属于设计资产，不入库，
+# 所以不写死某种机器上的路径：优先 --asset-dir，其次 CITRO_ASSET_DIR，
+# 再退到仓库根下的 material/。
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.environ.get('CITRO_ASSET_ROOT') or _REPO
+ASSET = os.environ.get('CITRO_ASSET_DIR') or os.path.join(_REPO, 'material')
 SRC_WALL = os.path.join(ASSET, 'Citro壁纸.png')
 SRC_LOGO = os.path.join(ASSET, 'Citro logo（抠图版）.png')
 SRC_MARK = os.path.join(ASSET, 'Citro Backend logo.png')
-ZCOOL = os.path.join(BASE, '_tmp', 'fonts-src', 'ZCOOLKuaiLe.ttf')
+ZCOOL = os.path.join(ASSET, 'ZCOOLKuaiLe.ttf')
 BODY_FONT = r'C:\Windows\Fonts\msyh.ttc'
 BODY_BOLD = r'C:\Windows\Fonts\msyhbd.ttc'
 
@@ -324,7 +328,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='all',
                     help='comma list: all,wallpapers,logos,icons,og')
+    ap.add_argument('--asset-dir', default=None,
+                    help='源素材目录（Citro壁纸.png 等原图所在处）；默认 material/')
     args = ap.parse_args()
+    if args.asset_dir:
+        global ASSET, SRC_WALL, SRC_LOGO, SRC_MARK, ZCOOL
+        ASSET = os.path.abspath(args.asset_dir)
+        SRC_WALL = os.path.join(ASSET, 'Citro壁纸.png')
+        SRC_LOGO = os.path.join(ASSET, 'Citro logo（抠图版）.png')
+        SRC_MARK = os.path.join(ASSET, 'Citro Backend logo.png')
+        ZCOOL = os.path.join(ASSET, 'ZCOOLKuaiLe.ttf')
+    # 原图不在仓库里（设计资产，体积大不入库）。缺了就直接说清楚要放哪，
+    # 而不是跑到一半抛 FileNotFoundError。
+    missing = [p for p in (SRC_WALL, SRC_LOGO, SRC_MARK) if not os.path.isfile(p)]
+    if missing:
+        ap.error(
+            '缺少源图：\n  ' + '\n  '.join(missing)
+            + '\n把原图放进素材目录，或用 --asset-dir / CITRO_ASSET_DIR 指定。'
+        )
     only = set(x.strip() for x in args.only.split(',') if x.strip())
     do_all = 'all' in only
     out = {}

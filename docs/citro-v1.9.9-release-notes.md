@@ -29,5 +29,5 @@
 
 补充说明：
 
-- 下载站整包 `Citro-downloads-1.9.9.zip`（1,088,071 B，sha256 `75d3c944…`）已生成并上传 OBS，公网 `dl.chimu-claw.xyz` 需用整包覆盖 nginx 站点根后生效。
+- 下载站整包 `Citro-downloads-1.9.9.zip`（1,088,071 B，sha256 `75d3c944…`）已生成并上传 OBS，公网 `dl.citro.cn` 需用整包覆盖 nginx 站点根后生效。
 - iOS 前置：pubspec 为唯一版本源，Runner/TimerWidget 使用 `FLUTTER_BUILD_NAME`/`FLUTTER_BUILD_NUMBER`，Live Activity、权限文案与隐私清单沿用既有配置；Mac 从 main/tag 拉取后执行 `bash ios/build_ipa.sh`。

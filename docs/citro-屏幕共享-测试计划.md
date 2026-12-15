@@ -74,15 +74,15 @@ flutter test test/screen_share_test.dart
 ## 3. POC 测试矩阵（方案 §7.2）
 
 > ⚠️ **入口域名**：`*.workers.dev` 在大陆被 DNS + SNI 双重阻断（见运维手册 §4.1），
-> POC 必须使用 `share.mint1017.cn`。在这一步完成之前，POC 无法在大陆发起。
+> POC 必须使用 `share.citro.cn`。在这一步完成之前，POC 无法在大陆发起。
 >
 > **partial（CNAME）setup 已被否掉**：官方文档要求 Business/Enterprise 套餐，
 > 且 `cdn.cloudflare.net` 实测不解析。可行路径是把域整域迁到 Cloudflare
 > （Free 即可）——代理记录会被 CNAME 展平成 Cloudflare 边缘 IP，客户端不会去
 > 解析 `workers.dev`。详见运维手册 §4.2。
 >
-> 注：`share.chimu-claw.xyz` 的 zone 也曾建好，但其注册局委派又回到了华为云
-> DNS，公网不可解析，故当前入口域名是 `share.mint1017.cn`（见运维手册 §4.4）。
+> 注：`share.citro.cn` 的 zone 也曾建好，但其注册局委派又回到了华为云
+> DNS，公网不可解析，故当前入口域名是 `share.citro.cn`（见运维手册 §4.4）。
 
 **这一步是决定项目能不能继续的关键**，必须在 MVP 之前完成。
 
@@ -164,7 +164,7 @@ flutter test test/screen_share_test.dart
 | 编号 | 用例 | 预期 |
 |---|---|---|
 | F-16 | 复制房间码 | 复制 6 位数字 |
-| F-17 | 复制邀请链接 | 复制 `https://share.mint1017.cn/?room=xxxxxx` |
+| F-17 | 复制邀请链接 | 复制 `https://share.citro.cn/?room=xxxxxx` |
 | F-18 | App 内点链接 | 打开原生房间页，房间码自动填好 |
 | F-19 | 浏览器点链接（未装 App） | 打开网页观众页，可观看 |
 | F-20 | 粘贴链接到输入框 | 自动解析出 6 位房间码 |
@@ -453,7 +453,7 @@ npx wrangler dev --port 8787
   内容」，屏幕段列出 `Screen 1 · 整个桌面`，应用窗口段列出 Citro、Realtime |
   TURN 等真实窗口并带缩略图。退出入口只剩左上返回。
 - 线上（2026-11-14）：`npx wrangler deploy` 发布版本 `0a6b3aae-9bc3-49d4-b8e8-
-  eb3905a93741`。`https://share.mint1017.cn/` 返回的 HTML 与
+  eb3905a93741`。`https://share.citro.cn/` 返回的 HTML 与
   `public/index.html` 字节一致（sha256 `8259a1be…`）；`/api/health` 正常，
   `/api/ice` 无房间凭证返回 401 属预期。
 

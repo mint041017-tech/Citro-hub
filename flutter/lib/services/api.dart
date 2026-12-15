@@ -23,7 +23,7 @@ class ApiException implements Exception {
 class Api {
   static const String base = String.fromEnvironment(
     'API_BASE',
-    defaultValue: 'https://chimu-claw.xyz/trashapi',
+    defaultValue: 'https://citro.cn/trashapi',
   );
   static String? token;
   static final http.Client _client = createApiClient();

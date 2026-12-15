@@ -26,7 +26,7 @@
 
 | 目录 | 用途 | 体积参考 |
 | --- | --- | --- |
-| `APK/Citro-v1.8.0-release.apk` | 站内 APK 下载（`index.html` 直链 OBS：`https://obs.chimu-claw.xyz/APK/Citro-v1.8.0-release.apk`，上传到 OBS 的 `APK/` 目录；旧版本可保留也可删除） | ~75.0 MB |
+| `APK/Citro-v1.8.0-release.apk` | 站内 APK 下载（`index.html` 直链 OBS：`https://obs.citro.cn/APK/Citro-v1.8.0-release.apk`，上传到 OBS 的 `APK/` 目录；旧版本可保留也可删除） | ~75.0 MB |
 | `APK/update.json` | 应用内更新清单（`flutter/build.js release` 生成，与 APK 一起上传到 OBS 的 `APK/`；缺失时 App 回退读取同目录 APK 列表） | <1 KB |
 | `小工具/` | 工具下载直链（`https://你的域名/小工具/...`） | ~865 MB |
 | `外设驱动/` | 驱动下载直链（`https://你的域名/外设驱动/...`） | ~340 MB |

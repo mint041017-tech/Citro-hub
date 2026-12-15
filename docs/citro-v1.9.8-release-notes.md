@@ -48,5 +48,5 @@
 补充说明：
 
 - 生产后端 `trash.js` 仍待部署：新版数独变体、铃渡、食谱原作者与 AI 图片审核依赖新版接口，部署后相关榜单/接口才会生效；旧版后端下客户端会回退或静默失败。
-- 下载站整包 `Citro-downloads-1.9.8.zip`（1,088,205 B，sha256 `784f4684…`）已生成并上传 OBS，公网 `dl.chimu-claw.xyz` 需用整包覆盖 nginx 站点根后生效。
+- 下载站整包 `Citro-downloads-1.9.8.zip`（1,088,205 B，sha256 `784f4684…`）已生成并上传 OBS，公网 `dl.citro.cn` 需用整包覆盖 nginx 站点根后生效。
 - iOS 前置已完成：pubspec 为唯一版本源，Runner/TimerWidget 使用 `FLUTTER_BUILD_NAME`/`FLUTTER_BUILD_NUMBER`，Live Activity、权限文案与隐私清单沿用既有配置；Mac 从 main/tag 拉取后执行 `bash ios/build_ipa.sh`。

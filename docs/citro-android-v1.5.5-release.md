@@ -35,5 +35,5 @@
 ## 验证
 
 - 模拟器（393×852dp）安装本地 API 测试包逐项实测：自己/他人头像发布页、搜索位置、评论失焦收起、评论框内点图片（弹层保持 + 选图器打开 + 预览回填）、食材步进器（`1→2`）与单位左对齐、冰箱步进器、计时胶囊无下划线、通知栏 09:54 大字倒计时、生日滚轮选择（1 月→8 月）、发动态加图后打字预览逐帧零差异。
-- 正式包 `aapt`：versionCode 1505 / versionName 1.5.5 / 三个 ABI；manifest 保留通知 receiver 且 `usesCleartextTraffic=false`；`apksigner` 签名通过；`libapp.so` 内含 `chimu-claw.xyz` 与 `open.bigmodel.cn` / `glm-5.3-flash`，无本地测试地址。
+- 正式包 `aapt`：versionCode 1505 / versionName 1.5.5 / 三个 ABI；manifest 保留通知 receiver 且 `usesCleartextTraffic=false`；`apksigner` 签名通过；`libapp.so` 内含 `citro.cn` 与 `open.bigmodel.cn` / `glm-5.3-flash`，无本地测试地址。
 - 线上站点本次**未部署**；`index.html` 与本地 `APK/Citro-v1.5.5-release.apk` 已同步。

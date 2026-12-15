@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 匿名检查公网法务页与后端基础接口，不登录、不写数据。
-# 用法：bash "app dist/scripts/verify-public-urls.sh" [https://chimu-claw.xyz]
+# 用法：bash "app dist/scripts/verify-public-urls.sh" [https://citro.cn]
 set -uo pipefail
 
-BASE="${1:-https://chimu-claw.xyz}"
+BASE="${1:-https://citro.cn}"
 BASE="${BASE%/}"
 TMP="$(mktemp -d 2>/dev/null || mktemp -d -t citro-urls)"
 trap 'rm -rf "${TMP}"' EXIT

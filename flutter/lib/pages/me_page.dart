@@ -227,7 +227,7 @@ class MePage extends StatelessWidget {
     // 文件名跟着当前版本走，发新版不用再改这里。
     launchUrl(
       Uri.parse(
-        'https://obs.chimu-claw.xyz/APK/Citro-v$kCitroVersion-release.apk',
+        'https://obs.citro.cn/APK/Citro-v$kCitroVersion-release.apk',
       ),
       mode: LaunchMode.externalApplication,
     );
@@ -452,7 +452,7 @@ class MePage extends StatelessWidget {
             onTap: () async {
               try {
                 await launchUrl(
-                  Uri.parse('https://chimu-claw.xyz/account-deletion.html'),
+                  Uri.parse('https://citro.cn/account-deletion.html'),
                   mode: LaunchMode.externalApplication,
                 );
               } catch (_) {

@@ -29,7 +29,7 @@
 - `flutter test test/preview` 13 张 golden 全部通过（串行 `--concurrency=1` 更稳；并行偶发 did not complete）；`dart analyze lib test/preview` → 102 issues、**0 error / 0 warning**（全为 info）。
 - 模拟器（393×852dp，emulator-5554）安装正式包后逐页截图核对 12 页：`_tmp/ref/native/v158-<game>.png`（拼图 `v158-montage.png`）；页面无 overflow、无报错。
 - dark 主题抽样核对（g2048 暗色渲染 vs Web `_tmp/ref/games/g2048-m-d.png`）：页面底色 (25,25,32)、普通按钮 (191,191,191)、棋盘格与 tile 均一致，dark 样式由令牌自动继承。
-- 正式包 `aapt2`：versionCode 1508 / versionName 1.5.8 / 三 ABI；`apksigner` 验签通过（同上证书）；`libapp.so` 含 `chimu-claw.xyz`、`open.bigmodel.cn`、`glm-5.3-flash`、`reasoning_effort`。
+- 正式包 `aapt2`：versionCode 1508 / versionName 1.5.8 / 三 ABI；`apksigner` 验签通过（同上证书）；`libapp.so` 含 `citro.cn`、`open.bigmodel.cn`、`glm-5.3-flash`、`reasoning_effort`。
 - 线上站点本次**未部署**。
 
 ## 构建注意（本版新增踩坑）

@@ -184,7 +184,7 @@ shasum -a 256 "../IPA/Citro-v3.9.5-unsigned.ipa"
 
 curl -X PUT -T "IPA/Citro-v3.9.5-unsigned.ipa" \
   -H "Content-Type: application/octet-stream" \
-  "https://obs.chimu-claw.xyz/IPA/Citro-v3.9.5-unsigned.ipa"
+  "https://obs.citro.cn/IPA/Citro-v3.9.5-unsigned.ipa"
 ```
 
 ## 5. 发版前验证

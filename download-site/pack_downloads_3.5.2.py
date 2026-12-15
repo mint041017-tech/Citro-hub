@@ -47,11 +47,11 @@ now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 manifest = {
     'schema': 1,
     'app_name': 'citro-downloads',
-    'site': 'dl.chimu-claw.xyz',
+    'site': 'dl.citro.cn',
     'version': VERSION,
     'build_number': BUILD_NUMBER,
     'file': f'Citro-downloads-{VERSION}.zip',
-    'url': f'https://obs.chimu-claw.xyz/web/Citro-downloads-{VERSION}.zip',
+    'url': f'https://obs.citro.cn/web/Citro-downloads-{VERSION}.zip',
     'size': len(b),
     'sha256': sha,
     'published_at': now,

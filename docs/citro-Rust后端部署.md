@@ -7,9 +7,9 @@
 
 ```
 浏览器 / App
-   │  https://chimu-claw.xyz/trashapi/...
+   │  https://citro.cn/trashapi/...
    ▼
-Nginx（docs/nginx/chimu-claw.xyz.conf，现有配置不改）
+Nginx（docs/nginx/citro.cn.conf，现有配置不改）
    │  location ^~ /trashapi  →  proxy_pass http://127.0.0.1:10003
    ▼
 citro-api（systemd，用户 www，单进程多线程）
@@ -177,7 +177,7 @@ sudo systemctl status citro-api --no-pager
 curl -s http://127.0.0.1:10003/ ; echo
 
 # 5) 公网自检
-curl -s https://chimu-claw.xyz/trashapi/api/auth/me ; echo
+curl -s https://citro.cn/trashapi/api/auth/me ; echo
 ```
 
 Nginx **不需要 reload**：`/trashapi` 仍反代 `127.0.0.1:10003`。

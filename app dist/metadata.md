@@ -16,10 +16,10 @@
 | 副分类 | 娱乐 | 可选 |
 | 价格 | 免费 | 当前无 IAP、无广告 |
 | 版权 | `[待填：版权人/运营者名称] © 2026` | 填真实主体，不要写昵称 |
-| 支持 URL | `https://chimu-claw.xyz/support.html` | 本目录 `support.html` 需部署到站点根目录 |
-| 隐私政策 URL | `https://chimu-claw.xyz/privacy.html` | 必须公网可访问，内容与 App 内一致 |
-| 营销 URL | `https://chimu-claw.xyz/` | 可选 |
-| 账号删除 URL | `https://chimu-claw.xyz/account-deletion.html` | 供隐私政策/审核备注引用；App 内注销必须可用 |
+| 支持 URL | `https://citro.cn/support.html` | 本目录 `support.html` 需部署到站点根目录 |
+| 隐私政策 URL | `https://citro.cn/privacy.html` | 必须公网可访问，内容与 App 内一致 |
+| 营销 URL | `https://citro.cn/` | 可选 |
+| 账号删除 URL | `https://citro.cn/account-deletion.html` | 供隐私政策/审核备注引用；App 内注销必须可用 |
 
 ## 宣传文本（Promotional Text，上限 170 字符）
 

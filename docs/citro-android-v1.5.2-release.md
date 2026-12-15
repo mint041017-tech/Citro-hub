@@ -21,7 +21,7 @@
 
 - Gradle 维持 3G 堆 / 768M Metaspace，daemon 关闭、并行与 VFS 监听关闭、workers=2。
 - 本次通用包构建 Java 峰值约 2.27GB，整机已用峰值约 10.0GB，最低剩余约 6.1GB，构建期间未重启。
-- 正式包内确认使用 `chimu-claw.xyz` 正式 API 与 GLM 端点，不含本地测试地址 `10.0.2.2`。
+- 正式包内确认使用 `citro.cn` 正式 API 与 GLM 端点，不含本地测试地址 `10.0.2.2`。
 - 电脑近期 Kernel-Power 41 + WHEA 硬件错误仍需从 BIOS/散热/供电侧排查；构建改低内存只能降低触发概率。
 
 ## 验证

@@ -38,6 +38,6 @@ flutter build apk --release --dart-define=GLM_API_KEY="$KEY"
 
 - `aapt dump badging`：versionCode 1501 / versionName 1.5.1 / 三个 ABI。
 - `apksigner verify --print-certs`：签名通过，证书与上一版一致。
-- 正式包内确认使用 `chimu-claw.xyz` 正式 API 和 GLM 端点，未包含本地测试地址 `10.0.2.2`。
+- 正式包内确认使用 `citro.cn` 正式 API 和 GLM 端点，未包含本地测试地址 `10.0.2.2`。
 - 模拟器安装启动正常；封面裁切/压缩、食材库三处入口、单位免数量、红色删除、42dp 关闭按钮、新建食谱下拉未保存确认、吃什么下拉关闭均通过实机点击验证。
 - 线上站点本次**未部署**；`index.html` 的下载入口与本地 `APK/Citro-v1.5.1-release.apk` 已同步。

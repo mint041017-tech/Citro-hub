@@ -237,7 +237,7 @@ fn cookie_flags(headers: &HeaderMap) -> (&'static str, bool) {
         .get("origin")
         .and_then(|v| v.to_str().ok())
         .unwrap_or_default();
-    let same_site = if origin.is_empty() || origin == "https://chimu-claw.xyz" {
+    let same_site = if origin.is_empty() || origin == "https://citro.cn" {
         "Lax"
     } else {
         "None"

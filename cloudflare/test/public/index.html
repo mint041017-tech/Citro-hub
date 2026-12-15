@@ -1,0 +1,2542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TWELVE KEI · 十二系亲密关系心理图谱</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F8F7F4;
+      --surface: rgba(255, 255, 255, 0.84);
+      --surface-solid: #FFFFFF;
+      --surface-soft: rgba(24, 24, 27, 0.032);
+      --line: rgba(24, 24, 27, 0.07);
+      --line-strong: rgba(24, 24, 27, 0.14);
+      --ink: #18181B;
+      --ink-2: #52525B;
+      --ink-3: #8E8E96;
+      --accent: #7A6857;
+      --accent-rgb: 122, 104, 87;
+      --safe: #2F755A;
+      --danger: #B84A4A;
+      --shadow-card: 0 12px 36px -16px rgba(24, 24, 27, 0.075), 0 1px 2px rgba(24, 24, 27, 0.03);
+      --shadow-float: 0 16px 40px -14px rgba(24, 24, 27, 0.12), 0 1px 3px rgba(24, 24, 27, 0.04);
+      --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+      --display: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.72;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Soft Daylight Mineral Watercolor Aura */
+    .aura-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .aura-wash-1 {
+      position: absolute;
+      width: 860px;
+      height: 860px;
+      border-radius: 50%;
+      top: -420px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-rgb), 0.04) 45%, transparent 72%);
+      filter: blur(42px);
+      transition: background 0.9s var(--ease);
+    }
+
+    .aura-wash-2 {
+      position: absolute;
+      width: 620px;
+      height: 620px;
+      border-radius: 50%;
+      bottom: -300px;
+      right: -120px;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.09) 0%, transparent 68%);
+      filter: blur(48px);
+      transition: background 0.9s var(--ease);
+    }
+
+    button {
+      font-family: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: inherit;
+      transition: all 0.24s var(--ease);
+    }
+
+    .nums { font-variant-numeric: tabular-nums; }
+
+    /* ==================== Translucent Porcelain Topbar ==================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(248, 247, 244, 0.78);
+      backdrop-filter: saturate(160%) blur(18px);
+      -webkit-backdrop-filter: saturate(160%) blur(18px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      height: 60px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-seal {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.2px solid rgba(var(--accent-rgb), 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-seal::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .brand-name {
+      font-family: var(--display);
+      font-size: 16.5px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-btn {
+      font-size: 13px;
+      color: var(--ink-2);
+      letter-spacing: 0.03em;
+    }
+
+    .nav-btn:hover { color: var(--ink); }
+
+    .nav-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 5px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.12);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+
+    .top-progress {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.35s var(--ease);
+    }
+
+    /* ==================== Stage Container ==================== */
+    .stage {
+      position: relative;
+      z-index: 2;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 28px 104px;
+    }
+
+    .view { display: none; animation: fadeUp 0.45s var(--ease); }
+    .view.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== Refined Pill Buttons ==================== */
+    .btn-ink {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 50px;
+      padding: 0 34px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      box-shadow: 0 10px 26px -8px rgba(24, 24, 27, 0.32);
+    }
+
+    .btn-ink:hover:not(:disabled) {
+      background: #2C2C31;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px -8px rgba(24, 24, 27, 0.38);
+    }
+
+    .btn-ink:active:not(:disabled) { transform: scale(0.98); }
+    .btn-ink:disabled { opacity: 0.25; box-shadow: none; cursor: not-allowed; }
+
+    .btn-porcelain {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 50px;
+      padding: 0 26px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      box-shadow: var(--shadow-card);
+    }
+
+    .btn-porcelain:hover:not(:disabled) {
+      background: var(--surface-solid);
+      border-color: rgba(24, 24, 27, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .btn-porcelain:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .btn-sm { height: 40px; padding: 0 20px; font-size: 13px; }
+
+    .text-link {
+      font-size: 13px;
+      color: var(--ink-2);
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+    }
+
+    .text-link:hover { color: var(--ink); border-bottom-color: var(--ink-3); }
+
+    /* ==================== VIEW 1: LUMINOUS GALLERY COVER ==================== */
+    .hero {
+      min-height: calc(100vh - 120px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 0 24px;
+    }
+
+    .emblem-orb {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, rgba(255, 255, 255, 0.55) 58%, rgba(var(--accent-rgb), 0.1) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 50px -16px rgba(var(--accent-rgb), 0.22), inset 0 1px 1px #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 34px;
+    }
+
+    .emblem-svg {
+      width: 108px;
+      height: 108px;
+      animation: gentleSpin 48s linear infinite;
+    }
+
+    @keyframes gentleSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .hero-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.25rem, 5vw, 3.45rem);
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      line-height: 1.22;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+
+    .hero-sub {
+      font-size: 15.5px;
+      color: var(--ink-2);
+      max-width: 500px;
+      line-height: 1.85;
+      margin-bottom: 38px;
+      font-weight: 400;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 56px;
+    }
+
+    .quiet-specs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      width: 100%;
+      max-width: 740px;
+      padding: 22px 24px;
+      border-radius: 22px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow-card);
+      gap: 16px;
+    }
+
+    .qs-val {
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--ink);
+      letter-spacing: 0.03em;
+    }
+
+    .qs-label {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .kei-index {
+      margin-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 18px;
+      max-width: 660px;
+    }
+
+    .kei-index span {
+      font-family: var(--serif);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      letter-spacing: 0.1em;
+    }
+
+    /* ==================== VIEW 2: SERENE QUIZ ==================== */
+    .quiz-shell {
+      max-width: 680px;
+      margin: 0 auto;
+      min-height: calc(100vh - 140px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 32px 0;
+    }
+
+    .quiz-card {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      box-shadow: var(--shadow-float);
+      padding: 44px 46px 38px;
+    }
+
+    .quiz-top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 36px;
+    }
+
+    .quiz-index {
+      font-family: var(--display);
+      font-style: italic;
+      font-size: 22px;
+      color: var(--accent);
+    }
+
+    .quiz-hint {
+      font-size: 12px;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
+    }
+
+    .quiz-statement-wrap {
+      min-height: 128px;
+      margin-bottom: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .quiz-statement {
+      font-family: var(--serif);
+      font-size: clamp(1.25rem, 2.6vw, 1.62rem);
+      font-weight: 400;
+      line-height: 1.7;
+      color: var(--ink);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .quiz-statement.fading {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+
+    /* Tactile Graduated Porcelain Orbs */
+    .orb-scale-wrap { margin-bottom: 44px; }
+
+    .orb-scale-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      padding: 10px 4px;
+    }
+
+    .orb-scale-row::before {
+      content: "";
+      position: absolute;
+      left: 26px;
+      right: 26px;
+      top: 50%;
+      height: 1px;
+      background: var(--line-strong);
+      z-index: 0;
+    }
+
+    .orb-btn {
+      position: relative;
+      z-index: 1;
+      border-radius: 50%;
+      background: var(--surface-solid);
+      border: 1.4px solid rgba(24, 24, 27, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-2);
+      box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
+    }
+
+    .orb-btn.sz-3 { width: 52px; height: 52px; }
+    .orb-btn.sz-2 { width: 45px; height: 45px; }
+    .orb-btn.sz-1 { width: 39px; height: 39px; }
+    .orb-btn.sz-0 { width: 33px; height: 33px; font-size: 12px; }
+
+    .orb-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #FFFFFF;
+      transform: scale(1.08);
+      box-shadow: 0 6px 18px rgba(var(--accent-rgb), 0.18);
+    }
+
+    .orb-btn.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+      transform: scale(1.1);
+      box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.36);
+    }
+
+    .orb-anchors {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
+    }
+
+    .quiz-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .quiz-kbd {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* ==================== VIEW 3: EXHIBITION REPORT ==================== */
+    .sample-banner {
+      margin-top: 24px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      background: rgba(var(--accent-rgb), 0.09);
+      border: 1px solid rgba(var(--accent-rgb), 0.22);
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .sample-banner.show { display: flex; }
+
+    /* Luminous Porcelain Hero Card */
+    .report-hero {
+      margin-top: 28px;
+      padding: 44px 46px 36px;
+      border-radius: 28px;
+      background:
+        radial-gradient(520px circle at 92% 14%, rgba(var(--accent-rgb), 0.14), transparent 64%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.8) 100%);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow-float);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .rep-eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rep-title-line {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .rep-name {
+      font-family: var(--serif);
+      font-size: clamp(2.4rem, 5vw, 3.4rem);
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+
+    .rep-latin {
+      font-family: var(--display);
+      font-style: italic;
+      font-size: 22px;
+      color: var(--ink-3);
+    }
+
+    .rep-sub-pair {
+      font-size: 14px;
+      color: var(--ink-2);
+      letter-spacing: 0.04em;
+      margin-bottom: 22px;
+    }
+
+    .rep-tagline {
+      font-family: var(--serif);
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--ink-2);
+      max-width: 470px;
+      padding-left: 16px;
+      border-left: 2px solid rgba(var(--accent-rgb), 0.45);
+    }
+
+    .signature-frame {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .signature-caption {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-top: 6px;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 34px;
+      padding-top: 26px;
+      border-top: 1px solid var(--line);
+    }
+
+    .t-label {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    .t-val {
+      font-family: var(--display);
+      font-size: 23px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .t-val.cn { font-family: var(--serif); font-size: 17px; }
+    .t-val.warn { color: var(--danger); }
+
+    .validity-notice {
+      margin-top: 20px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(184, 74, 74, 0.08);
+      border: 1px solid rgba(184, 74, 74, 0.22);
+      color: var(--danger);
+      font-size: 13px;
+      display: none;
+    }
+
+    .validity-notice.show { display: block; }
+
+    /* Alabaster Floating Pill Tab Bar */
+    .tab-bar {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.048);
+      margin: 32px 0 32px;
+      gap: 4px;
+    }
+
+    .tab-pill {
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .tab-pill:hover { color: var(--ink); }
+
+    .tab-pill.active {
+      background: var(--surface-solid);
+      color: var(--ink);
+      font-weight: 500;
+      box-shadow: 0 3px 12px rgba(24, 24, 27, 0.08), 0 0.5px 1px rgba(24, 24, 27, 0.04);
+    }
+
+    .tab-pane { display: none; animation: fadeUp 0.32s var(--ease); }
+    .tab-pane.active { display: block; }
+
+    /* Section Headings */
+    .sec-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding: 0 4px;
+    }
+
+    .sec-title {
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .sec-note {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+    }
+
+    /* Luminous Cards */
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 28px 30px;
+    }
+
+    /* Tab 1: Insights + 12-Kei Distribution */
+    .insight-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 42px;
+    }
+
+    .insight-card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 26px 28px;
+    }
+
+    .insight-num {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .insight-card h3 {
+      font-family: var(--serif);
+      font-size: 16.5px;
+      font-weight: 500;
+      margin-bottom: 10px;
+      color: var(--ink);
+    }
+
+    .insight-card p {
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.85;
+    }
+
+    .dist-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .dist-list-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 12px;
+    }
+
+    .dist-row {
+      display: grid;
+      grid-template-columns: 28px 66px 1fr 52px;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+
+    .dist-row:hover { background: var(--surface-soft); }
+    .dist-row.active { background: rgba(var(--accent-rgb), 0.1); }
+
+    .dist-rank {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .dist-row.is-top .dist-rank { color: var(--accent); font-weight: 600; }
+
+    .dist-name {
+      font-family: var(--serif);
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+
+    .dist-row.is-top .dist-name { font-weight: 600; }
+
+    .dist-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.06);
+      overflow: hidden;
+    }
+
+    .dist-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.25);
+      transition: width 0.5s var(--ease);
+    }
+
+    .dist-row.is-top .dist-fill { background: var(--accent); }
+    .dist-row.is-second .dist-fill { background: rgba(var(--accent-rgb), 0.62); }
+
+    .dist-pct {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      text-align: right;
+      color: var(--ink-2);
+    }
+
+    .inspector-card {
+      position: sticky;
+      top: 82px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 28px;
+    }
+
+    .insp-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .insp-head h3 {
+      font-family: var(--serif);
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .insp-en {
+      font-family: var(--display);
+      font-style: italic;
+      font-size: 17px;
+      color: var(--ink-3);
+    }
+
+    .insp-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .insp-text {
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.82;
+      margin-bottom: 20px;
+    }
+
+    .vec-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .vec-mini {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .vec-mini span { display: block; font-size: 10.5px; color: var(--ink-3); margin-bottom: 2px; }
+    .vec-mini strong { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--ink); }
+
+    /* Tab 2: 5D Confidence Intervals & Audit */
+    .ci-list {
+      display: grid;
+      gap: 22px;
+      margin-bottom: 32px;
+    }
+
+    .ci-row {
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ci-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .ci-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ci-title {
+      font-family: var(--serif);
+      font-size: 15.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .ci-desc {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      margin-left: 8px;
+      font-family: var(--sans);
+    }
+
+    .ci-num {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .ci-track {
+      position: relative;
+      height: 24px;
+      display: flex;
+      align-items: center;
+    }
+
+    .ci-rail {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.07);
+    }
+
+    .ci-zero {
+      position: absolute;
+      left: 50%;
+      top: 4px;
+      bottom: 4px;
+      width: 1px;
+      background: rgba(24, 24, 27, 0.22);
+    }
+
+    .ci-band {
+      position: absolute;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.22);
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+    }
+
+    .ci-point {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(24, 24, 27, 0.25);
+      transform: translateX(-50%);
+    }
+
+    .ci-poles {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-top: 5px;
+    }
+
+    .psych-split {
+      display: grid;
+      grid-template-columns: 0.96fr 1.04fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .audit-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 14px;
+    }
+
+    .audit-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .audit-row:first-child { padding-top: 0; }
+
+    .audit-t { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+    .audit-s { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+    .audit-v { font-family: var(--mono); font-size: 13px; color: var(--ink); white-space: nowrap; }
+    .audit-v.warn { color: var(--danger); font-weight: 600; }
+
+    /* Tab 3: Relational Dynamics */
+    .compat-stack {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .compat-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 24px 28px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .compat-top {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .compat-name {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 500;
+    }
+
+    .compat-score {
+      font-family: var(--display);
+      font-size: 25px;
+      font-weight: 500;
+      color: var(--safe);
+    }
+
+    .compat-score.hard { color: var(--danger); }
+
+    .compat-note {
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.8;
+    }
+
+    .sub-bars { display: grid; gap: 9px; }
+
+    .sub-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 28px;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    .sub-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.06);
+      overflow: hidden;
+    }
+
+    .sub-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .sub-num {
+      font-family: var(--mono);
+      text-align: right;
+      color: var(--ink-2);
+    }
+
+    /* Footer */
+    .report-footer {
+      margin-top: 44px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .disclaimer {
+      margin-top: 26px;
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.8;
+      max-width: 740px;
+    }
+
+    /* ==================== Light Frosted Modal ==================== */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-bg.open { display: flex; }
+
+    .modal-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 1);
+      border-radius: 26px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 32px 34px;
+      box-shadow: 0 28px 70px -16px rgba(24, 24, 27, 0.18);
+      animation: fadeUp 0.26s var(--ease);
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-top h3 {
+      font-family: var(--serif);
+      font-size: 18.5px;
+      font-weight: 500;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--surface-soft);
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .modal-close:hover { background: rgba(24, 24, 27, 0.08); color: var(--ink); }
+
+    .modal-body {
+      display: grid;
+      gap: 18px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.85;
+    }
+
+    .modal-body strong { color: var(--ink); font-weight: 600; }
+
+    .code-box {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--ink);
+      overflow-x: auto;
+      line-height: 1.7;
+    }
+
+    .hist-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+    }
+
+    .hist-row:last-child { border-bottom: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(24, 24, 27, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s var(--ease);
+      z-index: 200;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ==================== Responsive ==================== */
+    @media (max-width: 780px) {
+      .topbar-inner, .stage { padding-left: 18px; padding-right: 18px; }
+      .quiet-specs { grid-template-columns: repeat(2, 1fr); padding: 18px 16px; }
+      .quiz-card { padding: 28px 22px 24px; }
+      .hero-split, .insight-grid, .dist-grid, .psych-split, .compat-card {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .report-hero { padding: 28px 22px; }
+      .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
+      .orb-btn.sz-3 { width: 42px; height: 42px; }
+      .orb-btn.sz-2 { width: 37px; height: 37px; }
+      .orb-btn.sz-1 { width: 33px; height: 33px; }
+      .orb-btn.sz-0 { width: 29px; height: 29px; }
+      .quiz-kbd, .ci-desc { display: none; }
+      .inspector-card { position: static; }
+      .tab-bar { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .tab-pill { padding: 9px 6px; text-align: center; font-size: 12.5px; }
+      .modal-card { padding: 24px 22px; }
+    }
+
+    @media print {
+      body { background: #FFFFFF; }
+      .aura-layer, .topbar, .tab-bar, .report-footer, .modal-bg, .toast, .sample-banner { display: none !important; }
+      .report-hero, .panel, .insight-card, .dist-list-card, .inspector-card, .compat-card {
+        box-shadow: none !important;
+        border: 1px solid #E5E5E5 !important;
+      }
+      .tab-pane { display: block !important; margin-top: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="aura-layer">
+    <div class="aura-wash-1"></div>
+    <div class="aura-wash-2"></div>
+  </div>
+
+  <!-- ==================== Top Navigation ==================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="App.goHome()">
+        <span class="brand-seal"></span>
+        <span class="brand-name">Twelve Kei</span>
+      </div>
+      <nav class="nav-actions">
+        <button class="nav-btn" onclick="App.openModal('methodModal')">测量学说明</button>
+        <button class="nav-btn" onclick="App.openHistory()">档案<span class="nav-count nums" id="navCount">0</span></button>
+      </nav>
+    </div>
+    <div class="top-progress">
+      <div class="top-progress-fill" id="topProgress"></div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ==================== VIEW 1: LUMINOUS COVER ==================== -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div class="emblem-orb">
+          <svg class="emblem-svg" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="50" stroke="rgba(122,104,87,0.22)" stroke-width="0.9"/>
+            <circle cx="60" cy="60" r="36" stroke="rgba(122,104,87,0.34)" stroke-width="0.9" stroke-dasharray="2 5"/>
+            <ellipse cx="60" cy="60" rx="48" ry="20" stroke="rgba(122,104,87,0.24)" stroke-width="0.8" transform="rotate(28 60 60)"/>
+            <ellipse cx="60" cy="60" rx="48" ry="20" stroke="rgba(122,104,87,0.24)" stroke-width="0.8" transform="rotate(-32 60 60)"/>
+            <polygon points="60,15 103,46 86,97 34,97 17,46" stroke="rgba(24,24,27,0.42)" stroke-width="0.9"/>
+            <circle cx="60" cy="15" r="2.3" fill="#7A6857"/>
+            <circle cx="103" cy="46" r="2.3" fill="#7A6857"/>
+            <circle cx="86" cy="97" r="2.3" fill="#7A6857"/>
+            <circle cx="34" cy="97" r="2.3" fill="#7A6857"/>
+            <circle cx="17" cy="46" r="2.3" fill="#7A6857"/>
+            <circle cx="60" cy="60" r="2.8" fill="#18181B"/>
+          </svg>
+        </div>
+
+        <div class="hero-kicker">5D Latent-Variable Psychometrics</div>
+        <h1>十二系亲密关系图谱</h1>
+        <p class="hero-sub">
+          告别标签诱导与经验凑数。以 40 道正反对称的行为锚定题定位五维心理坐标，在等半径空间内解算你的十二系原型与互动张力。
+        </p>
+
+        <div class="hero-cta">
+          <button class="btn-ink" onclick="App.startQuiz()">开始正式测评</button>
+          <button class="btn-porcelain" onclick="App.previewSample()">预览示例报告</button>
+        </div>
+
+        <div class="quiet-specs">
+          <div>
+            <div class="qs-val nums">40 Items</div>
+            <div class="qs-label">正反严格对称量表</div>
+          </div>
+          <div>
+            <div class="qs-val nums">5 Axes</div>
+            <div class="qs-label">等半径正交空间</div>
+          </div>
+          <div>
+            <div class="qs-val nums">600× MC</div>
+            <div class="qs-label">蒙特卡洛稳态模拟</div>
+          </div>
+          <div>
+            <div class="qs-val">Local Only</div>
+            <div class="qs-label">约 5 分钟 · 零上传</div>
+          </div>
+        </div>
+
+        <div class="kei-index" id="homeKeiIndex"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SERENE QUIZ ==================== -->
+    <section id="view-quiz" class="view">
+      <div class="quiz-shell">
+        <div class="quiz-card">
+          <div class="quiz-top-meta">
+            <span class="quiz-index nums" id="quizIdx">01 / 40</span>
+            <span class="quiz-hint">请按近 1–2 年亲密关系中的真实本能作答</span>
+          </div>
+
+          <div class="quiz-statement-wrap">
+            <div class="quiz-statement" id="quizText"></div>
+          </div>
+
+          <div class="orb-scale-wrap">
+            <div class="orb-scale-row" id="orbScale"></div>
+            <div class="orb-anchors">
+              <span>极不符合</span>
+              <span>中立</span>
+              <span>完全符合</span>
+            </div>
+          </div>
+
+          <div class="quiz-footer">
+            <button class="btn-porcelain btn-sm" id="btnPrev" onclick="App.prev()">上一题</button>
+            <span class="quiz-kbd">键盘 1–7 快选 · ← / → 切换</span>
+            <button class="btn-ink btn-sm" id="btnNext" onclick="App.next()">下一题</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: EXHIBITION REPORT ==================== -->
+    <section id="view-report" class="view">
+      <div class="sample-banner" id="sampleBanner">
+        <span>当前正在浏览示例报告（模拟向量，未计入你的本地档案）</span>
+        <button class="text-link" style="color:var(--ink); font-weight:500;" onclick="App.startQuiz()">开始我的正式测评 →</button>
+      </div>
+
+      <!-- Hero Card with Generative 5D Signature -->
+      <div class="report-hero">
+        <div class="hero-split">
+          <div>
+            <div class="rep-eyebrow">
+              <span id="repModeTag"></span>
+              <span style="opacity:0.35;">·</span>
+              <span class="nums" id="repDateTag"></span>
+            </div>
+
+            <div class="rep-title-line">
+              <h1 class="rep-name" id="repMainName"></h1>
+              <span class="rep-latin" id="repMainEn"></span>
+            </div>
+
+            <div class="rep-sub-pair" id="repSubPair"></div>
+            <p class="rep-tagline" id="repTagline"></p>
+          </div>
+
+          <div class="signature-frame">
+            <div id="signatureSvgBox"></div>
+            <div class="signature-caption">5D Harmonic Signature</div>
+          </div>
+        </div>
+
+        <div class="telemetry-strip">
+          <div>
+            <div class="t-label">依恋象限 (ECR)</div>
+            <div class="t-val cn" id="kpiAttach">--</div>
+          </div>
+          <div>
+            <div class="t-label">主型稳定率 (600×)</div>
+            <div class="t-val nums" id="kpiStability">--</div>
+          </div>
+          <div>
+            <div class="t-label">轮廓集中度</div>
+            <div class="t-val nums" id="kpiSharpness">--</div>
+          </div>
+          <div>
+            <div class="t-label">作答效度审计</div>
+            <div class="t-val cn" id="kpiValidity">--</div>
+          </div>
+        </div>
+
+        <div class="validity-notice" id="validityNotice"></div>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="tab-bar" role="tablist">
+        <button class="tab-pill active" data-tab="pane-profile" onclick="App.switchTab('pane-profile')">画像与占比</button>
+        <button class="tab-pill" data-tab="pane-metrics" onclick="App.switchTab('pane-metrics')">五维与效度</button>
+        <button class="tab-pill" data-tab="pane-dynamics" onclick="App.switchTab('pane-dynamics')">关系动力学</button>
+      </div>
+
+      <!-- TAB 1: Profile & 12-Kei -->
+      <div id="pane-profile" class="tab-pane active">
+        <div class="sec-title-row">
+          <h2 class="sec-title">主辅动力学解读</h2>
+          <span class="sec-note nums" id="repGapMeta"></span>
+        </div>
+        <div class="insight-grid" id="insightGrid"></div>
+
+        <div class="sec-title-row">
+          <h2 class="sec-title">十二系等半径投影分布</h2>
+          <span class="sec-note">点击任意一系检视理论坐标</span>
+        </div>
+        <div class="dist-grid">
+          <div class="dist-list-card" id="distList"></div>
+          <aside class="inspector-card" id="inspectorCard"></aside>
+        </div>
+      </div>
+
+      <!-- TAB 2: Psychometrics & Validity -->
+      <div id="pane-metrics" class="tab-pane">
+        <div class="sec-title-row">
+          <h2 class="sec-title">五维潜变量与 95% 置信区间</h2>
+          <span class="sec-note">POINT ESTIMATE ± 1.96 SE</span>
+        </div>
+        <div class="panel ci-list" id="ciList"></div>
+
+        <div class="psych-split">
+          <div>
+            <div class="sec-title-row">
+              <h2 class="sec-title" style="font-size:17px;">成人依恋平面</h2>
+              <span class="sec-note">X1 × X2</span>
+            </div>
+            <div class="panel" id="attachSvgBox" style="display:flex; flex-direction:column; align-items:center;"></div>
+          </div>
+
+          <div>
+            <div class="sec-title-row">
+              <h2 class="sec-title" style="font-size:17px;">测量效度审计</h2>
+              <span class="sec-note">CURRAN PROTOCOL</span>
+            </div>
+            <div class="panel" id="auditList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Relational Dynamics -->
+      <div id="pane-dynamics" class="tab-pane">
+        <div class="sec-title-row">
+          <h2 class="sec-title">低摩擦协同组合</h2>
+          <span class="sec-note">实测向量动态方程推导 · TOP 3</span>
+        </div>
+        <div class="compat-stack" id="compatBest"></div>
+
+        <div class="sec-title-row">
+          <h2 class="sec-title">高张力磨合组合</h2>
+          <span class="sec-note">结构性摩擦预警 · TOP 2</span>
+        </div>
+        <div class="compat-stack" id="compatHard"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="report-footer">
+        <div class="footer-cluster">
+          <button class="btn-ink btn-sm" onclick="App.copySummary()">复制报告摘要</button>
+          <button class="btn-porcelain btn-sm" onclick="App.exportJSON()">导出 JSON</button>
+          <button class="btn-porcelain btn-sm" onclick="window.print()">打印 / PDF</button>
+        </div>
+        <div class="footer-cluster">
+          <button class="text-link" onclick="App.startQuiz()">重新测评</button>
+          <button class="text-link" onclick="App.goHome()">返回首页</button>
+        </div>
+      </div>
+
+      <p class="disclaimer">
+        专业边界说明：本测评参照成人依恋量表（ECR）与人际环状模型构建底层潜变量，结合正反对称计分、等半径超球面校准与误差模拟以提升信度。“十二系”为便于阅读的文化叙事原型，仅用于亲密关系的自我觉察，不构成临床诊断或终身标签。
+      </p>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: METHODOLOGY ==================== -->
+  <div class="modal-bg" id="methodModal" onclick="App.closeBackdrop(event, 'methodModal')">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>测量学架构与算法说明</h3>
+        <button class="modal-close" onclick="App.closeModal('methodModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>01 · 40 题正反严格对称设计</strong><br />五个正交心理维度各含 4 道正向题与 4 道反向题，非周期混排。对称结构在代数上自动抵消默认赞同偏差（ARS），并能独立监测作答风格。</p>
+        <p><strong>02 · 等半径超球面校准（消除原点偏置）</strong><br />全部 12 个理论原型向量均归一化至同一径向球面（R = 1.25），再以高斯径向基核函数计算后验占比，保证完全中立作答严格均分 8.3%，不强行归类：</p>
+        <div class="code-box">||p_k||₂ = 1.25   (∀ k ∈ 1..12)
+d_k = ||u - p_k||₂
+P_k = exp(-d_k² / 2σ²) / Σ exp(-d_j² / 2σ²),  σ = 0.68</div>
+        <p><strong>03 · 95% 置信区间与 600 次蒙特卡洛模拟</strong><br />基于每维 8 道独立题项的方差推算标准误 SE，绘出 95% 置信带；并在误差分布内独立重抽样 600 次重新投影，直接给出主型稳定率与漂移概率。</p>
+        <p><strong>04 · Curran 粗心作答审计</strong><br />同步检验 5 组跨距反义题一致性、Longstring 最大连续同选数（≥8 预警）、中位单题耗时（&lt;1.2s 预警）、默认赞同偏差（ARS）与极端作答率（ERS）。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HISTORY ==================== -->
+  <div class="modal-bg" id="historyModal" onclick="App.closeBackdrop(event, 'historyModal')">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>本地测评档案</h3>
+        <button class="modal-close" onclick="App.closeModal('historyModal')">✕</button>
+      </div>
+      <div id="historyBody"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:22px; padding-top:16px; border-top:1px solid var(--line);">
+        <span style="font-size:12px; color:var(--ink-3);">数据仅保存在当前设备 localStorage</span>
+        <button class="text-link" style="color:var(--danger);" onclick="App.clearHistory()">清空全部档案</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =========================================================================
+       1. INSTRUMENT: 5 Orthogonal Axes & 40 Strictly Symmetric Items
+       ========================================================================= */
+    const DIMENSIONS = [
+      { id: 'x1', code: 'X1', name: '依恋焦虑', low: '安全松弛', high: '高频求证', desc: '对冷落与抛弃的警觉度及确认需求' },
+      { id: 'x2', code: 'X2', name: '亲密回避', low: '深度融合', high: '边界抽离', desc: '对高密度绑定产生防御与保留退路的倾向' },
+      { id: 'x3', code: 'X3', name: '情绪外显', low: '静默内化', high: '直接外放', desc: '将喜怒委屈即时外露而非内部消化的程度' },
+      { id: 'x4', code: 'X4', name: '关系主导', low: '被动依附', high: '主动托底', desc: '面对分歧与节奏时掌控局面与承载的主动性' },
+      { id: 'x5', code: 'X5', name: '意象抽离', low: '现实锚定', high: '悬浮诗意', desc: '以精神氛围而非现实条件作为关系锚点的倾向' }
+    ];
+
+    const QUESTIONS = [
+      { dim: 'x1', dir:  1, mirror: 'm1', text: '对方长时间未回复消息却更新了社交动态时，我会忍不住反复复盘自己是不是说错了话。' },
+      { dim: 'x3', dir: -1, mirror: 'm3', text: '哪怕心里已经对伴侣非常失望或难过，我在表面上依然能维持礼貌、克制且平静的对话。' },
+      { dim: 'x2', dir:  1, mirror: 'm2', text: '当关系变得非常亲密、对方开始触及我最脆弱的一面时，我的本能反应是退后半步。' },
+      { dim: 'x5', dir: -1, mirror: 'm5', text: '衡量一段关系能否长久，我最看重生活习惯、消费观、情绪稳定等看得见的现实条件。' },
+      { dim: 'x4', dir:  1, mirror: 'm4', text: '两人出现冷战、僵局或现实麻烦时，我通常是先稳住局面、主动推动解决的那一方。' },
+
+      { dim: 'x2', dir: -1, text: '我非常享受与伴侣在生活习惯、日常时间和心理边界上的深度融合与彼此绑定。' },
+      { dim: 'x1', dir: -1, text: '我内心比较笃定，哪怕不刻意迎合或高频维系，真正合适的人也不会轻易离开。' },
+      { dim: 'x4', dir: -1, text: '当情绪陷入低谷时，我很难靠自己快速走出，非常需要对方主动来安抚、引导和兜底。' },
+      { dim: 'x3', dir:  1, text: '喜欢一个人时，我的偏爱和热情藏不住，通常会通过高频分享或直接表达让对方知道。' },
+      { dim: 'x5', dir:  1, text: '我经常会用一种近乎旁观者或电影镜头的抽离视角，去审视和回味自己正在经历的感情。' },
+
+      { dim: 'x1', dir:  1, text: '对方回复的语气比平时简短或冷淡时，我的第一反应往往是怀疑感情出了问题。' },
+      { dim: 'x4', dir:  1, text: '我在关系中习惯扮演“托底者”或“照拂者”的角色，替对方安排妥当会让我感到踏实。' },
+      { dim: 'x5', dir: -1, text: '表达爱意时，我更看重具体的时间投入和实质性行动，而不是浪漫的修辞或氛围感。' },
+      { dim: 'x2', dir:  1, text: '我在感情中始终保留着一块不向伴侣开放的心理自留地，哪怕在一起很久也不愿完全透明。' },
+      { dim: 'x3', dir: -1, text: '发生分歧时，我更倾向于先沉默、暂停对话或独自消化，等情绪彻底冷却后再决定如何沟通。' },
+
+      { dim: 'x5', dir:  1, text: '伴侣有时会觉得我的联想很跳脱，或者很难完全跟上我突然冒出的某个古怪念头。' },
+      { dim: 'x1', dir: -1, text: '伴侣提出想独自待几天或和朋友远行时，我能坦然享受独处，不会因此胡思乱想。' },
+      { dim: 'x3', dir:  1, text: '伴侣很容易从我的日常言行中读懂我的喜怒哀乐，因为我很少刻意掩饰当下情绪。' },
+      { dim: 'x2', dir: -1, text: '只要确认了关系，我就很愿意把彼此纳入长远的未来规划，并不抗拒共同承担长期责任。' },
+      { dim: 'x4', dir: -1, text: '在一段关系里，我的日常状态和情绪节奏很容易被伴侣的态度牵着走，处于相对被动的位置。' },
+
+      { dim: 'x3', dir:  1, mirror: 'm3', text: '感到委屈、吃醋或不满时，我很难装作若无其事，语气、表情或文字会很快流露出来。' },
+      { dim: 'x5', dir:  1, mirror: 'm5', text: '比起柴米油盐的现实契合，我更容易因为某个微妙瞬间、隐喻感或独特氛围对一个人上头。' },
+      { dim: 'x1', dir: -1, mirror: 'm1', text: '即使伴侣因为忙碌连续几天顾不上我，我也很少怀疑对方变心或不再在意我。' },
+      { dim: 'x4', dir: -1, mirror: 'm4', text: '在约会安排、旅行路线或关系走向等决定上，我更习惯把选择权交给对方来拍板。' },
+      { dim: 'x2', dir: -1, mirror: 'm2', text: '遇到棘手情绪或委屈时，我更愿意第一时间向伴侣摊开脆弱，而不是独自消化完再说。' },
+
+      { dim: 'x4', dir:  1, text: '面对伴侣的情绪波动，我通常能稳住自己的节奏，并尝试去承接或引导对方的状态。' },
+      { dim: 'x2', dir:  1, text: '如果伴侣表现出强烈的依赖或高密度的粘人需求，我感受到的往往不是被爱，而是窒息感。' },
+      { dim: 'x1', dir:  1, text: '即使关系已经进入稳定期，我仍需要对方经常用明确的话语或行动来确认“我依然是被偏爱的”。' },
+      { dim: 'x5', dir: -1, text: '我偏好清晰、直白、有明确预期的沟通方式，不太喜欢暧昧不明的留白或猜谜式的拉扯。' },
+      { dim: 'x3', dir: -1, text: '我习惯把最汹涌的感受锁在心里，在伴侣眼中常常显得比我实际体验到的要冷静许多。' },
+
+      { dim: 'x5', dir:  1, text: '如果一段关系失去了难以言说的“灵魂共鸣”或美学张力，哪怕现实条件再合适我也会迅速下头。' },
+      { dim: 'x2', dir: -1, text: '我习惯把内心最真实、甚至不够体面的想法直接交付给伴侣，不太担心暴露软肋。' },
+      { dim: 'x4', dir: -1, text: '比起主动规划和掌控局面，我更享受被伴侣照顾、引导和安排妥当的松弛感。' },
+      { dim: 'x1', dir: -1, text: '在关系里，我很少需要通过试探对方的反应来确认自己在对方心中的分量。' },
+      { dim: 'x3', dir:  1, text: '情绪上头时，我可能会当场说出比平时更直接甚至尖锐的话，以此释放内心的积压。' },
+
+      { dim: 'x2', dir:  1, text: '哪怕正处于热恋期，我潜意识里也会为自己留好“随时可以体面抽身”的退路。' },
+      { dim: 'x4', dir:  1, text: '我对关系里的相处节奏、边界和重大决定有明确的主导意识，不太习惯完全随波逐流。' },
+      { dim: 'x3', dir: -1, text: '即使对伴侣有很强的思念或心动，我也不太习惯用热烈、直白的方式挂在嘴边。' },
+      { dim: 'x1', dir:  1, text: '发生争执且对方没有及时安抚我时，我脑海里很容易冒出“这段关系可能要结束了”的念头。' },
+      { dim: 'x5', dir: -1, text: '在选择长期伴侣时，彼此的现实目标与生活协作效率，对我而言比抽象的精神默契更重要。' }
+    ];
+
+    const ORB_OPTIONS = [
+      { val: -3, num: '1', sz: 'sz-3' },
+      { val: -2, num: '2', sz: 'sz-2' },
+      { val: -1, num: '3', sz: 'sz-1' },
+      { val:  0, num: '4', sz: 'sz-0' },
+      { val:  1, num: '5', sz: 'sz-1' },
+      { val:  2, num: '6', sz: 'sz-2' },
+      { val:  3, num: '7', sz: 'sz-3' }
+    ];
+
+    /* =========================================================================
+       2. EQUAL-RADIUS 12 ARCHETYPES WITH MINERAL LIGHT-MODE PALETTES
+       ========================================================================= */
+    const PROTO_RADIUS = 1.25;
+
+    const RAW_PROTOTYPES = [
+      {
+        id: 'gravity', name: '重力系', en: 'Gravity',
+        accent: '#94444C', rgb: '148, 68, 76',
+        dir: [0.85, -0.65, -0.20, 0.75, -0.20],
+        tagline: '以高密度投入与主动掌控锚定关系，深情且自带引力场。',
+        mechanism: '你习惯将确定性建立在深度绑定之上。当关系出现轻飘或悬置感时，你会本能地加大投入并收紧节奏，用极高的专注度对抗内在的不确定感。',
+        behavior: '忠诚、专一且极富现实担当，愿意围绕伴侣重构生活重心；但对情感回馈密度要求很高，对敷衍、暧昧和忽冷忽热容忍度极低。',
+        blindspot: '高浓度的引力容易让偏回避型伴侣产生压迫感。区分“对方需要独处恢复”与“对方正在疏远”，将部分重心收回自我建设，关系会更稳固。'
+      },
+      {
+        id: 'guardian', name: '守护系', en: 'Guardian',
+        accent: '#7A5E45', rgb: '122, 94, 69',
+        dir: [-0.75, -0.65, -0.10, 0.90, -0.65],
+        tagline: '低焦虑的现实托底者，用确定性与具体行动构建安全港。',
+        mechanism: '与重力系同样具备强担当与投入度，但核心分野在于低焦虑底色——你的照拂并非为了换取情绪确认，而是源于内在稳定后的自然溢出。',
+        behavior: '少用虚浮修辞，但在现实分歧与危机节点极为可靠。擅长稳住情绪场域、接住伴侣的脆弱并给出可落地的解决方案。',
+        blindspot: '习惯性充当“情绪容器”容易让你压抑自身疲惫，甚至吸引过度索取型伴侣。允许自己偶尔示弱并明确表达需求，是维系长期对等的关键。'
+      },
+      {
+        id: 'landmine', name: '地雷系', en: 'Volatile',
+        accent: '#9E4D6B', rgb: '158, 77, 107',
+        dir: [0.90, -0.10, 0.90, -0.65, 0.20],
+        tagline: '高敏感、高外显的情绪共振体，爱与不安都炽烈得毫无遮掩。',
+        mechanism: '你对关系中的微小温差具备极高感知精度。强烈的情绪外放与即时试探，本质上是一种急迫的依恋确认机制——试图立刻核实连接是否依然牢固。',
+        behavior: '爱得赤诚热烈，能提供极高的情绪浓度与被需要感；但在不安被触发时，容易陷入“试探—委屈—激烈表达—事后自责”的高耗能循环。',
+        blindspot: '将情绪调节权过度托付给伴侣的即时反馈会放大波动。练习在情绪上头时保留 15 分钟缓冲期，用直白陈述脆弱替代尖锐试探。'
+      },
+      {
+        id: 'dependent', name: '依赖系', en: 'Dependent',
+        accent: '#A66A53', rgb: '166, 106, 83',
+        dir: [0.70, -0.80, 0.55, -0.80, -0.35],
+        tagline: '渴望低边界融合与柔软托付，以充分信任构筑高密度陪伴。',
+        mechanism: '你对亲密关系的理想图景是无间融合。相比争夺主导权，你更习惯通过顺应节奏、高频分享和充分托付来建立深厚的联结感与归属感。',
+        behavior: '能提供纯粹的陪伴感与情感正向反馈，极易激发伴侣的照拂意愿；但一旦伴侣进入忙碌或冷淡期，你的个人生活秩序容易迅速失衡。',
+        blindspot: '过度让渡关系主导权会削弱你的议价与止损能力。有意识保留独立于亲密关系之外的兴趣与社交支点，能显著缓解依恋焦虑。'
+      },
+      {
+        id: 'yujiao', name: '郁娇系', en: 'Melancholic',
+        accent: '#6F5A8A', rgb: '111, 90, 138',
+        dir: [0.75, 0.55, -0.85, -0.40, 0.35],
+        tagline: '既渴望紧拥又害怕受伤，把汹涌的在意折返进安静的内耗里。',
+        mechanism: '落入典型的“恐惧回避”张力带：高焦虑使你敏锐捕捉一切细微冷落，而回避与内敛又让你耻于直接索取，最终把所有波动向内消化。',
+        behavior: '表面克制懂事、极少激烈争吵，实际上每一处细节都记在心里。你期待伴侣无需言明便能读懂你的委屈，却常在沉默等待中积攒失望。',
+        blindspot: '伴侣很难穿透过于平静的伪装读懂你的真实痛点。尝试在委屈刚积累到 30% 时就用平静语句表达出来，避免等到彻底心冷才静默撤离。'
+      },
+      {
+        id: 'aocen', name: '傲沉系', en: 'Stoic',
+        accent: '#4E6375', rgb: '78, 99, 117',
+        dir: [0.45, 0.65, -0.50, 0.70, -0.35],
+        tagline: '自尊防线森严的克制掌控者，言语留三分余地，行动给七分照拂。',
+        mechanism: '高自尊与强主导意识使你本能抗拒在感情里显得失控或处于低位。当内心其实十分在意时，出于体面防御，出口的往往是冷静克制甚至略带挑剔的表达。',
+        behavior: '重情、护短且擅长用务实行动替伴侣排忧解难；但在需要柔情安抚或道歉破冰的场合，常因拉不下脸而延长僵局。',
+        blindspot: '反话与克制极易被敏感伴侣误读为冷漠。在关键节点卸下体面盔甲、直白表达一句柔软的肯定，其修复力远胜千百次默默兜底。'
+      },
+      {
+        id: 'abyss', name: '深海系', en: 'Abyssal',
+        accent: '#2F6378', rgb: '47, 99, 120',
+        dir: [0.20, 0.85, -0.85, 0.20, 0.65],
+        tagline: '静默、幽深、自带高气压边界，仅向极少数人开放水下世界。',
+        mechanism: '高回避与低外显构成了你的天然深水层。琐碎的日常寒暄会迅速消耗你的心理电量，你习惯在静默观察中筛选信任对象并保存能量。',
+        behavior: '情绪内核稳定、不粘人不干涉，自带克制的神秘吸引力；但当伴侣试图强行撬开心理自留地或索取高频情绪回馈时，你会本能下潜回避。',
+        blindspot: '长时间沉默会在关系里制造“信息黑洞”。需要独处充电时，提前向伴侣同步一个明确的时间预期，而非直接静音抽离。'
+      },
+      {
+        id: 'lucid', name: '清醒系', en: 'Lucid',
+        accent: '#46695D', rgb: '70, 105, 93',
+        dir: [-0.80, 0.75, -0.55, 0.80, -0.80],
+        tagline: '低焦虑、高边界与务实理性并存，既能高效协作，也能随时体面止损。',
+        mechanism: '极低的依恋焦虑使你免受患得患失之苦，高现实锚定让你始终基于客观事实而非浪漫滤镜评估关系，对沉没成本具有极强免疫力。',
+        behavior: '讲逻辑、守契约、情绪稳定、极少制造无谓内耗，能与成熟对象构建舒适的盟友关系；但在伴侣情绪脆弱只想获得感性安抚时，容易显得抽离。',
+        blindspot: '过度严密的退路与成本核算，有时会阻断关系进入更深层脆弱连接的机会。偶尔放下理性标尺，允许一点不那么高效的感性停留，反而更接近亲密本质。'
+      },
+      {
+        id: 'moonlight', name: '月光系', en: 'Moonlight',
+        accent: '#4D6A8A', rgb: '77, 106, 138',
+        dir: [-0.60, 0.50, -0.50, 0.30, 0.80],
+        tagline: '柔和克制且自带呼吸留白，像不灼人的清辉，恰到好处地映照彼此。',
+        mechanism: '低焦虑与高意象抽离赋予你一种松弛而审慎的温柔。你对爱没有尖锐占有欲，更看重精神层面的静默共鸣与彼此独立的呼吸空间。',
+        behavior: '极佳的倾听者与精神伴侣，沟通有分寸感，擅长抚平对方的焦躁；但因为姿态总是过于平和从容，伴侣有时难以判断自己是否走进了你的核心。',
+        blindspot: '过于优雅的留白容易被误解为“不够偏爱”或“随时可以离开”。在关键时刻展现一点具体的烟火气与明确偏心，能让伴侣更踏实。'
+      },
+      {
+        id: 'buoyancy', name: '浮力系', en: 'Buoyancy',
+        accent: '#9C7838', rgb: '156, 120, 56',
+        dir: [-0.75, -0.60, 0.85, 0.30, -0.10],
+        tagline: '安全、明媚、高外显的情绪引擎，擅长把沉重日常托举得轻盈。',
+        mechanism: '高安全感让你不怕暴露热情，高外显让你能迅速建立温暖透明的连接场域。你习惯把正向情绪放大共享，把冲突化繁为简，很少陷入冗长冷战。',
+        behavior: '坦荡直白、充满生命力，擅长夸奖与快速破冰，对内敛或高防御型伴侣具有极强的融冰效应。',
+        blindspot: '长期扮演气氛调节者容易让你习惯性轻描淡写自己的真实委屈。允许关系中存在严肃冲突与低落阴天，亲密联结才更具厚度。'
+      },
+      {
+        id: 'breezy', name: '轻浮系', en: 'Breezy',
+        accent: '#A3634C', rgb: '163, 99, 76',
+        dir: [-0.80, 0.65, 0.85, -0.20, -0.30],
+        tagline: '热络迷人却拒绝沉重绑定，忠于当下的轻盈流动而非沉闷契约。',
+        mechanism: '与浮力系同具低焦虑与高外显，但核心分野在于高亲密回避——你享受人与人之间鲜活的化学反应，一旦关系变得黏腻或充满束缚感便会迅速抽离。',
+        behavior: '懂氛围、风趣好玩、不翻旧账，能提供极高的当下情绪价值；但在面对深度情感承诺、长期琐事或高焦虑伴侣的追问时，容易回避或以玩笑带过。',
+        blindspot: '把“轻盈”作为回避深度脆弱的盾牌，容易带来隐秘的情感空转。在关系初期就坦诚同步彼此的边界与预期，能大幅减少后续摩擦。'
+      },
+      {
+        id: 'denpa', name: '电波系', en: 'Denpa',
+        accent: '#59649E', rgb: '89, 100, 158',
+        dir: [-0.20, 0.40, 0.55, -0.30, 0.95],
+        tagline: '运行在独立频段的异质灵魂，只对能接住奇思妙想的同频者显影。',
+        mechanism: '极高的意象抽离让你天然过滤掉标准化社交套话，对精神暗号、荒诞灵感和非对称美感极度敏感。亲密对你而言更像一场双人加密通讯。',
+        behavior: '真诚、跳脱且富有创造力，会记住冷门细节并给出出人意料的浪漫；但情绪与关注点呈跳跃式切换，容易让偏传统务实的伴侣难以捉摸。',
+        blindspot: '过度依赖“无需解释的默契”会抬高日常磨合成本。在现实边界与生活协作上偶尔切换回直白务实的频道对齐预期，会让你的独特魅力更可持续。'
+      }
+    ];
+
+    const PROTOTYPES = RAW_PROTOTYPES.map(p => {
+      const mag = Math.hypot(...p.dir);
+      const vec = p.dir.map(v => Number(((v / mag) * PROTO_RADIUS).toFixed(4)));
+      return { ...p, vec };
+    });
+
+    /* =========================================================================
+       3. PSYCHOMETRIC ENGINE
+       ========================================================================= */
+    const Engine = {
+      SIGMA: 0.68,
+      MC_SAMPLES: 600,
+      SE_FLOOR: 0.04,
+
+      dist(a, b) {
+        let s = 0;
+        for (let i = 0; i < a.length; i++) {
+          const d = a[i] - b[i];
+          s += d * d;
+        }
+        return Math.sqrt(s);
+      },
+
+      randn() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      },
+
+      analyze(answers, timings) {
+        const buckets = { x1: [], x2: [], x3: [], x4: [], x5: [] };
+        const mirrorPairs = {};
+
+        QUESTIONS.forEach((q, i) => {
+          const aligned = (answers[i] * q.dir) / 3;
+          buckets[q.dim].push(aligned);
+          if (q.mirror) {
+            if (!mirrorPairs[q.mirror]) mirrorPairs[q.mirror] = [];
+            mirrorPairs[q.mirror].push(aligned);
+          }
+        });
+
+        const dims = DIMENSIONS.map(d => {
+          const arr = buckets[d.id];
+          const n = arr.length;
+          const mean = arr.reduce((a, b) => a + b, 0) / n;
+          const variance = arr.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (n - 1);
+          const sd = Math.sqrt(variance);
+          const se = Math.max(this.SE_FLOOR, sd / Math.sqrt(n));
+          return {
+            ...d,
+            mean: Number(mean.toFixed(4)),
+            sd: Number(sd.toFixed(3)),
+            se: Number(se.toFixed(4)),
+            ciLow: Number(Math.max(-1, mean - 1.96 * se).toFixed(3)),
+            ciHigh: Number(Math.min(1, mean + 1.96 * se).toFixed(3))
+          };
+        });
+
+        const vec = dims.map(d => d.mean);
+        const norm = Number(Math.hypot(...vec).toFixed(2));
+
+        // Equal-Radius RBF + Softmax
+        const denom = 2 * this.SIGMA * this.SIGMA;
+        const rawProj = PROTOTYPES.map(p => {
+          const d = this.dist(vec, p.vec);
+          return { ...p, dist: Number(d.toFixed(3)), k: Math.exp(-(d * d) / denom) };
+        });
+        const totalK = rawProj.reduce((s, x) => s + x.k, 0);
+        const ranked = rawProj.map(x => ({
+          ...x,
+          prob: x.k / totalK,
+          pct: Number(((x.k / totalK) * 100).toFixed(1))
+        })).sort((a, b) => b.prob - a.prob);
+
+        const entropyRaw = -ranked.reduce((s, x) => s + (x.prob > 0 ? x.prob * Math.log(x.prob) : 0), 0);
+        const entropyNorm = entropyRaw / Math.log(PROTOTYPES.length);
+        const sharpness = Math.max(0, Math.min(100, Math.round((1 - entropyNorm) * 100)));
+
+        // Monte Carlo Simulation (N = 600)
+        const wins = {};
+        PROTOTYPES.forEach(p => { wins[p.id] = 0; });
+        for (let s = 0; s < this.MC_SAMPLES; s++) {
+          const draw = dims.map(d => Math.max(-1, Math.min(1, d.mean + this.randn() * d.se)));
+          let bestId = PROTOTYPES[0].id, bestD = Infinity;
+          for (let k = 0; k < PROTOTYPES.length; k++) {
+            const d = this.dist(draw, PROTOTYPES[k].vec);
+            if (d < bestD) { bestD = d; bestId = PROTOTYPES[k].id; }
+          }
+          wins[bestId]++;
+        }
+
+        const topId = ranked[0].id;
+        const stabilityPct = Math.round((wins[topId] / this.MC_SAMPLES) * 100);
+        const runnerMC = Object.entries(wins)
+          .filter(([id]) => id !== topId && wins[id] > 0)
+          .sort((a, b) => b[1] - a[1])[0];
+        const driftInfo = runnerMC
+          ? { name: PROTOTYPES.find(p => p.id === runnerMC[0]).name, pct: Math.round((runnerMC[1] / this.MC_SAMPLES) * 100) }
+          : null;
+
+        // Curran Validity Audit
+        let longstring = 1, curRun = 1;
+        for (let i = 1; i < answers.length; i++) {
+          if (answers[i] === answers[i - 1]) { curRun++; if (curRun > longstring) longstring = curRun; }
+          else curRun = 1;
+        }
+        const ars = Number(((answers.reduce((a, b) => a + b, 0) / answers.length) / 3).toFixed(2));
+        const ersPct = Math.round((answers.filter(a => Math.abs(a) === 3).length / answers.length) * 100);
+
+        let pairErr = 0, pairCnt = 0;
+        Object.values(mirrorPairs).forEach(pair => {
+          if (pair.length === 2) { pairErr += Math.abs(pair[0] - pair[1]); pairCnt++; }
+        });
+        const antonymScore = Math.max(0, Math.round((1 - pairErr / (pairCnt * 2)) * 100));
+
+        const cleanT = timings.filter(t => typeof t === 'number' && t > 0).sort((a, b) => a - b);
+        const medianSec = cleanT.length ? Number((cleanT[Math.floor(cleanT.length / 2)] / 1000).toFixed(1)) : 3.2;
+
+        const warnings = [];
+        if (longstring >= 8) warnings.push(`最大连续同选达到 ${longstring} 题（疑似机械作答）`);
+        if (medianSec < 1.2) warnings.push(`单题中位耗时仅 ${medianSec}s（疑似阅读过快）`);
+        if (antonymScore < 62) warnings.push(`跨距反义题一致性偏低（${antonymScore}/100）`);
+        if (Math.abs(ars) >= 0.35) warnings.push(`存在${ars > 0 ? '赞同' : '否定'}作答风格（ARS=${ars > 0 ? '+' : ''}${ars}，已由对称计分自动抵消）`);
+
+        let validityStatus = '可靠', validityWarn = false;
+        if (longstring >= 10 || (medianSec < 1.0 && antonymScore < 65)) {
+          validityStatus = '建议重测'; validityWarn = true;
+        } else if (warnings.length > 0) {
+          validityStatus = '需留意'; validityWarn = true;
+        } else if (antonymScore >= 80 && longstring <= 5) {
+          validityStatus = '高可靠';
+        }
+
+        const [x1, x2] = vec;
+        let attachment = { label: '弹性均衡态' };
+        if (Math.abs(x1) >= 0.18 || Math.abs(x2) >= 0.18) {
+          if (x1 <= 0 && x2 <= 0) attachment = { label: '安全型依恋' };
+          else if (x1 > 0 && x2 <= 0) attachment = { label: '焦虑痴迷型' };
+          else if (x1 <= 0 && x2 > 0) attachment = { label: '疏离回避型' };
+          else attachment = { label: '恐惧回避型' };
+        }
+
+        const gap12 = Number((ranked[0].pct - ranked[1].pct).toFixed(1));
+        let profileMode = '清晰单核构型';
+        if (norm < 0.45) profileMode = '高弹性均衡构型';
+        else if (stabilityPct < 55 || gap12 < 2.2) profileMode = '双主核过渡构型';
+        else if (stabilityPct >= 82) profileMode = '高稳态极化构型';
+
+        const compatAll = PROTOTYPES.map(t => this.computeDynamics(vec, t)).sort((a, b) => b.total - a.total);
+        const synthesis = this.buildSynthesis(ranked[0], ranked[1], norm, stabilityPct, driftInfo);
+
+        return {
+          timestamp: Date.now(),
+          dims, vec, norm, sharpness,
+          entropyNorm: Number(entropyNorm.toFixed(3)),
+          stabilityPct, driftInfo, profileMode, gap12, attachment,
+          audit: { longstring, ars, ersPct, antonymScore, medianSec, warnings, validityStatus, validityWarn },
+          ranked, synthesis,
+          compatBest: compatAll.slice(0, 3),
+          compatHard: compatAll.slice(-2).reverse()
+        };
+      },
+
+      computeDynamics(u, target) {
+        const [x1, x2, x3, x4, x5] = u;
+        const [y1, y2, y3, y4, y5] = target.vec;
+
+        const trap = Math.max(0, x1) * Math.max(0, y2) + Math.max(0, y1) * Math.max(0, x2);
+        const doubleAnx = Math.max(0, x1) * Math.max(0, y1);
+        const anchor =
+          Math.max(0, x1) * Math.max(0, -y1) * (0.5 + 0.5 * Math.max(0, y4)) +
+          Math.max(0, y1) * Math.max(0, -x1) * (0.5 + 0.5 * Math.max(0, x4)) +
+          0.6 * Math.max(0, -x1) * Math.max(0, -y1);
+        const sSecurity = Math.round(Math.max(15, Math.min(98, 72 - trap * 56 - doubleAnx * 24 + anchor * 32)));
+        const sBoundary = Math.round(Math.max(18, Math.min(98, 96 - Math.abs(x2 - y2) * 44)));
+
+        const doubleLow = Math.max(0, -x4) * Math.max(0, -y4);
+        const doubleHighTense = Math.max(0, x4) * Math.max(0, y4) * Math.max(0.15, (x1 + y1 + 1) / 2);
+        const comp = x4 * y4 < 0 ? Math.min(0.9, Math.abs(x4 - y4) * 0.55) : 0;
+        const sAgency = Math.round(Math.max(20, Math.min(98, 76 + comp * 22 - doubleLow * 42 - doubleHighTense * 26)));
+        const sChannel = Math.round(Math.max(20, Math.min(98, 94 - Math.abs(x3 - y3) * 22 - Math.abs(x5 - y5) * 24)));
+
+        const total = Math.round(sSecurity * 0.40 + sBoundary * 0.24 + sAgency * 0.18 + sChannel * 0.18);
+
+        const notes = [];
+        if (trap > 0.36) {
+          notes.push(
+            Math.max(0, x1) * Math.max(0, y2) >= Math.max(0, y1) * Math.max(0, x2)
+              ? '你的求证焦虑易撞上对方的边界防御，存在显著的“追—逃”负反馈风险。'
+              : '对方的焦虑试探容易触发你的抽离防御，相处中易产生压迫与内耗。'
+          );
+        } else if (sSecurity >= 84) {
+          notes.push('依恋安全缓冲极强，能有效消解猜忌并稳住关系底盘。');
+        }
+        if (sBoundary >= 80) notes.push('双方对亲密密度与独处留白的预期高度同频。');
+        else if (sBoundary <= 46) notes.push('一方偏好深度绑定，另一方坚持独立空间，陪伴频率需要明确协商。');
+        if (doubleLow > 0.32) notes.push('双方主导承接力均偏低，遇到僵局容易互相等待安抚而停摆。');
+        else if (sChannel <= 52) notes.push('情绪表达外显度或务实/意象频道存在温差，沟通需减少隐晦猜测。');
+        else if (notes.length < 2 && sAgency >= 84) notes.push('关系节奏与主导权形成良性互补，日常协作阻力较低。');
+        if (!notes.length) notes.push('四项互动因子整体平稳，无结构性冲突，相处质量取决于日常沟通意愿。');
+
+        return {
+          id: target.id, name: target.name, en: target.en, total,
+          sub: [
+            { label: '依恋安全', val: sSecurity },
+            { label: '边界契合', val: sBoundary },
+            { label: '主导协同', val: sAgency },
+            { label: '表达频道', val: sChannel }
+          ],
+          note: notes.slice(0, 2).join('')
+        };
+      },
+
+      buildSynthesis(main, aux, norm, stabilityPct, driftInfo) {
+        if (norm < 0.45) {
+          return `你的五维向量模长仅为 ${norm}，说明你在依恋模式、情绪外显与主导权上高度均衡，并未固化于单一恋爱脚本。当前坐标轻微偏向「${main.name}」与「${aux.name}」（稳定率 ${stabilityPct}%），代表极高的情境弹性，能随伴侣状态自然调节相处姿态。`;
+        }
+        const dMA = this.dist(main.vec, aux.vec);
+        const bridge = dMA > 1.5
+          ? `「${main.name}」与「${aux.name}」在五维空间中的几何间距较大（Δ=${dMA.toFixed(2)}），构成了一组自带反差张力的双核结构：外部互动常以${main.name}为主轴，而当核心脆弱点被触发时，${aux.name}的潜流会迅速浮现。`
+          : `「${main.name}」与「${aux.name}」在底层坐标上彼此邻近（Δ=${dMA.toFixed(2)}），两者相互强化，使你在亲密关系中呈现出高度一致且辨识度鲜明的行为轮廓。`;
+
+        const mcNote = driftInfo && stabilityPct < 75
+          ? `统计误差模拟显示，你约有 ${stabilityPct}% 概率落于${main.name}，另有 ${driftInfo.pct}% 概率向${driftInfo.name}偏移，建议将两者合并阅读。`
+          : `在 600 次测量误差蒙特卡洛模拟中，你的主原型以 ${stabilityPct}% 的高概率稳定收敛于${main.name}，分类边界清晰。`;
+        return `${bridge}${mcNote}`;
+      }
+    };
+
+    /* =========================================================================
+       4. LIGHT-MODE GENERATIVE VISUALS
+       ========================================================================= */
+    const Visuals = {
+      smoothClosedPath(pts) {
+        const n = pts.length;
+        let d = `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+        for (let i = 0; i < n; i++) {
+          const p0 = pts[(i - 1 + n) % n];
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % n];
+          const p3 = pts[(i + 2) % n];
+          const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+          const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+          const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+          const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+          d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+        }
+        return d + ' Z';
+      },
+
+      renderSignature(userVec, protoVec, accentHex, accentRgb) {
+        const size = 240, cx = 120, cy = 120, maxR = 86;
+        const axisNames = ['焦虑', '回避', '外显', '主导', '抽离'];
+        const toR = v => ((Math.max(-1, Math.min(1, v)) + 1) / 2) * 0.72 * maxR + 0.24 * maxR;
+        const pt = (i, r) => {
+          const ang = (-90 + i * 72) * (Math.PI / 180);
+          return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
+        };
+
+        const userPts = userVec.map((v, i) => pt(i, toR(v)));
+        const protoPts = protoVec.map((v, i) => pt(i, toR(v)));
+        const userPath = this.smoothClosedPath(userPts);
+        const protoPath = this.smoothClosedPath(protoPts);
+
+        const rings = [0.32, 0.62, 0.96].map(f =>
+          `<circle cx="${cx}" cy="${cy}" r="${(maxR * f).toFixed(1)}" fill="none" stroke="rgba(24,24,27,0.08)" stroke-width="0.9"/>`
+        ).join('');
+
+        const spokes = axisNames.map((lbl, i) => {
+          const [x, y] = pt(i, maxR);
+          const [lx, ly] = pt(i, maxR + 17);
+          return `
+            <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(24,24,27,0.07)" stroke-width="0.9"/>
+            <text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" fill="rgba(24,24,27,0.48)">${lbl}</text>
+          `;
+        }).join('');
+
+        const dots = userPts.map(([x, y]) =>
+          `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#FFFFFF" stroke="${accentHex}" stroke-width="1.6"/>`
+        ).join('');
+
+        return `
+          <svg viewBox="0 0 ${size} ${size}" width="220" height="220" style="display:block;">
+            <defs>
+              <radialGradient id="mineralWash" cx="45%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="rgba(${accentRgb}, 0.28)"/>
+                <stop offset="100%" stop-color="rgba(${accentRgb}, 0.06)"/>
+              </radialGradient>
+            </defs>
+            ${rings}
+            ${spokes}
+            <path d="${protoPath}" fill="none" stroke="rgba(24,24,27,0.2)" stroke-width="1" stroke-dasharray="2.5 3.5"/>
+            <path d="${userPath}" fill="url(#mineralWash)" stroke="${accentHex}" stroke-width="1.7"/>
+            ${dots}
+            <circle cx="${cx}" cy="${cy}" r="2" fill="rgba(24,24,27,0.28)"/>
+          </svg>
+        `;
+      },
+
+      renderAttachmentPlane(d1, d2, accentHex, accentRgb) {
+        const w = 310, h = 274, pad = 36;
+        const pw = w - pad * 2, ph = h - pad * 2;
+        const mx = pad + pw / 2, my = pad + ph / 2;
+        const cx = mx + d1.mean * (pw / 2);
+        const cy = my - d2.mean * (ph / 2);
+        const rx = Math.min(pw / 2, 1.96 * d1.se * (pw / 2));
+        const ry = Math.min(ph / 2, 1.96 * d2.se * (ph / 2));
+
+        return `
+          <svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:320px; display:block;">
+            <rect x="${pad}" y="${pad}" width="${pw}" height="${ph}" rx="12" fill="#F8F7F4" stroke="rgba(24,24,27,0.09)" stroke-width="1"/>
+            <line x1="${pad}" y1="${my}" x2="${w - pad}" y2="${my}" stroke="rgba(24,24,27,0.12)" stroke-dasharray="3 3"/>
+            <line x1="${mx}" y1="${pad}" x2="${mx}" y2="${h - pad}" stroke="rgba(24,24,27,0.12)" stroke-dasharray="3 3"/>
+
+            <text x="${pad + 10}" y="${pad + 18}" font-size="10" fill="#8E8E96">疏离回避</text>
+            <text x="${w - pad - 10}" y="${pad + 18}" text-anchor="end" font-size="10" fill="#B84A4A">恐惧回避</text>
+            <text x="${pad + 10}" y="${h - pad - 10}" font-size="10" fill="#2F755A">安全型</text>
+            <text x="${w - pad - 10}" y="${h - pad - 10}" text-anchor="end" font-size="10" fill="#8E8E96">焦虑痴迷</text>
+
+            <text x="${mx}" y="${pad - 11}" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#71717A">HIGH AVOIDANCE (+X2)</text>
+            <text x="${mx}" y="${h - 10}" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#71717A">LOW AVOIDANCE (−X2)</text>
+            <text x="${pad - 7}" y="${my + 3}" text-anchor="end" font-size="9" font-family="monospace" fill="#8E8E96">−X1</text>
+            <text x="${w - pad + 7}" y="${my + 3}" text-anchor="start" font-size="9" font-family="monospace" fill="#8E8E96">+X1</text>
+
+            <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(${accentRgb}, 0.16)" stroke="${accentHex}" stroke-width="1.1" stroke-dasharray="2.5 2.5"/>
+            <circle cx="${cx}" cy="${cy}" r="4.8" fill="#18181B" stroke="#FFFFFF" stroke-width="1.8"/>
+          </svg>
+          <div style="font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-top:10px;" class="nums">
+            (${d1.mean.toFixed(2)}, ${d2.mean.toFixed(2)}) · 虚线椭圆为 95% 置信误差域
+          </div>
+        `;
+      }
+    };
+
+    /* =========================================================================
+       5. APPLICATION CONTROLLER
+       ========================================================================= */
+    const STORE_KEY = 'twelve_kei_porcelain_v7';
+
+    const App = {
+      state: {
+        idx: 0,
+        answers: new Array(QUESTIONS.length).fill(null),
+        timings: new Array(QUESTIONS.length).fill(0),
+        enterTs: 0,
+        timer: null,
+        report: null,
+        inspectId: null,
+        isSample: false
+      },
+
+      init() {
+        document.getElementById('homeKeiIndex').innerHTML =
+          PROTOTYPES.map(p => `<span>${p.name}</span>`).join('');
+        this.syncNavCount();
+
+        document.addEventListener('keydown', e => {
+          if (!document.getElementById('view-quiz').classList.contains('active')) return;
+          if (e.key >= '1' && e.key <= '7') this.pick(Number(e.key) - 4, true);
+          else if (e.key === 'ArrowLeft') this.prev();
+          else if (e.key === 'ArrowRight' && this.state.answers[this.state.idx] !== null) this.next();
+        });
+      },
+
+      setThemeAccent(hex = '#7A6857', rgb = '122, 104, 87') {
+        document.documentElement.style.setProperty('--accent', hex);
+        document.documentElement.style.setProperty('--accent-rgb', rgb);
+      },
+
+      showView(id) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if (id !== 'view-quiz') document.getElementById('topProgress').style.width = '0%';
+        if (id !== 'view-report') this.setThemeAccent();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      goHome() {
+        clearTimeout(this.state.timer);
+        this.showView('view-home');
+      },
+
+      startQuiz() {
+        clearTimeout(this.state.timer);
+        this.state.idx = 0;
+        this.state.isSample = false;
+        this.state.answers = new Array(QUESTIONS.length).fill(null);
+        this.state.timings = new Array(QUESTIONS.length).fill(0);
+        this.showView('view-quiz');
+        this.renderQ(false);
+      },
+
+      previewSample() {
+        const targetVec = { x1: -0.52, x2: 0.56, x3: -0.58, x4: 0.25, x5: 0.72 };
+        const sampleAns = QUESTIONS.map((q, idx) => {
+          const jitter = ((idx * 7) % 3 - 1) * 0.22;
+          const aligned = Math.max(-1, Math.min(1, targetVec[q.dim] + jitter));
+          const raw = Math.round(aligned * 3 * q.dir);
+          return Math.max(-3, Math.min(3, raw));
+        });
+        const sampleTimings = QUESTIONS.map((_, idx) => 2400 + (idx % 5) * 420);
+        const report = Engine.analyze(sampleAns, sampleTimings);
+        this.state.isSample = true;
+        this.renderReport(report);
+      },
+
+      renderQ(animateText = false) {
+        const i = this.state.idx;
+        const q = QUESTIONS[i];
+        const done = this.state.answers.filter(v => v !== null).length;
+        const pct = Math.round((done / QUESTIONS.length) * 100);
+
+        document.getElementById('topProgress').style.width = `${pct}%`;
+        document.getElementById('quizIdx').textContent = `${String(i + 1).padStart(2, '0')} / ${QUESTIONS.length}`;
+
+        const textEl = document.getElementById('quizText');
+        if (animateText) {
+          textEl.classList.add('fading');
+          setTimeout(() => {
+            textEl.textContent = q.text;
+            textEl.classList.remove('fading');
+          }, 130);
+        } else {
+          textEl.textContent = q.text;
+        }
+
+        const cur = this.state.answers[i];
+        document.getElementById('orbScale').innerHTML = ORB_OPTIONS.map(o => `
+          <button class="orb-btn ${o.sz} ${cur === o.val ? 'selected' : ''}" onclick="App.pick(${o.val}, true)" aria-label="评分 ${o.num}">
+            ${o.num}
+          </button>
+        `).join('');
+
+        document.getElementById('btnPrev').disabled = i === 0;
+        const nextBtn = document.getElementById('btnNext');
+        nextBtn.disabled = cur === null;
+        nextBtn.textContent = i === QUESTIONS.length - 1 ? '生成图谱' : '下一题';
+
+        this.state.enterTs = Date.now();
+      },
+
+      pick(val, autoNext) {
+        clearTimeout(this.state.timer);
+        const i = this.state.idx;
+        if (this.state.timings[i] === 0) {
+          this.state.timings[i] = Math.min(Date.now() - this.state.enterTs, 60000);
+        }
+        this.state.answers[i] = val;
+        this.renderQ(false);
+
+        if (autoNext && i < QUESTIONS.length - 1) {
+          this.state.timer = setTimeout(() => {
+            this.state.idx++;
+            this.renderQ(true);
+          }, 220);
+        }
+      },
+
+      prev() {
+        clearTimeout(this.state.timer);
+        if (this.state.idx > 0) { this.state.idx--; this.renderQ(true); }
+      },
+
+      next() {
+        clearTimeout(this.state.timer);
+        if (this.state.answers[this.state.idx] === null) return;
+        if (this.state.idx < QUESTIONS.length - 1) {
+          this.state.idx++;
+          this.renderQ(true);
+        } else {
+          this.state.isSample = false;
+          const report = Engine.analyze(this.state.answers, this.state.timings);
+          this.saveHistory(report);
+          this.renderReport(report);
+        }
+      },
+
+      renderReport(r) {
+        this.state.report = r;
+        const [main, aux, ter] = r.ranked;
+        this.state.inspectId = main.id;
+
+        this.setThemeAccent(main.accent, main.rgb);
+        document.getElementById('sampleBanner').classList.toggle('show', this.state.isSample);
+
+        const dt = new Date(r.timestamp);
+        const dateStr = `${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')}`;
+
+        document.getElementById('repModeTag').textContent = `${r.profileMode} · ‖u‖₂ = ${r.norm}`;
+        document.getElementById('repDateTag').textContent = dateStr;
+        document.getElementById('repMainName').textContent = main.name;
+        document.getElementById('repMainEn').textContent = main.en;
+        document.getElementById('repSubPair').textContent = `辅核 ${aux.name} (${aux.pct}%)  ·  潜影 ${ter.name} (${ter.pct}%)`;
+        document.getElementById('repTagline').textContent = main.tagline;
+
+        document.getElementById('signatureSvgBox').innerHTML = Visuals.renderSignature(r.vec, main.vec, main.accent, main.rgb);
+
+        document.getElementById('kpiAttach').textContent = r.attachment.label;
+        document.getElementById('kpiStability').textContent = `${r.stabilityPct}%`;
+        document.getElementById('kpiSharpness').textContent = `${r.sharpness} / 100`;
+
+        const vEl = document.getElementById('kpiValidity');
+        vEl.textContent = r.audit.validityStatus;
+        vEl.className = `t-val cn ${r.audit.validityWarn ? 'warn' : ''}`;
+
+        const notice = document.getElementById('validityNotice');
+        if (r.audit.warnings.length > 0) {
+          notice.className = 'validity-notice show';
+          notice.textContent = `效度审计提示：${r.audit.warnings.join('；')}。`;
+        } else {
+          notice.className = 'validity-notice';
+        }
+
+        // Tab 1
+        document.getElementById('repGapMeta').textContent = `MAIN ${main.pct}% × AUX ${aux.pct}% · GAP ${r.gap12}%`;
+        document.getElementById('insightGrid').innerHTML = [
+          { no: '01 · SYNTHESIS', title: '主辅动力学', body: r.synthesis },
+          { no: '02 · MECHANISM', title: '底层心理机制', body: main.mechanism },
+          { no: '03 · POSTURE',   title: '亲密关系切面', body: main.behavior },
+          { no: '04 · HORIZON',   title: '盲区与调适切口', body: main.blindspot }
+        ].map(c => `
+          <div class="insight-card">
+            <div class="insight-num">${c.no}</div>
+            <h3>${c.title}</h3>
+            <p>${c.body}</p>
+          </div>
+        `).join('');
+
+        this.renderDist(r);
+
+        // Tab 2
+        document.getElementById('ciList').innerHTML = r.dims.map(d => {
+          const toP = v => ((v + 1) / 2) * 100;
+          const left = toP(d.ciLow);
+          const width = Math.max(2, toP(d.ciHigh) - left);
+          const pt = toP(d.mean);
+          const sign = d.mean > 0 ? '+' : '';
+          return `
+            <div class="ci-row">
+              <div class="ci-head">
+                <div>
+                  <span class="ci-title">${d.name}</span>
+                  <span class="ci-desc">${d.desc}</span>
+                </div>
+                <span class="ci-num nums">${sign}${d.mean.toFixed(2)} <span style="color:var(--ink-3); font-weight:400;">[${d.ciLow.toFixed(2)}, ${d.ciHigh.toFixed(2)}]</span></span>
+              </div>
+              <div class="ci-track">
+                <div class="ci-rail"></div>
+                <div class="ci-zero"></div>
+                <div class="ci-band" style="left:${left}%; width:${width}%;"></div>
+                <div class="ci-point" style="left:${pt}%;"></div>
+              </div>
+              <div class="ci-poles">
+                <span>−1.00 ${d.low}</span>
+                <span>0.00</span>
+                <span>${d.high} +1.00</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('attachSvgBox').innerHTML =
+          Visuals.renderAttachmentPlane(r.dims[0], r.dims[1], main.accent, main.rgb);
+
+        const arsSign = r.audit.ars > 0 ? '+' : '';
+        document.getElementById('auditList').innerHTML = [
+          { t: '主型蒙特卡洛稳定率', s: '600 次误差重抽样命中率', v: `${r.stabilityPct}%`, w: r.stabilityPct < 55 },
+          { t: '反义镜像一致性', s: '5 组跨距反义题极性一致度', v: `${r.audit.antonymScore} / 100`, w: r.audit.antonymScore < 62 },
+          { t: 'Longstring 连续同选', s: 'Curran 粗心作答指标（≥8 预警）', v: `${r.audit.longstring} 题`, w: r.audit.longstring >= 8 },
+          { t: '默认赞同偏差 (ARS)', s: '对称题项结构已自动抵消其影响', v: `${arsSign}${r.audit.ars.toFixed(2)}`, w: false },
+          { t: '极端作答率 (ERS)', s: '选择端点 1 分或 7 分的比例', v: `${r.audit.ersPct}%`, w: false },
+          { t: '中位单题耗时', s: '低于 1.2s 提示未充分阅读', v: `${r.audit.medianSec}s`, w: r.audit.medianSec < 1.2 },
+          { t: '归一化香农熵 (H)', s: '0 极集中 · 1.00 完全均匀', v: r.entropyNorm.toFixed(3), w: false }
+        ].map(row => `
+          <div class="audit-row">
+            <div>
+              <div class="audit-t">${row.t}</div>
+              <div class="audit-s">${row.s}</div>
+            </div>
+            <div class="audit-v nums ${row.w ? 'warn' : ''}">${row.v}</div>
+          </div>
+        `).join('');
+
+        // Tab 3
+        const renderCompat = (item, isHard) => `
+          <div class="compat-card">
+            <div>
+              <div class="compat-top">
+                <span class="compat-name">${item.name}</span>
+                <span style="font-family:var(--display); font-style:italic; font-size:16px; color:var(--ink-3);">${item.en}</span>
+                <span class="compat-score nums ${isHard ? 'hard' : ''}" style="margin-left:auto;">${item.total}</span>
+              </div>
+              <p class="compat-note">${item.note}</p>
+            </div>
+            <div class="sub-bars">
+              ${item.sub.map(s => `
+                <div class="sub-row">
+                  <span>${s.label}</span>
+                  <div class="sub-track"><div class="sub-fill" style="width:${s.val}%; background:${isHard ? 'var(--danger)' : 'var(--accent)'};"></div></div>
+                  <span class="sub-num nums">${s.val}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('compatBest').innerHTML = r.compatBest.map(c => renderCompat(c, false)).join('');
+        document.getElementById('compatHard').innerHTML = r.compatHard.map(c => renderCompat(c, true)).join('');
+
+        this.switchTab('pane-profile');
+        this.showView('view-report');
+      },
+
+      renderDist(r) {
+        const maxPct = Math.max(...r.ranked.map(x => x.pct), 1);
+        document.getElementById('distList').innerHTML = r.ranked.map((item, idx) => {
+          const cls = idx === 0 ? 'is-top' : idx === 1 ? 'is-second' : '';
+          const act = item.id === this.state.inspectId ? 'active' : '';
+          const w = Math.max(4, (item.pct / maxPct) * 100);
+          return `
+            <div class="dist-row ${cls} ${act}" onclick="App.inspect('${item.id}')">
+              <span class="dist-rank nums">${String(idx + 1).padStart(2, '0')}</span>
+              <span class="dist-name">${item.name}</span>
+              <div class="dist-track"><div class="dist-fill" style="width:${w}%;"></div></div>
+              <span class="dist-pct nums">${item.pct.toFixed(1)}%</span>
+            </div>
+          `;
+        }).join('');
+
+        const t = r.ranked.find(x => x.id === this.state.inspectId) || r.ranked[0];
+        document.getElementById('inspectorCard').innerHTML = `
+          <div class="insp-head">
+            <h3>${t.name}</h3>
+            <span class="insp-en">${t.en}</span>
+          </div>
+          <div class="insp-meta nums">后验占比 ${t.pct.toFixed(1)}% · 欧氏距离 d = ${t.dist.toFixed(3)}</div>
+          <p class="insp-text">${t.tagline} ${t.mechanism}</p>
+          <div class="vec-mini-grid">
+            ${DIMENSIONS.map((d, i) => `
+              <div class="vec-mini">
+                <span>${d.name.slice(2)}</span>
+                <strong class="nums">${t.vec[i] > 0 ? '+' : ''}${t.vec[i].toFixed(2)}</strong>
+              </div>
+            `).join('')}
+          </div>
+          <div style="font-size:11px; color:var(--ink-3); margin-top:12px;">上方为该系在五维正交空间中的等半径原型坐标。</div>
+        `;
+      },
+
+      inspect(id) {
+        this.state.inspectId = id;
+        if (this.state.report) this.renderDist(this.state.report);
+      },
+
+      switchTab(id) {
+        document.querySelectorAll('.tab-pill').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === id));
+      },
+
+      /* ---------- Export & Local Storage ---------- */
+      copySummary() {
+        const r = this.state.report;
+        if (!r) return;
+        const [m, a, t] = r.ranked;
+        const txt = [
+          `TWELVE KEI · 十二系亲密关系图谱`,
+          `主辅构型：${m.name} (${m.pct}%) × ${a.name} (${a.pct}%) | 潜影：${t.name} (${t.pct}%)`,
+          `依恋象限：${r.attachment.label} | 稳态率：${r.stabilityPct}% | 效度：${r.audit.validityStatus}`,
+          `五维坐标：` + r.dims.map(d => `${d.name} ${d.mean > 0 ? '+' : ''}${d.mean.toFixed(2)}`).join(' / '),
+          `---`,
+          r.synthesis,
+          `低摩擦协同：${r.compatBest.map(c => `${c.name}(${c.total})`).join('、')}`,
+          `高张力磨合：${r.compatHard.map(c => `${c.name}(${c.total})`).join('、')}`
+        ].join('\n');
+
+        navigator.clipboard.writeText(txt)
+          .then(() => this.toast('报告摘要已复制'))
+          .catch(() => this.toast('复制失败，请手动复制'));
+      },
+
+      exportJSON() {
+        const r = this.state.report;
+        if (!r) return;
+        const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `twelve-kei-${r.ranked[0].id}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast('JSON 数据已导出');
+      },
+
+      getHistory() {
+        try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); }
+        catch { return []; }
+      },
+
+      saveHistory(r) {
+        try {
+          const list = this.getHistory();
+          list.unshift(r);
+          localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, 20)));
+          this.syncNavCount();
+        } catch {}
+      },
+
+      syncNavCount() {
+        document.getElementById('navCount').textContent = this.getHistory().length;
+      },
+
+      openHistory() {
+        const list = this.getHistory();
+        const box = document.getElementById('historyBody');
+        if (!list.length) {
+          box.innerHTML = `<p style="font-size:13.5px; color:var(--ink-3); text-align:center; padding:34px 0;">暂无本地测评档案</p>`;
+        } else {
+          box.innerHTML = list.map((r, i) => {
+            const dt = new Date(r.timestamp);
+            const ts = `${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+            return `
+              <div class="hist-row">
+                <div>
+                  <div style="font-family:var(--serif); font-size:15.5px; font-weight:500; color:var(--ink);">
+                    ${r.ranked[0].name} × ${r.ranked[1].name}
+                    <span style="font-size:12px; color:var(--ink-3); margin-left:8px; font-weight:400;">${r.attachment.label}</span>
+                  </div>
+                  <div style="font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-top:4px;" class="nums">
+                    ${ts} · 稳定率 ${r.stabilityPct}% · ${r.audit.validityStatus}
+                  </div>
+                </div>
+                <div style="display:flex; gap:14px;">
+                  <button class="text-link" style="color:var(--accent);" onclick="App.loadHistory(${i})">打开</button>
+                  <button class="text-link" style="color:var(--danger);" onclick="App.deleteHistory(${i})">删除</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+        this.openModal('historyModal');
+      },
+
+      loadHistory(i) {
+        const item = this.getHistory()[i];
+        if (item) {
+          this.state.isSample = false;
+          this.closeModal('historyModal');
+          this.renderReport(item);
+        }
+      },
+
+      deleteHistory(i) {
+        try {
+          const list = this.getHistory();
+          list.splice(i, 1);
+          localStorage.setItem(STORE_KEY, JSON.stringify(list));
+          this.syncNavCount();
+          this.openHistory();
+        } catch {}
+      },
+
+      clearHistory() {
+        try {
+          localStorage.removeItem(STORE_KEY);
+          this.syncNavCount();
+          this.openHistory();
+          this.toast('本地档案已清空');
+        } catch {}
+      },
+
+      openModal(id) { document.getElementById(id).classList.add('open'); },
+      closeModal(id) { document.getElementById(id).classList.remove('open'); },
+      closeBackdrop(e, id) { if (e.target.id === id) this.closeModal(id); },
+
+      toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(this._t);
+        this._t = setTimeout(() => el.classList.remove('show'), 2100);
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+</body>
+</html>

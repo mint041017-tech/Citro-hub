@@ -23,7 +23,7 @@
 
 - Gradle 维持 3G 堆 / 768M Metaspace，daemon 关闭、workers=2，构建期间无模拟器并行。
 - 正式包 `aapt`：versionCode 1503 / versionName 1.5.3 / 三个 ABI；manifest 已包含两个通知 receiver；`apksigner` 签名通过。
-- 正式包内使用 `chimu-claw.xyz` 正式 API 与 GLM 端点，不含本地测试地址 `10.0.2.2`。
+- 正式包内使用 `citro.cn` 正式 API 与 GLM 端点，不含本地测试地址 `10.0.2.2`。
 
 ## 备注
 

@@ -207,7 +207,7 @@ class _ResPageState extends State<ResPage> {
                                     ),
                                   ),
                                   Text(
-                                    'chimu-claw.xyz',
+                                    'citro.cn',
                                     style: context.body(
                                       size: CitroType.caption,
                                       color: c.accentInk,

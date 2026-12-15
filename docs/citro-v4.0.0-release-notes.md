@@ -46,17 +46,17 @@
 - 代码：`main` 已推到 `01c5fa8`（合并了远端 3.9.5 提交，冲突的 4 个元数据文件取 4.0.0 版本；3.9.5 的三处代码修复——食谱卡 76px 行高、浅色玻璃压灰、横屏近白底垫淡背景——在 4.0.0 树里已存在）。
 - 标签与 Release：`v4.0.0`，Release「Citro 4.0.0 · 液态玻璃」已发布，附件 APK / Web zip / 下载站 zip 三个。
 - OBS：`APK/update.json`、`web/latest.json`、`web/downloads.json`、站点根 `index.html`，以及 `exe/update.json` + `Citro-v4.0.0-win64-setup.exe` 均为 4.0.0（Windows 安装包由 CI 直接上传，详见下方）。
-- 站点覆盖：`chimu-claw.xyz` 与 `dl.chimu-claw.xyz` 都已由本机用 `~/.ssh/citro_deploy` 直接覆盖（详见下方「公网站点覆盖」）。
+- 站点覆盖：`citro.cn` 与 `dl.citro.cn` 都已由本机用 `~/.ssh/citro_deploy` 直接覆盖（详见下方「公网站点覆盖」）。
 
 ## 公网站点覆盖（2026-12-11 22:00–22:06）
 
-**根因（Web 端为何不像 4.0.0）**：`/www/wwwroot/chimu-claw.xyz` 里的 `main.dart.js` 早已是 4.0.0（5887327 B），但 nginx 开了 `gzip_static`，而旁边那份 `main.dart.js.gz` 是 12-01 留下的 3.9.x 旧文件（解压 5689515 B、sha256 `05fa9bf1…`）。浏览器请求 `/main.dart.js` 时 nginx 直接返回旧 `.gz`，所以站点实际跑的一直是上一版 JS，而 `index.html` 看起来又是新的。
+**根因（Web 端为何不像 4.0.0）**：`/www/wwwroot/citro.cn` 里的 `main.dart.js` 早已是 4.0.0（5887327 B），但 nginx 开了 `gzip_static`，而旁边那份 `main.dart.js.gz` 是 12-01 留下的 3.9.x 旧文件（解压 5689515 B、sha256 `05fa9bf1…`）。浏览器请求 `/main.dart.js` 时 nginx 直接返回旧 `.gz`，所以站点实际跑的一直是上一版 JS，而 `index.html` 看起来又是新的。
 
 - 重编：`flutter/tool/build_web.sh`（Flutter 3.50.1）从 `85c4189` 重新构建，`main.dart.js` 5887333 B、sha256 `6933cc0c…`，`main.dart.js.gz`/`flutter_bootstrap.js.gz`/分片 `.gz` 全部同步重做（build_web.sh 的 gzip 段落；本次还额外补压了 9 个时间戳落后于源文件的 `.gz`）。
-- 部署：整包 tar → `/www/wwwroot/chimu-claw.xyz`，`assets/`、`canvaskit/`、`icons/` 整目录换新（旧目录备份后删除），根级文件逐个覆盖，并按新构建清单删掉不再引用的 `main.dart.js_*.part.js(.gz)`；线上 63 个分片与本地一致，`main.dart.js` 与 `main.dart.js.gz` 解压后哈希相同。
-- 下载站：`download-site/index.html` 的 Windows 按钮从 `v3.9.5` 改指 `exe/Citro-v4.0.0-win64-setup.exe`（CI 已上传，41894798 B、sha256 `3750d89e…`），版本徽标与更新日志改为「Web 版与 Windows 安装包均已同步到 4.0.0」；`node build.mjs` + `pack_downloads_4.0.0.py` 重打整包后覆盖 `/www/wwwroot/dl.chimu-claw.xyz`。
+- 部署：整包 tar → `/www/wwwroot/citro.cn`，`assets/`、`canvaskit/`、`icons/` 整目录换新（旧目录备份后删除），根级文件逐个覆盖，并按新构建清单删掉不再引用的 `main.dart.js_*.part.js(.gz)`；线上 63 个分片与本地一致，`main.dart.js` 与 `main.dart.js.gz` 解压后哈希相同。
+- 下载站：`download-site/index.html` 的 Windows 按钮从 `v3.9.5` 改指 `exe/Citro-v4.0.0-win64-setup.exe`（CI 已上传，41894798 B、sha256 `3750d89e…`），版本徽标与更新日志改为「Web 版与 Windows 安装包均已同步到 4.0.0」；`node build.mjs` + `pack_downloads_4.0.0.py` 重打整包后覆盖 `/www/wwwroot/dl.citro.cn`。
 - 清单/附件同步：OBS `web/Citro-web-4.0.0.zip`（49594409 B、sha256 `476d33cc…`、build_id `3dbd0e8d…`）+ `web/latest.json`、`web/Citro-downloads-4.0.0.zip`（1089694 B、sha256 `713464b8…`）+ `web/downloads.json`、站点根 `index.html`/`app.js`/`styles.css`/`manifest.webmanifest`；服务器根目录的 `Citro-web-4.0.0.zip` 与 GitHub Release `v4.0.0` 的两个 zip 附件一并换成新构建（`gh release upload --clobber`）。
-- 验证：`https://chimu-claw.xyz/main.dart.js` 线上 sha256 = `6933cc0c…`（与本地构建一致）；`https://dl.chimu-claw.xyz/` 200、`index.html` 19704 B、Windows 按钮指向 v4.0.0。
+- 验证：`https://citro.cn/main.dart.js` 线上 sha256 = `6933cc0c…`（与本地构建一致）；`https://dl.citro.cn/` 200、`index.html` 19704 B、Windows 按钮指向 v4.0.0。
 
 ## 构建修复（2026-12-11 晚）
 

@@ -54,7 +54,7 @@ xcrun simctl bootstatus "iPhone 16 Pro Max" -b
 # 3. 运行 App（在 flutter 目录）
 cd flutter
 flutter run -d "iPhone 16 Pro Max" \
-  --dart-define=API_BASE=https://chimu-claw.xyz/trashapi \
+  --dart-define=API_BASE=https://citro.cn/trashapi \
   --dart-define=APP_VERSION=1.9.9
 
 # 4. 状态栏统一（另开终端）
@@ -75,7 +75,7 @@ xcrun simctl boot "iPad Pro 13-inch (M4)" 2>/dev/null || true
 xcrun simctl bootstatus "iPad Pro 13-inch (M4)" -b
 cd flutter
 flutter run -d "iPad Pro 13-inch (M4)" \
-  --dart-define=API_BASE=https://chimu-claw.xyz/trashapi \
+  --dart-define=API_BASE=https://citro.cn/trashapi \
   --dart-define=APP_VERSION=1.9.9
 # 在 Simulator 菜单 Device → Rotate Left/Right 切横屏，再截屏
 xcrun simctl io "iPad Pro 13-inch (M4)" screenshot \

@@ -161,7 +161,7 @@ $py='C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\p
 2. ZCOOL 品牌字体不含符号/emoji（见 2.2），标题里若出现 ①②/℃/→ 会回退 Noto，属预期。
 3. Noto 子集缺 26 个生僻食材/菜名字（见 2.3），会回退系统字体；要彻底统一需重拉
    Noto 子集（`devtools/build-fonts.py`，需要外网 CDN）。
-4. `citro-og.jpg` 在 `index.html` 里是绝对地址 `https://chimu-claw.xyz/素材/citro-og.jpg`，
+4. `citro-og.jpg` 在 `index.html` 里是绝对地址 `https://citro.cn/素材/citro-og.jpg`，
    部署后需确认该域名下能取到新图（抓取器不认相对路径，这是对的）。
 
 

@@ -2,6 +2,7 @@
 import 'package:citro/games/game_loader.dart';
 import 'package:citro/games/game_random.dart';
 import 'package:citro/games/game_ui.dart';
+import 'package:citro/games/sudoku/sudoku_task.dart';
 import 'package:citro/services/clock.dart';
 import 'package:citro/services/prefs.dart';
 import 'package:citro/state/app_state.dart';
@@ -48,11 +49,14 @@ void main() {
     GameRandom.debugSeed = 7;
     // 钉死时钟：与 duo_preview_test 同一固定时刻，避免按时段 / 日期轮换的内容漂移。
     CitroClock.debugNow = DateTime(2026, 6, 18, 21, 30);
+    // 数独出题改在 isolate；widget 测试的假时钟不推进 isolate 回调。
+    SudokuTask.inlineGeneration = true;
   });
 
   tearDownAll(() {
     GameRandom.debugSeed = null;
     CitroClock.debugNow = null;
+    SudokuTask.inlineGeneration = false;
   });
 
   for (final form in forms.entries) {

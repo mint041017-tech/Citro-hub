@@ -193,7 +193,7 @@ flutter/
 └─ build.js         release/debug 一键打包
 ```
 
-后端仍为 `https://chimu-claw.xyz/trashapi`，原生端用 `X-Trash-Token` 头携带会话，
+后端仍为 `https://citro.cn/trashapi`，原生端用 `X-Trash-Token` 头携带会话，
 不依赖 WebView Cookie。
 
 ## 3. 构建

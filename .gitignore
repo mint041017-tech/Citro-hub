@@ -101,6 +101,8 @@ flutter/cube_solution.txt
 # ---------- 日志与系统垃圾 ----------
 *.log
 *.tmp
+# 构建 / 测试的一次性输出（手工重定向生成，别入库）
+*_out.txt
 Thumbs.db
 desktop.ini
 .DS_Store
@@ -203,3 +205,9 @@ flutter/tool/share_probe_main.dart
 
 # ---------- 本机冒烟截图 ----------
 /.smoke/
+
+# ---------- Cloudflare 迁移（本地状态/构建产物/敏感导出不提交） ----------
+/cloudflare/**/.wrangler/
+/cloudflare/web/public/
+/cloudflare/dl/public/
+/cloudflare/api/seed.sql

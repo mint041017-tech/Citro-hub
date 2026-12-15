@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "4.0.0",
-    "build_number": "4000",
-    "build_id": "3dbd0e8d081a24c3316ed0d5e67fb714",
-    "file": "Citro-web-4.0.0.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-web-4.0.0.zip",
-    "size": 49594409,
-    "sha256": "476d33ccf704bdc1dbc2b237618d88b94884164d9317a4f6d1925159a2fb7a86",
-    "published_at": "2026-12-11T14:04:29Z",
-    "notes": "4.0.0：全站 iOS 27 液态玻璃（按钮、开关、滑块、下拉框），弹窗压暗模糊背景，底部导航滚动自动收起；横屏首页改版，左栏新增「今日卡面」区且卡面区与卡片区各占一半；卡片统一成玻璃并带按压倾斜；CiCi 页输入栏与背景重做；滚动性能优化。"
+    "version": "4.1.1216",
+    "build_number": "5316",
+    "build_id": "4e4955cc203e793a0c7a47207a55d127",
+    "file": "Citro-web-4.1.1216.zip",
+    "url": "https://obs.citro.cn/web/Citro-web-4.1.1216.zip",
+    "size": 49354040,
+    "sha256": "9eff4ad4a1ec7e3c0cb7b2295ec6025c4946284f664fe935766388f396d58422",
+    "published_at": "2026-12-15T18:20:36Z",
+    "notes": "4.1.1216：全站切到 citro.cn 新域名，后端与图片/下载资源迁到 Cloudflare；液态玻璃性能优化（底部导航共享背景采样、桌面/Web 提前预热着色器、按钮/卡片复用配置与形状），观感不变。"
 }

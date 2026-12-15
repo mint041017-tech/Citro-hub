@@ -3,7 +3,7 @@
 // 这里精选 28 条，一次只播一条，离开页面就停止并销毁音频。
 const session = require("../../utils/session");
 
-const AUDIO_BASE = "https://obs.chimu-claw.xyz/ambient%20noise/";
+const AUDIO_BASE = "https://obs.citro.cn/ambient%20noise/";
 
 const CATEGORY_META = {
   雨声: { glyph: "雨", color: "#8FA6BE" },

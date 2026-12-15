@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro-downloads",
-    "site": "dl.chimu-claw.xyz",
-    "version": "4.0.0",
-    "build_number": "4000",
-    "file": "Citro-downloads-4.0.0.zip",
-    "url": "https://obs.chimu-claw.xyz/web/Citro-downloads-4.0.0.zip",
-    "size": 1089694,
-    "sha256": "713464b81614a8933df97901657986913bb91593647326d9be233b1b06d082ec",
-    "published_at": "2026-12-11T14:02:02Z",
-    "notes": "Citro downloads 静态站 4.0.0：Windows 与 Android 入口更新到 4.0.0；全站 iOS 27 液态玻璃，横屏首页新增今日卡面区，滚动性能优化。"
+    "site": "dl.citro.cn",
+    "version": "4.1.1216",
+    "build_number": "5316",
+    "file": "Citro-downloads-4.1.1216.zip",
+    "url": "https://obs.citro.cn/web/Citro-downloads-4.1.1216.zip",
+    "size": 1085926,
+    "sha256": "bab6a1a8222b1eb11dd59b3b4556c8aac33ac1c5e64275a7bd67f296c962b411",
+    "published_at": "2026-12-15T18:27:36Z",
+    "notes": "Citro downloads 静态站 4.1.1216：全站切到 citro.cn 新域名；Windows 与 Android 入口更新到 4.1.1216；液态玻璃性能优化，观感不变。"
 }

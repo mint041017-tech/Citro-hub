@@ -1,7 +1,9 @@
-# shot.ps1 — 把 Citro 窗口置前并截到 scr-3.1.67/<name>.png
+# shot.ps1 — 把 Citro 窗口置前并截图（输出目录默认仓库根下的 _shots/）
+# 用法：powershell -File devtools/shot.ps1 -Name home [-OutDir <dir>]
 param(
   [Parameter(Mandatory=$true)][string]$Name,
-  [int]$SleepMs = 900
+  [int]$SleepMs = 900,
+  [string]$OutDir = ''
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -17,10 +19,13 @@ Add-Type -MemberDefinition $sig -Name WinShot -Namespace ApiShot | Out-Null
 Start-Sleep -Milliseconds $SleepMs
 $r = New-Object ApiShot.WinShot+RECT
 [ApiShot.WinShot]::GetWindowRect($h.MainWindowHandle, [ref]$r) | Out-Null
+if (-not $OutDir) { $OutDir = Join-Path (Split-Path $PSScriptRoot -Parent) '_shots' }
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $w = $r.Right - $r.Left; $ht = $r.Bottom - $r.Top
 $bmp = New-Object System.Drawing.Bitmap $w, $ht
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
-$bmp.Save("C:/webflu/Citro/scr-3.1.67/$Name.png")
+$out = Join-Path $OutDir "$Name.png"
+$bmp.Save($out)
 $g.Dispose(); $bmp.Dispose()
-Write-Host "saved $Name ($w x $ht)"
+Write-Host "saved $out ($w x $ht)"

@@ -116,7 +116,7 @@ def make_wizard():
     line = 'Mod · 小工具 · 驱动  /  小游戏  /  应用内更新'
     f_line = font('noto-sc-400-app.ttf', 12)
     centered(d, (W / 2, 552), line, f_line, INK_SOFT)
-    centered(d, (W / 2, 590), 'chimu-claw.xyz', font('caveat-app.ttf', 24), ACCENT_INK)
+    centered(d, (W / 2, 590), 'citro.cn', font('caveat-app.ttf', 24), ACCENT_INK)
 
     out = os.path.join(ROOT, 'tool', 'installer_wizard.bmp')
     im.save(out, 'BMP')

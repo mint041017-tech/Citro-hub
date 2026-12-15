@@ -6,7 +6,7 @@
 **目标**：把原有 `demo.piik.tv` 第三方屏幕共享页，替换为 Citro 自研屏幕共享；音视频媒体全部走 Cloudflare，自有服务器只负责登录、房间和信令。
 
 > **实施状态（2026-11-14）**：主体已完成并跑通测试，本文档中带有「✅ 已实现」的条目与代码一致。
-> 未完成：自定义域名接入（账号还没有 `chimu-claw.xyz` 的 zone）、iOS 广播扩展、系统 PiP、
+> 未完成：自定义域名接入（账号还没有 `citro.cn` 的 zone）、iOS 广播扩展、系统 PiP、
 > 大陆网络实测矩阵、50 人压测。详见 §0.1。
 
 ---
@@ -36,8 +36,8 @@
 | Android 前台服务 / MediaProjection | ✅ 已实现 | `MainActivity.kt`、`ScreenCaptureService.kt` |
 | iOS 广播扩展 | ❌ 未实现（需要 macOS + Xcode） | — |
 | 系统 PiP | ❌ 未实现，已用应用内小窗代替 | `widgets/mini_window.dart` |
-| 自定义域名 `share.mint1017.cn` | ✅ 已接入并验证（zone active、页面 / 接口 200） | 运维手册 §4.2 |
-| 备用域名 `share.chimu-claw.xyz` | ⚠️ zone / 绑定 / 证书都在，但注册局委派回到华为云，公网不可解析 | 运维手册 §4.4 |
+| 自定义域名 `share.citro.cn` | ✅ 已接入并验证（zone active、页面 / 接口 200） | 运维手册 §4.2 |
+| 备用域名 `share.citro.cn` | ⚠️ zone / 绑定 / 证书都在，但注册局委派回到华为云，公网不可解析 | 运维手册 §4.4 |
 | 生产部署 | ✅ 已部署（`wrangler.toml` 两个自定义域路由都在） | — |
 | 大陆网络实测矩阵 | ❌ 未执行 | 测试计划 §9 |
 | 50 人压测 | ❌ 未执行 | 测试计划 §8 |
@@ -50,18 +50,18 @@
 
 | 文件 | 行号 | 现状 |
 |---|---|---|
-| `flutter/lib/data/resources.dart` | 283-288 | `ToolItem`「屏幕分享」，desc「自建屏幕共享，可语音文字沟通」，url `https://share.mint1017.cn/` ✅ |
-| `flutter/lib/pages/web_home.dart` | 191-198 | 首页工具卡 `openCitroPage(context, 'https://share.mint1017.cn/', title: '屏幕分享')` ✅ |
+| `flutter/lib/data/resources.dart` | 283-288 | `ToolItem`「屏幕分享」，desc「自建屏幕共享，可语音文字沟通」，url `https://share.citro.cn/` ✅ |
+| `flutter/lib/pages/web_home.dart` | 191-198 | 首页工具卡 `openCitroPage(context, 'https://share.citro.cn/', title: '屏幕分享')` ✅ |
 | `flutter/lib/pages/res_page.dart` | 371-409 | 资源页顶部快捷工具从 `kTools` 按 name 取，URL 来自 `resources.dart` |
 | `flutter/lib/widgets/negative_screen.dart` | 106-121 | 负一屏固定 5 项含「屏幕分享」，同样从 `kTools` 取 |
-| `flutter/lib/pages/in_app_web_native.dart` | 282-295 | 站内 WebView 白名单 `host == 'chimu-claw.xyz' \|\| host.endsWith('.chimu-claw.xyz')`，另加 `mint1017.cn` / `.mint1017.cn` |
+| `flutter/lib/pages/in_app_web_native.dart` | 282-295 | 站内 WebView 白名单 `host == 'citro.cn' \|\| host.endsWith('.citro.cn')`，另加 `citro.cn` / `.citro.cn` |
 | `flutter/lib/pages/in_app_web_web.dart` | 5-11 | Web 构建下 `openInAppPage` 用系统浏览器打开新标签 |
 
 结论：
 
-1. 四个入口都已指向 `share.mint1017.cn`，`demo.piik.tv` 已删除。
+1. 四个入口都已指向 `share.citro.cn`，`demo.piik.tv` 已删除。
 2. `pubspec.yaml` 已加入 `flutter_webrtc: ^1.6.3`；Web 端仍然不能用（该版本没声明 web 平台），观众走网页。
-3. 自定义域名已接入 Cloudflare：`mint1017.cn` 的 zone 已 active，`share.mint1017.cn` 页面与 `/api/health` 均返回 200。`share.chimu-claw.xyz` 的 zone 也曾建好，但其注册局委派又回到华为云 DNS，公网不可解析，故当前对外域名是 `share.mint1017.cn`（见运维手册 §4.4）。
+3. 自定义域名已接入 Cloudflare：`citro.cn` 的 zone 已 active，`share.citro.cn` 页面与 `/api/health` 均返回 200。`share.citro.cn` 的 zone 也曾建好，但其注册局委派又回到华为云 DNS，公网不可解析，故当前对外域名是 `share.citro.cn`（见运维手册 §4.4）。
 
 ### 1.2 为什么不能继续用 WebView 做屏幕共享
 
@@ -94,7 +94,7 @@
 | R3 | 共享模式 | 1 对多（50 人以内）、1 对 1、多对多 |
 | R4 | 基本质量 | 720p / 30fps，端到端延迟目标 < 800 ms，音频 < 300 ms |
 | R5 | 登录体系 | 复用 Citro 现有账号 / `X-Trash-Token`，不新建账号体系 |
-| R6 | 带宽 | 媒体不经过 `chimu-claw.xyz` 自有服务器 |
+| R6 | 带宽 | 媒体不经过 `citro.cn` 自有服务器 |
 | R7 | 地区 | 中国大陆为主，需要专门做大陆网络验证 |
 | R8 | 可控性 | 房间创建、加入、成员管理、结束共享、观看人数、异常日志均由 Citro 自己掌握 |
 
@@ -143,7 +143,7 @@ flowchart LR
   end
 
   subgraph CF[Cloudflare]
-    W[Worker + 静态资源<br/>share.mint1017.cn]
+    W[Worker + 静态资源<br/>share.citro.cn]
     DO[Durable Object Room<br/>WebSocket 信令 / 房间状态]
     SFU[Realtime SFU<br/>媒体转发]
   end
@@ -166,7 +166,7 @@ flowchart LR
 | 组件 | 部署位置 | 职责 |
 |---|---|---|
 | Citro Flutter App | 用户设备 | 屏幕采集、预览、WebRTC 发布 / 订阅、视频渲染、房间 UI |
-| `share.mint1017.cn` Worker | Cloudflare | 托管静态页；提供房间、加入、发布、订阅、踢人、结束等 REST API；用 App Secret 调 SFU API |
+| `share.citro.cn` Worker | Cloudflare | 托管静态页；提供房间、加入、发布、订阅、踢人、结束等 REST API；用 App Secret 调 SFU API |
 | Durable Object `Room` | Cloudflare | 每个房间一个实例；WebSocket 广播；成员列表、发布者列表、观看人数、限流、房间生命周期 |
 | Cloudflare Realtime SFU | Cloudflare | 转发音视频 track；不保存媒体；不参与业务逻辑 |
 | `trash.js` | 自有服务器 | 现有登录会话校验；可选：直接签发房间 Token 的接口 |
@@ -219,7 +219,7 @@ flowchart LR
    - `POST /apps/{appId}/sessions/{sessionId}/tracks/new`，body `{sessionDescription:{type:'offer',sdp}, tracks:[{location:'local', mid, trackName, kind}]}`，其中 `mid` 取客户端上报的 `transceiver.mid`（缺省才回落成序号 `String(i)`），不能硬编码 `'0'`；
    - 返回 SFU 的 answer SDP 和 `sessionId`。
 4. App `setRemoteDescription(answer)`，ICE 建立后开始推流。
-5. App 连 `wss://share.mint1017.cn/api/rooms/{roomId}/ws?token=...`，发 `publish_state`（带上自己的 track 列表）；DO 的 `onPublishState` 只整体替换该成员的 track 列表并持久化，**不广播**。`publisher_joined` 是在第 3 步 Worker 调 `/internal/publish` 时（首次拿到 session 且有 track）广播的；后续 track 变化走 `track_added` / `track_removed`。
+5. App 连 `wss://share.citro.cn/api/rooms/{roomId}/ws?token=...`，发 `publish_state`（带上自己的 track 列表）；DO 的 `onPublishState` 只整体替换该成员的 track 列表并持久化，**不广播**。`publisher_joined` 是在第 3 步 Worker 调 `/internal/publish` 时（首次拿到 session 且有 track）广播的；后续 track 变化走 `track_added` / `track_removed`。
 
 #### 观众订阅
 
@@ -320,11 +320,11 @@ directory = "./public"
 binding = "ASSETS"
 
 # 自定义域：两个 zone 都在 Cloudflare 账户里，两个域都保留。
-#   share.mint1017.cn    —— 当前对外域名（zone active，已验证 200）
-#   share.chimu-claw.xyz —— 备用；其注册局委派若指回 Cloudflare 即可直接恢复
+#   share.citro.cn    —— 当前对外域名（zone active，已验证 200）
+#   share.citro.cn —— 备用；其注册局委派若指回 Cloudflare 即可直接恢复
 routes = [
-  { pattern = "share.mint1017.cn", custom_domain = true },
-  { pattern = "share.chimu-claw.xyz", custom_domain = true },
+  { pattern = "share.citro.cn", custom_domain = true },
+  { pattern = "share.citro.cn", custom_domain = true },
 ]
 
 [vars]
@@ -339,8 +339,8 @@ CHAT_HISTORY_LIMIT = "50"
 > `CF_TURN_KEY_SECRET` / `ROOM_TOKEN_SECRET` / `TRASH_API_BASE` / `TRASH_API_SECRET`）
 > 一律走 `wrangler secret put`，**绝不写进仓库**。
 
-> 自定义域要求同账户下有 active zone。`mint1017.cn` 的 zone 已 active 且绑定
-> `enabled`；`chimu-claw.xyz` 的 zone 与绑定也都在，只是注册局委派当前在华为云，
+> 自定义域要求同账户下有 active zone。`citro.cn` 的 zone 已 active 且绑定
+> `enabled`；`citro.cn` 的 zone 与绑定也都在，只是注册局委派当前在华为云，
 > 公网解析不到。详见运维手册 §4.2 / §4.4。
 
 ### 4.3 Worker 调 SFU 的封装
@@ -466,8 +466,8 @@ pnpm wrangler deploy
 
 上线检查：
 
-- `https://share.mint1017.cn/api/health` 返回 200；
-- `https://share.mint1017.cn/` 能打开分享首页；
+- `https://share.citro.cn/api/health` 返回 200；
+- `https://share.citro.cn/` 能打开分享首页；
 - Cloudflare Dashboard → Realtime → Usage 能看到 SFU 流量；
 - Worker Logs 中无 `SFU 401` / `SFU 403`；
 - TURN 凭证接口返回 `urls` 中包含 `stun:` 和 `turn:`。
@@ -491,7 +491,7 @@ dependencies:
 - `flutter_webrtc` 1.6.3 支持 Android / iOS / Web / macOS / Windows / Linux；屏幕捕获全平台支持；
 - Android 平台配置 `minSdk = flutter.minSdkVersion`（Flutter 3.47.7 默认为 24，即 Android 7.0）；`compileOptions` 与 Kotlin `jvmTarget` 都是 17；
 - iOS 需要 `NSCameraUsageDescription`、`NSMicrophoneUsageDescription`，屏幕共享还需要 Broadcast Upload Extension；
-- Web 端需要 HTTPS 安全上下文，`share.mint1017.cn` 满足。
+- Web 端需要 HTTPS 安全上下文，`share.citro.cn` 满足。
 
 ### 5.2 建议目录结构
 
@@ -638,8 +638,8 @@ await roomApi.sendAnswer(
 
 不建议只把 `demo.piik.tv` 换成新网址；建议做成「原生页面优先，网页作为降级」：
 
-1. `C:\webflu\Citro\flutter\lib\data\resources.dart:283-288`：✅ `url` 已是 `https://share.mint1017.cn/`。
-2. `C:\webflu\Citro\flutter\lib\pages\web_home.dart:191-198`：✅ 同样已是 `https://share.mint1017.cn/`。
+1. `C:\webflu\Citro\flutter\lib\data\resources.dart:283-288`：✅ `url` 已是 `https://share.citro.cn/`。
+2. `C:\webflu\Citro\flutter\lib\pages\web_home.dart:191-198`：✅ 同样已是 `https://share.citro.cn/`。
 3. `C:\webflu\Citro\flutter\lib\pages\in_app_web.dart:31-40`：✅ 已在 `openCitroPage` 里判断 `_isScreenShareHost`，命中就调 `openScreenShare`（原生端开 `ScreenSharePage`，Web 端跳网页）：
 
 ```dart
@@ -653,8 +653,8 @@ if (uri != null && _isScreenShareHost(uri.host.toLowerCase())) {
 }
 ```
 
-4. `C:\webflu\Citro\flutter\lib\pages\in_app_web_native.dart:282-295`：✅ 白名单除 `chimu-claw.xyz` 系外，已加入 `mint1017.cn` / `.mint1017.cn`；`in_app_web.dart` 的 `_isScreenShareHost` 也改为判断 `share.mint1017.cn`。
-5. `C:\webflu\Citro\flutter\lib\pages\in_app_web_web.dart:5-11`：Web 构建下保留外部浏览器打开 `share.mint1017.cn` 的能力，作为没有安装 App 的观众的降级入口。
+4. `C:\webflu\Citro\flutter\lib\pages\in_app_web_native.dart:282-295`：✅ 白名单除 `citro.cn` 系外，已加入 `citro.cn` / `.citro.cn`；`in_app_web.dart` 的 `_isScreenShareHost` 也改为判断 `share.citro.cn`。
+5. `C:\webflu\Citro\flutter\lib\pages\in_app_web_web.dart:5-11`：Web 构建下保留外部浏览器打开 `share.citro.cn` 的能力，作为没有安装 App 的观众的降级入口。
 
 > 如果希望暂时不改动四个入口，也可以先只改 `resources.dart` 和 `web_home.dart`，让 WebView 打开新网页；但 Android / iOS 端无法发起共享，只能观看。原生页面是正式方案。
 
@@ -754,7 +754,7 @@ if (uri != null && _isScreenShareHost(uri.host.toLowerCase())) {
 
 ### 7.4 合规提醒
 
-- `share.mint1017.cn`（以及备用的 `share.chimu-claw.xyz`）如果对公众提供服务，需要按中国大陆要求完成 ICP 备案 / 公安备案 —— 这两个域名目前均未备案；
+- `share.citro.cn`（以及备用的 `share.citro.cn`）如果对公众提供服务，需要按中国大陆要求完成 ICP 备案 / 公安备案 —— 这两个域名目前均未备案；
 - 如果做公开直播、收费观看，可能涉及网络文化经营许可证 / 信息网络传播视听节目许可证等，请让法务确认；
 - 企业内部使用、不公开传播的风险相对低，但仍需注意屏幕内容可能包含个人信息和商业秘密；
 - Cloudflare 是境外服务，大陆访问质量与合规性都需要提前评估，不建议在未验证前直接全量上线。

@@ -1,8 +1,14 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = 'C:/webflu/Citro/flutter/build/web';
+// 默认给 Flutter Web 产物目录；第一个参数或 WEB_ROOT 可覆盖。
+// 以前这里写死 C:/webflu/Citro/...，那个工作副本已经删了。
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(
+  process.argv[2] || process.env.WEB_ROOT || path.join(repo, 'flutter', 'build', 'web'),
+);
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -41,4 +47,5 @@ http
     });
     fs.createReadStream(file).pipe(res);
   })
-  .listen(8088, () => console.log('serving on http://localhost:8088'));
+  .listen(Number(process.env.PORT) || 8088, () =>
+    console.log(`serving ${root} on http://localhost:${Number(process.env.PORT) || 8088}`));

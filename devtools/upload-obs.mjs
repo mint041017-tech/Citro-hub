@@ -1,7 +1,12 @@
 #!/usr/bin/env node
-// upload-obs.mjs — 把构建产物上传到 OBS（obs.chimu-claw.xyz）
+// upload-obs.mjs — 把构建产物上传到对象存储（obs.citro.cn，Cloudflare R2）
 //
-// 这个桶是公开读写的，匿名即可 PUT / DELETE，不需要 AK/SK，也不需要 obsutil。
+// 线上 obs.citro.cn 由 Worker `citro-obs` 提供：公开 GET/HEAD 读（支持 Range），
+// 写/删走 /__admin/object 并需要管理员令牌（Worker secret ADMIN_TOKEN）。
+// 令牌读取顺序：
+//   1) 环境变量 CITRO_OBS_TOKEN
+//   2) 环境变量 CITRO_OBS_TOKEN_FILE 指向的文件
+//   3) ~/.citro/obs-upload-token.txt
 // 用法：
 //   node devtools/upload-obs.mjs <远端目录> <本地文件> [更多文件...]
 //   node devtools/upload-obs.mjs --delete <远端目录> <远端文件名> [更多文件名...]
@@ -10,14 +15,13 @@
 // 例：
 //   node devtools/upload-obs.mjs APK APK/Citro-v2.1.2-release.apk APK/update.json
 //   node devtools/upload-obs.mjs exe exe/Citro-v2.1.2-win64-setup.exe exe/update.json
-//
-// 注意：公开写意味着任何拿到地址的人都能覆盖同名文件，
-// 所以版本号 / 文件名不要复用（本项目一直用版本号做文件名，没问题）。
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import https from 'node:https';
+import dns from 'node:dns';
 
-const DEFAULT_BASE = 'https://obs.chimu-claw.xyz';
+const DEFAULT_BASE = 'https://obs.citro.cn';
 
 const MIME = {
   '.json': 'application/json; charset=utf-8',
@@ -33,6 +37,17 @@ const MIME = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
+
+function loadToken() {
+  if (process.env.CITRO_OBS_TOKEN) return process.env.CITRO_OBS_TOKEN.trim();
+  const file =
+    process.env.CITRO_OBS_TOKEN_FILE || path.join(os.homedir(), '.citro', 'obs-upload-token.txt');
+  if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim();
+  console.error(
+    `缺少上传令牌：请设置 CITRO_OBS_TOKEN，或写入 ${path.join(os.homedir(), '.citro', 'obs-upload-token.txt')}`,
+  );
+  process.exit(2);
+}
 
 function parseArgs(argv) {
   const opts = { base: DEFAULT_BASE, del: false, dir: '', files: [] };
@@ -52,13 +67,28 @@ function parseArgs(argv) {
   return opts;
 }
 
-function request(method, url, { body, contentType } = {}) {
+function encodeKey(key) {
+  return key
+    .split('/')
+    .map((s) => encodeURIComponent(s))
+    .join('/');
+}
+
+function request(method, url, { body, contentType, token } = {}) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
     const headers = { 'Content-Length': body ? body.length : 0 };
     if (contentType) headers['Content-Type'] = contentType;
+    if (token) headers['x-admin-token'] = token;
     const req = https.request(
-      { hostname: u.hostname, path: u.pathname + u.search, method, headers },
+      {
+        hostname: u.hostname,
+        path: u.pathname + u.search,
+        method,
+        headers,
+        family: 4,
+        lookup: (host, opts, cb) => dns.lookup(host, { ...opts, family: 4 }, cb),
+      },
       (res) => {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
@@ -71,7 +101,7 @@ function request(method, url, { body, contentType } = {}) {
       },
     );
     req.on('error', reject);
-    req.setTimeout(120_000, () => req.destroy(new Error('请求超时')));
+    req.setTimeout(300_000, () => req.destroy(new Error('请求超时')));
     if (body) req.write(body);
     req.end();
   });
@@ -79,6 +109,7 @@ function request(method, url, { body, contentType } = {}) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  const token = loadToken();
   if (opts.files.length === 0) {
     console.error('没有要上传的文件。');
     process.exit(2);
@@ -86,11 +117,12 @@ async function main() {
   let failed = 0;
   for (const name of opts.files) {
     const key = `${opts.dir}/${path.basename(name)}`;
-    const url = `${opts.base}/${key}`;
+    const adminUrl = `${opts.base}/__admin/object?key=${encodeURIComponent(key)}`;
+    const publicUrl = `${opts.base}/${encodeKey(key)}`;
     if (opts.del) {
-      const r = await request('DELETE', url);
+      const r = await request('DELETE', adminUrl, { token });
       const ok = r.status >= 200 && r.status < 300;
-      console.log(`${ok ? '🗑 ' : '❌'} DELETE ${url} → ${r.status}`);
+      console.log(`${ok ? '🗑 ' : '❌'} DELETE ${publicUrl} → ${r.status}`);
       if (!ok) failed++;
       continue;
     }
@@ -101,20 +133,23 @@ async function main() {
     }
     const body = fs.readFileSync(name);
     const mime = MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
-    const up = await request('PUT', url, { body, contentType: mime });
+    const up = await request('PUT', `${adminUrl}&type=${encodeURIComponent(mime)}`, {
+      body,
+      contentType: mime,
+      token,
+    });
     const ok = up.status >= 200 && up.status < 300;
     console.log(
-      `${ok ? '✅' : '❌'} PUT ${url}  (${(body.length / 1024 / 1024).toFixed(1)} MB) → ${up.status}`,
+      `${ok ? '✅' : '❌'} PUT ${publicUrl}  (${(body.length / 1024 / 1024).toFixed(1)} MB) → ${up.status}`,
     );
     if (!ok) {
       console.error(`   响应：${up.body.slice(0, 300)}`);
       failed++;
       continue;
     }
-    // 回读校验：公开写桶也可能被 CDN 缓存，确认状态码即可。
-    const head = await request('HEAD', url);
+    const head = await request('HEAD', publicUrl);
     if (head.status !== 200) {
-      console.warn(`⚠️  回读 ${url} → ${head.status}（可能是 CDN 缓存，稍后再看）`);
+      console.warn(`⚠️  回读 ${publicUrl} → ${head.status}`);
     }
   }
   if (failed > 0) {

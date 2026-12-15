@@ -20,6 +20,30 @@ cargo clippy --all-targets -- -D warnings
 cargo build --release         # target/release/citro-api.exe
 ```
 
+### Windows 开发机上的链接器
+
+`cargo test` 需要真正的 C 链接器。**没有 Visual Studio C++ 工具链的机器上**，默认的
+`x86_64-pc-windows-msvc` 会在链接阶段失败（`link.exe returned an unexpected error`，
+因为 `link.exe` 只会解析到 Git 自带的 coreutils）。`check` / `clippy` / `fmt` 不链接，
+在这类机器上照常可用。
+
+免管理员权限的解决办法（MinGW-w64 + GNU 工具链，本仓库已验证 111 项测试全过）：
+
+```powershell
+winget install --id BrechtSanders.WinLibs.POSIX.UCRT --source winget --scope user
+rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+rustup component add --toolchain stable-x86_64-pc-windows-gnu rustfmt clippy
+```
+
+之后用仓库脚本一把跑完 fmt + clippy + test（它会自动选 GNU 工具链）：
+
+```bash
+bash scripts/rust-check.sh          # 全部
+bash scripts/rust-check.sh test     # 只跑测试
+```
+
+也可以装 Visual Studio 的「使用 C++ 的桌面开发」工作负载，那样默认 msvc 工具链就能直接 `cargo test`。
+
 ## 配置
 
 环境变量优先，其次 `config.local.json`（查找顺序：`$CITRO_CONFIG`、`./config.local.json`、可执行文件目录）。

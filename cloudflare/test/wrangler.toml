@@ -1,0 +1,11 @@
+name = "citro-test"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+routes = [
+  { pattern = "test.citro.cn/*", zone_name = "citro.cn" },
+]
+
+[assets]
+directory = "./public"
+not_found_handling = "404-page"

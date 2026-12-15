@@ -1,0 +1,18 @@
+{
+  "name": "citro-cloudflare",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "api:dev": "wrangler dev --config api/wrangler.toml --port 8787",
+    "api:deploy": "wrangler deploy --config api/wrangler.toml",
+    "web:dev": "wrangler dev --config web/wrangler.toml --port 8788",
+    "web:deploy": "wrangler deploy --config web/wrangler.toml",
+    "dl:deploy": "wrangler deploy --config dl/wrangler.toml",
+    "obs:deploy": "wrangler deploy --config obs/wrangler.toml",
+    "test:deploy": "wrangler deploy --config test/wrangler.toml",
+    "val:deploy": "wrangler deploy --config val/wrangler.toml",
+    "migrate:local": "wrangler d1 execute lume --local --config api/wrangler.toml --file api/migrations/0001_init.sql",
+    "migrate:remote": "wrangler d1 execute lume --remote --config api/wrangler.toml --file api/migrations/0001_init.sql"
+  }
+}

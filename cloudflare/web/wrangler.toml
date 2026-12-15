@@ -1,0 +1,12 @@
+name = "citro-web"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+routes = [
+  { pattern = "citro.cn/*", zone_name = "citro.cn" },
+  { pattern = "www.citro.cn/*", zone_name = "citro.cn" },
+]
+
+[assets]
+directory = "./public"
+not_found_handling = "single-page-application"

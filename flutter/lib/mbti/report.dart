@@ -302,7 +302,7 @@ class ResultPersonaCard extends StatelessWidget {
   }
 }
 
-const String mbtiTestUrl = 'https://chimu-claw.xyz/#/mbti';
+const String mbtiTestUrl = 'https://citro.cn/#/mbti';
 
 /// 真正进入截图、带测试二维码的结果长图。
 /// 使用固定的浅色纸面配色，深色模式下分享出去也保持可读。
@@ -518,7 +518,7 @@ class MbtiShareCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'chimu-claw.xyz/mbti',
+                        'citro.cn/mbti',
                         style: context.body(
                           size: 10,
                           color: _accent,

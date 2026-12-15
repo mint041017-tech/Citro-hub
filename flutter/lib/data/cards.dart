@@ -77,7 +77,7 @@ class CardCategory {
 
 /// OBS 卡面目录：内置一份清单保证离线可用，联网后再用远端 index.json 更新。
 class CardCatalog {
-  static const String base = 'https://obs.chimu-claw.xyz/card';
+  static const String base = 'https://obs.citro.cn/card';
   static const String remoteIndexUrl = '$base/index.json';
   static const String _bundledAsset = 'assets/cards_index.json';
 

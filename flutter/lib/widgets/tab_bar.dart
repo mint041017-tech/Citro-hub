@@ -168,6 +168,10 @@ class CitroLiftedNav extends StatelessWidget {
           ],
           selectedIndex: index.clamp(0, items.length - 1),
           onChanged: onChanged,
+          // 悬浮入口（CiciAvatarButton）和胶囊彼此不重叠，交给同一个
+          // LiquidGlassBatch 共用一次背景读取；上游会自动把移动镜片和
+          // 放大镜留在 batch 之外，它们仍各自折射胶囊。
+          joinBatch: true,
           width: barWidth,
           height: barHeight,
           alignment: Alignment.bottomLeft,
@@ -246,26 +250,30 @@ class CitroLiftedNav extends StatelessWidget {
           curve: Curves.easeOutCubic,
           child: placed,
         );
-        return SizedBox.expand(
-          child: Stack(
-            children: [
-              slid,
-              if (hasAction)
-                Positioned(
-                  left: left + barWidth + actionGap,
-                  bottom: bottomInset + AppSpacing.x1,
-                  child: AnimatedSlide(
-                    offset: actionVisible ? Offset.zero : const Offset(0, 1.8),
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
-                    child: AnimatedOpacity(
-                      opacity: actionVisible ? 1 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: action!,
+        return LiquidGlassBatch(
+          child: SizedBox.expand(
+            child: Stack(
+              children: [
+                slid,
+                if (hasAction)
+                  Positioned(
+                    left: left + barWidth + actionGap,
+                    bottom: bottomInset + AppSpacing.x1,
+                    child: AnimatedSlide(
+                      offset: actionVisible
+                          ? Offset.zero
+                          : const Offset(0, 1.8),
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedOpacity(
+                        opacity: actionVisible ? 1 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: action!,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },

@@ -7,12 +7,12 @@
 
 | 用途 | URL | 期望 |
 | --- | --- | --- |
-| 首页 | `https://chimu-claw.xyz/` | 200，手机排版正常 |
-| App Store 支持页 | `https://chimu-claw.xyz/support.html` | 200；本目录 `support.html` 部署后生效 |
-| 隐私政策 | `https://chimu-claw.xyz/privacy.html` | 200，内容与 App 内政策一致 |
-| 用户协议 | `https://chimu-claw.xyz/terms.html` | 200 |
-| 账号注销说明 | `https://chimu-claw.xyz/account-deletion.html` | 200 |
-| 后端基础 | `https://chimu-claw.xyz/trashapi/api/posts` | 200（不是 404/502） |
+| 首页 | `https://citro.cn/` | 200，手机排版正常 |
+| App Store 支持页 | `https://citro.cn/support.html` | 200；本目录 `support.html` 部署后生效 |
+| 隐私政策 | `https://citro.cn/privacy.html` | 200，内容与 App 内政策一致 |
+| 用户协议 | `https://citro.cn/terms.html` | 200 |
+| 账号注销说明 | `https://citro.cn/account-deletion.html` | 200 |
+| 后端基础 | `https://citro.cn/trashapi/api/posts` | 200（不是 404/502） |
 
 快速检查：
 
@@ -31,7 +31,7 @@ bash "app dist/scripts/verify-public-urls.sh"
 - [x] 游客 ID、游戏成绩、排行榜、“正在玩”
 - [x] 注销后删除卡面/抽签/好事记录
 - [x] 第三方 Open-Meteo / 智谱 GLM 的数据说明
-- [ ] 部署到 `https://chimu-claw.xyz/privacy.html` 并强刷验证
+- [ ] 部署到 `https://citro.cn/privacy.html` 并强刷验证
 - [ ] 如修改了 App 内 `kPrivacySections`，重新构建各端并验证
 
 App 内政策在 `flutter/lib/pages/legal_page.dart`，可作为对齐基准。修改后：

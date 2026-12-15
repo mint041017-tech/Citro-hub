@@ -1,7 +1,7 @@
 // 后端接口封装
 // 与 Flutter 端 flutter/lib/services/api.dart 使用同一个 base，接口契约完全一致。
 // 登录态走 X-Trash-Token 头（服务端 currentUser 支持 Cookie 与这个头两种来源）。
-const BASE = "https://chimu-claw.xyz/trashapi";
+const BASE = "https://citro.cn/trashapi";
 
 class ApiError extends Error {
   constructor(message, code, body) {

@@ -108,7 +108,7 @@ class WebHomePage extends StatelessWidget {
                         _WebDownloadCard(
                           onTap: () => openCitroPage(
                             context,
-                            'https://dl.chimu-claw.xyz/',
+                            'https://dl.citro.cn/',
                             title: 'Citro 下载站',
                           ),
                         ),

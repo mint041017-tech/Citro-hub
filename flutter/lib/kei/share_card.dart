@@ -5,7 +5,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'models.dart';
 
-const String keiTestUrl = 'https://chimu-claw.xyz/#/kei';
+const String keiTestUrl = 'https://citro.cn/#/kei';
 
 /// 分享/复制十二系测评的纯文本摘要。
 String keiShareText({required KeiResult result, required KeiPrototype? proto}) {
@@ -235,7 +235,7 @@ class KeiShareCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'chimu-claw.xyz/kei',
+                        'citro.cn/kei',
                         style: context.body(
                           size: 10,
                           color: accent,

@@ -327,11 +327,9 @@ class _InAppWebPageState extends State<InAppWebPage> {
                               // 避免被外部页面借内置浏览器做钓鱼/注入。
                               final host = uri.host.toLowerCase();
                               final ownSite =
-                                  host == 'chimu-claw.xyz' ||
-                                  host.endsWith('.chimu-claw.xyz') ||
-                                  // 屏幕分享（Cloudflare Worker 自定义域）
-                                  host == 'mint1017.cn' ||
-                                  host.endsWith('.mint1017.cn') ||
+                                  // 自家站点与子域（含屏幕分享等）
+                                  host == 'citro.cn' ||
+                                  host.endsWith('.citro.cn') ||
                                   host == 'localhost' ||
                                   host == '127.0.0.1' ||
                                   // 合作工具站：这些页面自身会再跳外链，

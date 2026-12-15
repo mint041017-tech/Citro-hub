@@ -1,6 +1,7 @@
 import 'package:citro/games/game_ui.dart';
 import 'package:citro/games/gsudoku.dart';
 import 'package:citro/games/sudoku/sudoku_modes.dart';
+import 'package:citro/games/sudoku/sudoku_task.dart';
 import 'package:citro/services/prefs.dart';
 import 'package:citro/state/app_state.dart';
 import 'package:citro/theme/app_theme.dart';
@@ -26,10 +27,13 @@ void main() {
       ..gid = 'sudoku-variants-device'
       ..guestName = '游客·测试';
     GameScaffold.liveEnabled = false;
+    // widget 测试的假时钟不会推进 isolate 回调，出题改走同线程。
+    SudokuTask.inlineGeneration = true;
   });
 
   tearDownAll(() {
     GameScaffold.liveEnabled = true;
+    SudokuTask.inlineGeneration = false;
   });
 
   final cases = <String, String>{

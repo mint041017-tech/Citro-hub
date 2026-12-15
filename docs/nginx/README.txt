@@ -1,12 +1,12 @@
-chimu-claw.xyz 站点配置同步包
+citro.cn 站点配置同步包
 =========================================
 生成时间: 2026-10-25 04:51:21
 来源服务器: 本次会话直接修改的产物（已 nginx -t 通过并 reload 生效）
 
 一、包含内容与目标路径
 -----------------------------------------
-1) nginx/chimu-claw.xyz.conf
-   -> /www/server/panel/vhost/nginx/chimu-claw.xyz.conf
+1) nginx/citro.cn.conf
+   -> /www/server/panel/vhost/nginx/citro.cn.conf
    改动 A：root 之后新增 gzip 段（gzip on / gzip_static on / gzip_vary / comp_level 6
             / min_length 1024 / gzip_types 含 application/wasm、font/ttf、font/otf）
    改动 B：新增 Flutter 静态缓存与 SPA location 段
@@ -21,8 +21,8 @@ chimu-claw.xyz 站点配置同步包
    未改动：listen / server_name / SSL 证书路径 / 证书申请 include / HTTP 跳 HTTPS /
            access_log / error_log / 敏感文件与敏感目录拦截 / enable-php-82.conf
 
-2) nginx/proxy/chimu-claw.xyz/trashapi.conf
-   -> /www/server/panel/vhost/nginx/proxy/chimu-claw.xyz/trashapi.conf
+2) nginx/proxy/citro.cn/trashapi.conf
+   -> /www/server/panel/vhost/nginx/proxy/citro.cn/trashapi.conf
    改动：仅在原 location ^~ /trashapi 内增补 4 行
          proxy_buffering off; proxy_read_timeout 300s;
          proxy_send_timeout 300s; client_max_body_size 30m;
@@ -45,9 +45,9 @@ chimu-claw.xyz 站点配置同步包
 三、回滚方式
 -----------------------------------------
 cp backup/chimu-claw.xyz.conf.bak.2026-10-24-190644 \
-   /www/server/panel/vhost/nginx/chimu-claw.xyz.conf
+   /www/server/panel/vhost/nginx/citro.cn.conf
 cp backup/trashapi.conf.bak.2026-10-24-190644 \
-   /www/server/panel/vhost/nginx/proxy/chimu-claw.xyz/trashapi.conf
+   /www/server/panel/vhost/nginx/proxy/citro.cn/trashapi.conf
 nginx -t && nginx -s reload
 
 四、同步到本地后注意

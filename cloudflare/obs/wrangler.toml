@@ -1,0 +1,12 @@
+name = "citro-obs"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+routes = [
+  { pattern = "obs.citro.cn/*", zone_name = "citro.cn" },
+]
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "lume-files"

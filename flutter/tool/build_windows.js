@@ -35,7 +35,7 @@ const distDir = path.join(dir, 'build', 'windows', 'x64', 'runner', 'Release');
 const portableRoot = path.join(rootDir, 'WIN');
 const setupRoot = path.join(rootDir, 'exe');
 const portableDir = path.join(portableRoot, `Citro-v${version}-win64`);
-const updateBase = (process.env.UPDATE_BASE_URL || 'https://obs.chimu-claw.xyz/exe').replace(/\/$/, '');
+const updateBase = (process.env.UPDATE_BASE_URL || 'https://obs.citro.cn/exe').replace(/\/$/, '');
 
 if (fs.existsSync(path.join(portableDir, 'Citro.exe'))) {
   try {
@@ -46,43 +46,10 @@ if (fs.existsSync(path.join(portableDir, 'Citro.exe'))) {
   }
 }
 
-// ── flutter_webrtc Windows 音频补丁 ────────────────────────────────────
-// 插件自带的 WASAPI loopback 采集器用固定 10 ms 定时器喂帧，迟到时不补发，
-// ring 涨到 200 ms 硬顶后整段丢弃 —— 观众端听到的就是系统声音周期性断续。
-// 仓库里的补丁版本加了按墙钟追赶、1 ms 定时器分辨率和 20 ms 采集缓冲。
-// Flutter 会直接编译 pub 缓存里的源码，所以构建前把补丁文件覆盖进去。
-function patchFlutterWebrtc() {
-  const source = path.join(
-    dir, 'tool', 'patches', 'flutter_webrtc-1.6.3', 'application_loopback_capturer.cc',
-  );
-  if (!fs.existsSync(source)) return;
-  let version = '1.6.3';
-  try {
-    const lock = fs.readFileSync(path.join(dir, 'pubspec.lock'), 'utf8');
-    const at = lock.indexOf('flutter_webrtc:');
-    const tail = at >= 0 ? lock.slice(at, at + 600) : '';
-    const m = tail.match(/version:\s*"([^"]+)"/);
-    if (m) version = m[1];
-  } catch (e) {}
-  if (version !== '1.6.3') {
-    console.warn(`⚠️ flutter_webrtc 已升级到 ${version}，跳过 Windows 音频补丁（补丁基于 1.6.3）`);
-    return;
-  }
-  const cache = process.env.PUB_CACHE || path.join(
-    process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local'),
-    'Pub', 'Cache', 'hosted', 'pub.dev',
-  );
-  const target = path.join(
-    cache, `flutter_webrtc-${version}`, 'windows', 'application_loopback_capturer.cc',
-  );
-  if (!fs.existsSync(target)) {
-    console.warn(`⚠️ 找不到 flutter_webrtc 缓存，音频补丁未应用：${target}`);
-    return;
-  }
-  fs.copyFileSync(source, target);
-  console.log(`> 已应用 flutter_webrtc ${version} Windows 音频补丁`);
-}
-patchFlutterWebrtc();
+// 注：这里原先有一段 flutter_webrtc 1.6.3 的 Windows 音频补丁（覆盖 pub 缓存里的
+// application_loopback_capturer.cc）。屏幕共享方案未落地，`flutter_webrtc` 已不在
+// pubspec.yaml / pubspec.lock 里，补丁永远走「找不到缓存就 warn」分支，已删除。
+// 若将来重新引入屏幕共享，见 docs/citro-屏幕共享-cloudflare升级方案.md。
 
 const buildArgs = ['build', 'windows', '--release', `--dart-define=APP_VERSION=${version}`];
 if (process.env.WINDOWS_UPDATE_MANIFEST_URL) {

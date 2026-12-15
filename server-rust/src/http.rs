@@ -207,9 +207,9 @@ pub fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
 }
 
 const ALLOWED_ORIGINS: [&str; 3] = [
-    "https://chimu-claw.xyz",
-    "https://www.chimu-claw.xyz",
-    "https://obs.chimu-claw.xyz",
+    "https://citro.cn",
+    "https://www.citro.cn",
+    "https://obs.citro.cn",
 ];
 
 /// Reflect only whitelisted origins (local dev / Capacitor shells included).
@@ -392,7 +392,7 @@ mod tests {
 
     #[test]
     fn cors_reflects_only_known_origins() {
-        assert!(allowed_origin("https://chimu-claw.xyz").is_some());
+        assert!(allowed_origin("https://citro.cn").is_some());
         assert!(allowed_origin("http://127.0.0.1:8019").is_some());
         assert!(allowed_origin("capacitor://localhost").is_some());
         assert!(allowed_origin("https://evil.example").is_none());
@@ -409,7 +409,7 @@ mod tests {
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-cache, no-transform"),
         );
-        apply_cors_headers(&mut headers, Some("https://chimu-claw.xyz"));
+        apply_cors_headers(&mut headers, Some("https://citro.cn"));
         assert_eq!(
             headers.get(header::CACHE_CONTROL),
             Some(&HeaderValue::from_static("no-cache, no-transform"))

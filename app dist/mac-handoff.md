@@ -74,8 +74,8 @@
 - [ ] App 图标 1024×1024，无透明通道
 - [ ] App 记录已创建（名称、Bundle ID、SKU、主语言）
 - [ ] 填 `app dist/metadata.md`：名称/副标题/描述/关键词/分类/版权/价格/销售范围
-- [ ] 支持 URL `https://chimu-claw.xyz/support.html`
-- [ ] 隐私政策 URL `https://chimu-claw.xyz/privacy.html`
+- [ ] 支持 URL `https://citro.cn/support.html`
+- [ ] 隐私政策 URL `https://citro.cn/privacy.html`
 - [ ] App Privacy 按 `app dist/app-privacy.md` 填；Tracking = No
 - [ ] 年龄分级按 `app dist/age-rating.md` 填
 - [ ] 内容版权按第三方游戏/素材实际授权填写

@@ -1129,7 +1129,7 @@ fn is_data_image_url(url: &str) -> bool {
 
 /// `/^https:\/\/obs\.chimu-claw\.xyz\/[^\s]+$/i`
 fn is_obs_image_url(url: &str) -> bool {
-    let Some(rest) = strip_prefix_ci(url, "https://obs.chimu-claw.xyz/") else {
+    let Some(rest) = strip_prefix_ci(url, "https://obs.citro.cn/") else {
         return false;
     };
     !rest.is_empty() && !rest.chars().any(char::is_whitespace)

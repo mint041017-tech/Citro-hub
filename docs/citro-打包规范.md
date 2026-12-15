@@ -101,8 +101,8 @@ aapt dump xmltree $apk AndroidManifest.xml | findstr "EnableImpeller"
 
 1. **先传 APK，再传 `update.json`**，避免用户在这一分钟内读到"新清单 + 旧/缺失 APK"。
 2. 两个文件都放 OBS 的 `APK/` 目录：
-   - `https://obs.chimu-claw.xyz/APK/Citro-v<version>-release.apk`
-   - `https://obs.chimu-claw.xyz/APK/update.json`
+   - `https://obs.citro.cn/APK/Citro-v<version>-release.apk`
+   - `https://obs.citro.cn/APK/update.json`
 3. 上传后校验：
    - APK 的 `Content-Length` 与本地字节数一致；
    - `ETag`（单次 PUT 即 MD5）与本地 MD5 一致；

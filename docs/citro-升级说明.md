@@ -22,7 +22,7 @@
 | 唯一 logo | **用户最终指定的两枚同源资产**：`素材/citro-logo.png`（透明字标，页面内所有展示位；不加白底/白边）与 `素材/citro-logo-square.jpg`（奶油底方图，favicon / PWA 图标 / OG）。旧的圆形 CITRO 徽章 / `citro-mark*` / Backend 素材已移出 `素材/`（`_backup/citro-old-logo-assets/`），页面零引用。 |
 | 背景 | **不再使用照片壁纸**：改纯奶油渐变 + 橙/薄荷柔光（浅色）/ 暖可可渐变（深色）。`素材/citro-wallpaper*.jpg` 仅留存备查，页面不再请求。 |
 | 图标 | `favicon-32/64`、`apple-touch-icon`、`icon-192/512`、`manifest.json` 均由唯一字标生成。 |
-| 社交分享 | `素材/citro-og.jpg`（1200×630），`og:image` 使用绝对地址 `https://chimu-claw.xyz/素材/citro-og.jpg`。 |
+| 社交分享 | `素材/citro-og.jpg`（1200×630），`og:image` 使用绝对地址 `https://citro.cn/素材/citro-og.jpg`。 |
 | 旧文件夹 | `图/` 已改名为 **`素材/`**，全部页面 / CSS / manifest / 电容构建脚本 / `.gitignore` / 文档引用已同步；旧空目录已清理。 |
 
 ---
@@ -115,7 +115,7 @@ devtools/optimize-images.py / docs 引用 ← 路径改名
 ## 7. 上线注意
 
 1. 部署时需带上：`index.html`、`styles/`、`素材/`、`fonts/`、`manifest.json`。
-   `og:image` 是绝对地址 `https://chimu-claw.xyz/素材/citro-og.jpg`，需保证该地址可访问。
+   `og:image` 是绝对地址 `https://citro.cn/素材/citro-og.jpg`，需保证该地址可访问。
 2. 安卓离线包：先 `cd capacitor && node sync-www.js` 再打包（脚本已同步新皮肤与素材）。
 3. 测试期间在本地 `trash/data` 写过测试账号，提交前已清理（如部署数据是另一份则不受影响）。
 4. 旧 `index.html.bak-*`、`_backup/`、`_tmp/` 为本地备份与过程产物，不必部署。

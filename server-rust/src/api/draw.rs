@@ -88,6 +88,138 @@ const FESTIVAL_DATES: &[(&str, &str)] = &[
     ("2029-08-24", "zhongyuan"),
     ("2029-09-22", "zhongqiu"),
     ("2029-10-16", "chongyang"),
+    ("2030-01-11", "laba"),
+    ("2030-01-26", "xiaonian"),
+    ("2030-02-02", "chuxi"),
+    ("2030-02-03", "chunjie"),
+    ("2030-02-17", "yuanxiao"),
+    ("2030-03-05", "longtaitou"),
+    ("2030-04-05", "qingming"),
+    ("2030-06-05", "duanwu"),
+    ("2030-08-05", "qixi"),
+    ("2030-08-13", "zhongyuan"),
+    ("2030-09-12", "zhongqiu"),
+    ("2030-10-05", "chongyang"),
+    ("2031-01-01", "laba"),
+    ("2031-01-16", "xiaonian"),
+    ("2031-01-22", "chuxi"),
+    ("2031-01-23", "chunjie"),
+    ("2031-02-06", "yuanxiao"),
+    ("2031-02-22", "longtaitou"),
+    ("2031-04-05", "qingming"),
+    ("2031-06-24", "duanwu"),
+    ("2031-08-24", "qixi"),
+    ("2031-09-01", "zhongyuan"),
+    ("2031-10-01", "zhongqiu"),
+    ("2031-10-24", "chongyang"),
+    ("2032-01-20", "laba"),
+    ("2032-02-04", "xiaonian"),
+    ("2032-02-10", "chuxi"),
+    ("2032-02-11", "chunjie"),
+    ("2032-02-25", "yuanxiao"),
+    ("2032-03-13", "longtaitou"),
+    ("2032-04-04", "qingming"),
+    ("2032-06-12", "duanwu"),
+    ("2032-08-12", "qixi"),
+    ("2032-08-20", "zhongyuan"),
+    ("2032-09-19", "zhongqiu"),
+    ("2032-10-12", "chongyang"),
+    ("2033-01-08", "laba"),
+    ("2033-01-23", "xiaonian"),
+    ("2033-01-30", "chuxi"),
+    ("2033-01-31", "chunjie"),
+    ("2033-02-14", "yuanxiao"),
+    ("2033-03-02", "longtaitou"),
+    ("2033-04-04", "qingming"),
+    ("2033-06-01", "duanwu"),
+    ("2033-08-01", "qixi"),
+    ("2033-08-09", "zhongyuan"),
+    ("2033-09-08", "zhongqiu"),
+    ("2033-10-01", "chongyang"),
+    ("2034-01-27", "laba"),
+    ("2034-02-11", "xiaonian"),
+    ("2034-02-18", "chuxi"),
+    ("2034-02-19", "chunjie"),
+    ("2034-03-05", "yuanxiao"),
+    ("2034-03-21", "longtaitou"),
+    ("2034-04-05", "qingming"),
+    ("2034-06-20", "duanwu"),
+    ("2034-08-20", "qixi"),
+    ("2034-08-28", "zhongyuan"),
+    ("2034-09-27", "zhongqiu"),
+    ("2034-10-20", "chongyang"),
+    ("2035-01-16", "laba"),
+    ("2035-01-31", "xiaonian"),
+    ("2035-02-07", "chuxi"),
+    ("2035-02-08", "chunjie"),
+    ("2035-02-22", "yuanxiao"),
+    ("2035-03-11", "longtaitou"),
+    ("2035-04-05", "qingming"),
+    ("2035-06-10", "duanwu"),
+    ("2035-08-10", "qixi"),
+    ("2035-08-18", "zhongyuan"),
+    ("2035-09-16", "zhongqiu"),
+    ("2035-10-09", "chongyang"),
+    ("2036-01-05", "laba"),
+    ("2036-01-20", "xiaonian"),
+    ("2036-01-27", "chuxi"),
+    ("2036-01-28", "chunjie"),
+    ("2036-02-11", "yuanxiao"),
+    ("2036-02-28", "longtaitou"),
+    ("2036-04-04", "qingming"),
+    ("2036-05-30", "duanwu"),
+    ("2036-08-28", "qixi"),
+    ("2036-09-05", "zhongyuan"),
+    ("2036-10-04", "zhongqiu"),
+    ("2036-10-27", "chongyang"),
+    ("2037-01-23", "laba"),
+    ("2037-02-07", "xiaonian"),
+    ("2037-02-14", "chuxi"),
+    ("2037-02-15", "chunjie"),
+    ("2037-03-01", "yuanxiao"),
+    ("2037-03-18", "longtaitou"),
+    ("2037-04-04", "qingming"),
+    ("2037-06-18", "duanwu"),
+    ("2037-08-17", "qixi"),
+    ("2037-08-25", "zhongyuan"),
+    ("2037-09-24", "zhongqiu"),
+    ("2037-10-17", "chongyang"),
+    ("2038-01-12", "laba"),
+    ("2038-01-27", "xiaonian"),
+    ("2038-02-03", "chuxi"),
+    ("2038-02-04", "chunjie"),
+    ("2038-02-18", "yuanxiao"),
+    ("2038-03-07", "longtaitou"),
+    ("2038-04-05", "qingming"),
+    ("2038-06-07", "duanwu"),
+    ("2038-08-07", "qixi"),
+    ("2038-08-15", "zhongyuan"),
+    ("2038-09-13", "zhongqiu"),
+    ("2038-10-07", "chongyang"),
+    ("2039-01-02", "laba"),
+    ("2039-01-17", "xiaonian"),
+    ("2039-01-23", "chuxi"),
+    ("2039-01-24", "chunjie"),
+    ("2039-02-07", "yuanxiao"),
+    ("2039-02-24", "longtaitou"),
+    ("2039-04-05", "qingming"),
+    ("2039-05-27", "duanwu"),
+    ("2039-08-26", "qixi"),
+    ("2039-09-03", "zhongyuan"),
+    ("2039-10-02", "zhongqiu"),
+    ("2039-10-26", "chongyang"),
+    ("2040-01-21", "laba"),
+    ("2040-02-05", "xiaonian"),
+    ("2040-02-11", "chuxi"),
+    ("2040-02-12", "chunjie"),
+    ("2040-02-26", "yuanxiao"),
+    ("2040-03-14", "longtaitou"),
+    ("2040-04-04", "qingming"),
+    ("2040-06-14", "duanwu"),
+    ("2040-08-14", "qixi"),
+    ("2040-08-22", "zhongyuan"),
+    ("2040-09-20", "zhongqiu"),
+    ("2040-10-14", "chongyang"),
 ];
 
 const FESTIVAL_NAMES: &[(&str, &str)] = &[
@@ -696,12 +828,44 @@ mod tests {
 
     #[tokio::test]
     async fn festival_tables_cover_every_named_id() -> Result<(), Box<dyn Error>> {
-        assert_eq!(FESTIVAL_DATES.len(), 57);
+        assert_eq!(FESTIVAL_DATES.len(), 189);
         assert_eq!(FESTIVAL_NAMES.len(), 12);
         for (_, id) in FESTIVAL_DATES {
             assert_ne!(festival_name(id), *id);
         }
         Ok(())
+    }
+
+    /// 日期表必须严格升序：`festival_id_today` 用线性查找，重复日期会让
+    /// 查找结果依赖表序，且重复本身说明补表时抄重了。
+    #[test]
+    fn festival_dates_are_sorted_and_unique() {
+        for pair in FESTIVAL_DATES.windows(2) {
+            assert!(
+                pair[0].0 < pair[1].0,
+                "{} 未严格早于 {}",
+                pair[0].0,
+                pair[1].0
+            );
+        }
+    }
+
+    /// 这张表是和 Flutter `lib/utils/lunar.dart: kFestivals` 一份对一份抄的，
+    /// 两边都对到了 2040 年。回归点在 2029 年之后：补表前服务端只到
+    /// 2029-10-16，之后的节日抽签会静默失效。
+    #[test]
+    fn festival_table_covers_through_2040() {
+        let last = FESTIVAL_DATES
+            .last()
+            .map(|(date, _)| *date)
+            .unwrap_or_default();
+        assert_eq!(last, "2040-10-14");
+        let years: std::collections::BTreeSet<&str> =
+            FESTIVAL_DATES.iter().map(|(date, _)| &date[..4]).collect();
+        for year in 2025..=2040 {
+            let key = year.to_string();
+            assert!(years.contains(key.as_str()), "{year} 年没有任何节日");
+        }
     }
 
     #[tokio::test]

@@ -8,7 +8,7 @@
 - Bundle ID：Runner `com.chimu.crew`，TimerWidget `com.chimu.crew.TimerWidget`
 - 部署目标：Runner iOS 15.0，Widget iOS 16.1
 - 设备：iPhone 运行时锁竖屏；iPad 支持全方向与分屏
-- API：`https://chimu-claw.xyz/trashapi`
+- API：`https://citro.cn/trashapi`
 - 已有：应用内隐私政策/用户协议、应用内账号注销、举报、拉黑、PrivacyInfo.xcprivacy、`ITSAppUsesNonExemptEncryption=false`
 - 已完成：TestFlight 1909、演示账号 `CitroReview`、iPhone 6.3"/iPad 13" 各 6 张截图并上传 ASC、App 审核信息
 - 未完成：生产 `trash.js` 部署、三个法务页与支持页公网核验、真实数据恢复、中国区备案/AI 合规评估
@@ -39,7 +39,7 @@
 | `legal-and-backend.md` | 法务 URL、后端接口、注销/举报/AI 的核验清单 |
 | `mac-build-upload.md` | Mac 构建、上传、TestFlight 与 App Store 版本提交步骤 |
 | `rejection-playbook.md` | Citro 高概率拒审项与处理方式 |
-| `support.html` | App Store 支持页，部署为 `https://chimu-claw.xyz/support.html` |
+| `support.html` | App Store 支持页，部署为 `https://citro.cn/support.html` |
 | `scripts/capture-ios-screenshots.sh` | Mac 模拟器截图辅助脚本（手动切页，逐张截屏） |
 | `scripts/verify-public-urls.sh` | 公网法务页与基础 API 的可访问性检查 |
 | `screenshots/final/` | iPhone 6.3" 与 iPad 13" 各 6 张 App Store 截图（JPG） |

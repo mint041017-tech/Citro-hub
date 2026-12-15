@@ -84,5 +84,5 @@ String mbtiShareText({
   return '我的 16 型人格是 $type · $name\n'
       '$tagline\n\n'
       '${dimLines.join('\n')}\n\n'
-      '来 Citro 测测你的类型 → https://chimu-claw.xyz/#/mbti';
+      '来 Citro 测测你的类型 → https://citro.cn/#/mbti';
 }

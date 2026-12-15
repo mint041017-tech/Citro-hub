@@ -304,7 +304,7 @@ fn resolve_ai_path(root: &Path) -> Option<PathBuf> {
     }
     candidates.push(parent.join("zodiac-ai.json"));
     candidates.push(base.join("zodiac-ai.json"));
-    candidates.push(PathBuf::from("/www/wwwroot/chimu-claw.xyz/zodiac-ai.json"));
+    candidates.push(PathBuf::from("/www/wwwroot/citro.cn/zodiac-ai.json"));
     for candidate in candidates {
         if candidate.is_file() {
             return Some(candidate);

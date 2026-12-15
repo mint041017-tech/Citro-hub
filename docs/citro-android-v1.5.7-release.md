@@ -15,5 +15,5 @@
 ## 验证
 
 - 模拟器（393×852dp）安装测试包，点击社区后 30ms 抓帧：新页已在滑入途中（横向偏移 + 淡入），随后立即稳定；登录态、列表与收件箱胶囊均正常。
-- 正式包 `aapt`：versionCode 1507 / versionName 1.5.7 / 三个 ABI；`usesCleartextTraffic=false`；`apksigner` 签名通过；`libapp.so` 含 `chimu-claw.xyz` 与 `open.bigmodel.cn`，无本地测试地址。
+- 正式包 `aapt`：versionCode 1507 / versionName 1.5.7 / 三个 ABI；`usesCleartextTraffic=false`；`apksigner` 签名通过；`libapp.so` 含 `citro.cn` 与 `open.bigmodel.cn`，无本地测试地址。
 - 线上站点本次**未部署**；`index.html` 与本地 `APK/Citro-v1.5.7-release.apk` 已同步。

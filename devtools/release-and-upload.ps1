@@ -23,7 +23,7 @@ $flutter = Join-Path $root 'flutter'
 
 # 版本号只从 pubspec.yaml 读，避免脚本里写死。
 $pub = Get-Content (Join-Path $flutter 'pubspec.yaml') -Raw
-if ($pub -notmatch '(?m)^version:\s*(\d+\+\d+)\s*$') {
+if ($pub -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+\+\d+)\s*$') {
   throw '无法从 flutter/pubspec.yaml 读取 version'
 }
 $full = $Matches[1]
@@ -68,7 +68,7 @@ foreach ($pair in @(@('APK', $apk), @('exe', $setup))) {
   Write-Host "== 上传 $file → OBS 的 $dir/ ==" -ForegroundColor Cyan
   node devtools/upload-obs.mjs $dir (Join-Path $root $file) (Join-Path $root "$dir/update.json")
   if ($LASTEXITCODE -ne 0) { throw "上传 $file 失败（exit $LASTEXITCODE）" }
-  Write-Host "   https://obs.chimu-claw.xyz/$dir/$(Split-Path $file -Leaf)" -ForegroundColor Green
+  Write-Host "   https://obs.citro.cn/$dir/$(Split-Path $file -Leaf)" -ForegroundColor Green
   Write-Host ""
 }
 

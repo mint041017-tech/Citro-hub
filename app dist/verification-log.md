@@ -26,12 +26,12 @@
 
 以下 URL 均返回 200：
 
-- `https://chimu-claw.xyz/`
-- `https://chimu-claw.xyz/support.html`
-- `https://chimu-claw.xyz/privacy.html`
-- `https://chimu-claw.xyz/terms.html`
-- `https://chimu-claw.xyz/account-deletion.html`
-- `https://chimu-claw.xyz/trashapi/api/posts`
+- `https://citro.cn/`
+- `https://citro.cn/support.html`
+- `https://citro.cn/privacy.html`
+- `https://citro.cn/terms.html`
+- `https://citro.cn/account-deletion.html`
+- `https://citro.cn/trashapi/api/posts`
 
 哈希对比：
 

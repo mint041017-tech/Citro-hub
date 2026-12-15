@@ -377,7 +377,7 @@ class NookController extends ChangeNotifier {
     if (kinds[id] == 'synth') {
       return AssetSource('tingyu/audio/$id.wav');
     }
-    return UrlSource('https://obs.chimu-claw.xyz/ambient%20noise/$id.wav');
+    return UrlSource('https://obs.citro.cn/ambient%20noise/$id.wav');
   }
 
   AudioPlayer _player(String id) {

@@ -30,11 +30,11 @@ UGC moderation:
 
 AI:
 - CiCi is an entertainment assistant. It refuses/avoids sensitive personal data and disclaims professional advice.
-- AI requests go through https://chimu-claw.xyz/trashapi/api/ai; the GLM key is server-side only.
+- AI requests go through https://citro.cn/trashapi/api/ai; the GLM key is server-side only.
 
 Account deletion:
 - In-app path works and permanently deletes account, posts, comments, images, voice, notes, recipes, game scores and card/fortune records.
-- The public explanation is at https://chimu-claw.xyz/account-deletion.html.
+- The public explanation is at https://citro.cn/account-deletion.html.
 
 Other notes:
 - The app is universal (iPhone + iPad). iPhone is portrait-only; iPad supports all orientations and Split View.
@@ -69,11 +69,11 @@ UGC 审核：
 
 AI：
 - CiCi 是娱乐助手，不提供医疗/法律/投资建议；
-- AI 请求走 https://chimu-claw.xyz/trashapi/api/ai，GLM Key 只在服务端。
+- AI 请求走 https://citro.cn/trashapi/api/ai，GLM Key 只在服务端。
 
 账号注销：
 - App 内路径可用，永久删除账号、帖子、评论、图片、语音、笔记、食谱、游戏成绩与卡面/抽签记录；
-- 公开说明：https://chimu-claw.xyz/account-deletion.html。
+- 公开说明：https://citro.cn/account-deletion.html。
 
 其他：
 - App 支持 iPhone + iPad；iPhone 竖屏，iPad 支持全方向与分屏。
