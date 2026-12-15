@@ -82,6 +82,8 @@ jobs:
 
       - name: Upload to OBS
         shell: pwsh
+        env:
+          CITRO_OBS_TOKEN: ${{ secrets.OBS_ADMIN_TOKEN }}
         run: |
           node ../devtools/upload-obs.mjs exe `
             "../exe/Citro-v${{ steps.ver.outputs.version }}-win64-setup.exe" `
