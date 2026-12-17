@@ -2,6 +2,7 @@
 
 2026-12-15 起，Citro 的后端、数据、静态站、下载站与对象存储全部迁移到 Cloudflare；
 2026-12-16 完成全量对象迁移并停用华为云源站（服务/定时任务/面板/数据库一律停止，仅保留 SSH）。
+2026-12-17 华为云 ECS 已重建并部署宝塔 Nginx + MariaDB + Rust API（见 `docs/citro-华为云回迁-20261217.md`），但 `citro.cn` 未备案仍被华为云按 Host/SNI 阻断，公网生产继续由 Cloudflare 承载。
 `server-rust/` 保留为行为基准（parity 对照），线上实现以本目录为准。
 
 ## 线上资源
@@ -54,11 +55,21 @@ node $wr deploy --config val/wrangler.toml
 
 - API secrets（`wrangler secret put`）：`GLM_API_KEY`、`SHOWAPI_KEY`、`APNS_PRIVATE_KEY`；普通变量见 `api/wrangler.toml`（`INVITE_CODE`、`GLM_MODEL`、`APNS_TEAM_ID`、`APNS_KEY_ID`、`APNS_BUNDLE_ID`）。迁移用的 `/__admin/doc` 已从 API 代码移除。
 - 对象存储发版上传：`citro-obs` 的 `ADMIN_TOKEN` secret 用于 `/__admin/object` 写入/删除（公开只读，匿名 PUT/DELETE 已禁止）。令牌保存在本机 `~/.citro/obs-upload-token.txt`（不进仓库）；`node devtools/upload-obs.mjs APK APK/Citro-vX.apk APK/update.json` 会自动读取，也可用环境变量 `CITRO_OBS_TOKEN` / `CITRO_OBS_TOKEN_FILE` 提供。其他迁移端点（`list` / `multipart/*` / `pull*`）仍受同一令牌保护。
+- 若本机 wrangler OAuth 登录已过期，可用迁移工作区 `C:\webflu\citro-cf-migration\deploy_cf.mjs obs|api`（通过本机 Cloudflare MCP 代理上传，自动保留 secret/绑定）临时部署。
 - D1 初始化：`api/migrations/0001_init.sql`（远程已执行；`rate_hits` 为 `id INTEGER PRIMARY KEY AUTOINCREMENT`，不要改回单列主键，否则滑动窗口只能存一条）。
 - 本地开发：`node $wr dev --config api/wrangler.toml --port 8787`；静态站 `--config web/wrangler.toml --port 8788`。
 - `cloudflare/tools/` 保留：`build-site.mjs`（静态构建）、`import-d1.mjs` / `import-data.mjs`（本地 D1/数据导入）、`set-secrets.mjs`（从迁移数据推送 API secrets）。一次性迁移脚本（远程文档导入、OBS 拉取/校验）不随仓库分发，位于 `C:\webflu\citro-cf-migration` 与服务器 `/root/`，任务已完成。
 - 迁移期 admin 接口：API 的 `POST /__admin/doc` 已移除（现在返回 404）；`citro-obs` 的 `/__admin/{object,list,multipart/*}` 需要发布令牌，无令牌返回 403（已移除旧 OBS pull 端点与旧源站依赖）。
 - 敏感文件：`api/seed.sql`（含生产会话/密码哈希/推送 token 的导出）已在 `.gitignore` 中，不要提交；本地 `.wrangler/` 状态同理。
+
+## 2026-12-17 访问优化与 Worker 更新
+
+- `obs` Worker 重写：不再对无 `Range` 的整对象请求返回 206；正确支持 `Range`/`If-None-Match`（304）/HEAD/416；增加 CORS；补齐根路径 S3 列表 XML（`/?prefix=APK/&max-keys=1000`，修复旧客户端 listing 兜底）；按对象类型设置 `Cache-Control`（JSON 60s、`uploads/` 7 天、图片/字体/音频 30 天 immutable、apk/exe/zip 等 7 天、其余 1h）；≤64MB 完整对象走 Cache API，Range >16MB 的对象直接流式回源，不再整包拉取。
+- `api` Worker：`env.DB.withSession()` 启用 D1 读复制会话（读/写同请求同 session），`statusHandler` 并行读取 `posts`/`users`；D1 `lume` 已开启 `read_replication.mode=auto`。
+- 静态资源（仅 `citro.cn/www/dl/test/val` 的 png/jpg/jpeg/gif/webp/svg/ico/woff/woff2/ttf/otf/eot/mp3/wav/ogg/m4a）：Cache Rule `edge_ttl=604800` + `browser_ttl=604800`，响应头变换 `Cache-Control: public, max-age=604800, immutable`。未哈希的 js/css/wasm 有意排除，避免发版后长期陈旧。已验证 `www.citro.cn/assets/assets/fonts/rounded-400-app.ttf` 返回 `CF-Cache-Status: HIT` 且 `cache-control: public, max-age=604800, immutable`。
+- Zone 设置：`tiered_caching=on`、`tiered_cache_smart_topology_enable=on`、`speed_brain=on`、`h2_prioritization=on`（均未付费）；`prefetch_preload` 免费计划不允许修改。原有 `http_response_headers_transform` 中的 `x-axisnow` 规则保留。
+- 验证（2026-12-17 20:05 左右，经 104.18.32.47 / LAX POP）：`citro.cn/trashapi/` 200 `{"ok":true,"name":"chimu-api","date":"2026-12-17","posts":33,"users":28}`（TTFB 0.65–0.77s）；`obs.citro.cn/APK/update.json` 200 10236B `Cache-Control: public, max-age=60`；`/?prefix=APK/&max-keys=1000` 200 XML；`/web/Citro-web-4.1.1216.zip` Range 请求 206；`/uploads/avatars/cici.jpg` 200 4083B `max-age=604800`。
+- 未能改善：大陆直连 Cloudflare 默认 Anycast IP（`104.21.17.154`/`172.67.177.14`）TLS 被重置、Free 计划无境内节点；用户侧仍需 IPv6/代理/优选 IP hosts。勿用 `matches` 正则（Free 计划 400）。
 
 ## 2026-12-16 验证记录
 

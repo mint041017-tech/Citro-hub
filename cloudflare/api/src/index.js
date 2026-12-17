@@ -44,8 +44,7 @@ function buildRouter() {
 const router = buildRouter();
 
 async function statusHandler(ctx) {
-  const postsDoc = await ctx.data.get('posts');
-  const usersDoc = await ctx.data.get('users');
+  const [postsDoc, usersDoc] = await Promise.all([ctx.data.get('posts'), ctx.data.get('users')]);
   const posts = Array.isArray(postsDoc) ? postsDoc.length : 0;
   const users = usersDoc && Array.isArray(usersDoc.users) ? usersDoc.users.length : 0;
   return ok({
@@ -72,17 +71,21 @@ function makeContext(request, env, internalPath) {
   const url = new URL(request.url);
   const headers = request.headers;
   const method = request.method.toUpperCase();
+  // One D1 session per request: reads follow the primary write and can be
+  // served by a read replica when D1 read replication is enabled. Sequential
+  // consistency within the session keeps read-modify-write doc updates safe.
+  const db = env.DB && typeof env.DB.withSession === 'function' ? env.DB.withSession() : env.DB;
   const ctx = {
     request,
     env,
     cfg: getConfig(env),
-    data: new DocStore(env.DB),
+    data: new DocStore(db),
     headers,
     url,
     method,
     path: internalPath,
     ip: clientIp(headers),
-    rate: new RateLimiter(env),
+    rate: new RateLimiter(env, db),
     auth: null,
     params: {},
     query: (key) => {

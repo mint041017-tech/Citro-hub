@@ -1,8 +1,9 @@
 // D1-backed document store replacing server-rust/src/store.rs's JSON files.
 
 export class RateLimiter {
-  constructor(env) {
+  constructor(env, db) {
     this.env = env;
+    this.db = db || env.DB;
   }
 
   // Sliding-window limiter keyed by `ip:scope`, matching http.rs's VecDeque
@@ -14,7 +15,7 @@ export class RateLimiter {
     const key = `${ip}:${scope}`;
     const cutoff = now - windowMs;
     try {
-      const res = await this.env.DB.prepare(
+      const res = await this.db.prepare(
         'INSERT INTO rate_hits (key, at) SELECT ?, ? ' +
           'WHERE (SELECT COUNT(*) FROM rate_hits WHERE key = ? AND at > ?) < ?',
       )
