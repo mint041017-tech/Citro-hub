@@ -1,4 +1,7 @@
-//! Document store backed by the same `data/*.json` files the Node server wrote.
+//! Document store. Files stay `data/*.json` by default (same files the Node
+//! server wrote); when `CITRO_DB_URL` (or `DATABASE_URL`) is set, documents are
+//! stored in a MySQL/MariaDB `docs(name, body, updated_at)` table instead.
+//! Uploads always live under `data/{avatars,postimgs,voices,cookimgs}` on disk.
 //!
 //! Design notes (see docs/DECISIONS.md, ADR-0002):
 //! * Files stay JSON so the Rust process can be rolled back to Node at any time
@@ -11,6 +14,7 @@
 
 use std::{
     collections::HashMap,
+    env, fmt,
     fs,
     io::Write,
     path::{Path, PathBuf},
@@ -20,12 +24,18 @@ use std::{
     },
 };
 
+use mysql::{prelude::Queryable, Pool};
 use serde_json::Value;
 
 use crate::error::{ApiError, ApiResult};
 
+const DOCS_TABLE_SQL: &str = "CREATE TABLE IF NOT EXISTS docs (\
+    name VARCHAR(64) NOT NULL PRIMARY KEY, \
+    body LONGTEXT NOT NULL, \
+    updated_at BIGINT NOT NULL\
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
 /// A named document collection, e.g. `"posts"` -> `data/posts.json`.
-#[derive(Debug)]
 pub struct DataStore {
     root: PathBuf,
     docs: Mutex<HashMap<String, Value>>,
@@ -33,20 +43,59 @@ pub struct DataStore {
     /// document concurrently could rename each other's temp file away and one
     /// of them would fail with `ENOENT` (seen in production as a 500).
     writes: Mutex<()>,
+    /// MySQL/MariaDB pool; `None` means the JSON file backend.
+    db: Option<Pool>,
+}
+
+impl fmt::Debug for DataStore {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DataStore")
+            .field("root", &self.root)
+            .field("mysql", &self.db.is_some())
+            .finish()
+    }
 }
 
 impl DataStore {
-    /// Open (and lazily create) the data directory.
+    /// Open the store: JSON files under `root`, or MySQL when `CITRO_DB_URL`
+    /// / `DATABASE_URL` is configured (e.g. `mysql://user:pass@127.0.0.1:3306/citro`).
     pub fn open(root: impl Into<PathBuf>) -> ApiResult<Self> {
         let root = root.into();
         fs::create_dir_all(&root)?;
         for sub in ["avatars", "postimgs", "voices", "cookimgs"] {
             fs::create_dir_all(root.join(sub))?;
         }
+        let db_url = env::var("CITRO_DB_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| {
+                env::var("DATABASE_URL")
+                    .ok()
+                    .filter(|value| !value.trim().is_empty())
+            });
+        let db = match db_url {
+            Some(url) => {
+                let opts = mysql::Opts::from_url(url.trim())
+                    .map_err(|err| db_failure("解析数据库连接串", err))?;
+                let pool = Pool::new(opts).map_err(|err| db_failure("连接数据库", err))?;
+                let mut conn = pool
+                    .get_conn()
+                    .map_err(|err| db_failure("获取数据库连接", err))?;
+                conn.query_drop(DOCS_TABLE_SQL)
+                    .map_err(|err| db_failure("初始化 docs 表", err))?;
+                tracing::info!("document store backend: mysql (docs table)");
+                Some(pool)
+            }
+            None => {
+                tracing::info!("document store backend: json files");
+                None
+            }
+        };
         Ok(Self {
             root,
             docs: Mutex::new(HashMap::new()),
             writes: Mutex::new(()),
+            db,
         })
     }
 
@@ -63,15 +112,15 @@ impl DataStore {
         self.root.join(format!("{name}.json"))
     }
 
-    /// Read a whole document, loading it from disk on first use.
-    /// A missing or corrupt file yields `Value::Null` (callers apply their default).
+    /// Read a whole document, loading it from disk/MySQL on first use.
+    /// A missing or corrupt document yields `Value::Null` (callers apply their default).
     pub fn get(&self, name: &str) -> Value {
         if let Ok(guard) = self.docs.lock() {
             if let Some(doc) = guard.get(name) {
                 return doc.clone();
             }
         }
-        let value = self.load_from_disk(name);
+        let value = self.load_document(name);
         if let Ok(mut guard) = self.docs.lock() {
             guard.insert(name.to_owned(), value.clone());
         }
@@ -101,7 +150,7 @@ impl DataStore {
             .map_err(|_| ApiError::internal("服务器内部错误"))?;
         let doc = guard
             .entry(name.to_owned())
-            .or_insert_with(|| self.load_from_disk(name));
+            .or_insert_with(|| self.load_document(name));
         mutate(doc);
         let snapshot = doc.clone();
         drop(guard);
@@ -111,12 +160,25 @@ impl DataStore {
 
     /// Persist without touching the cache (used by background pruners).
     pub fn persist(&self, name: &str, value: &Value) -> ApiResult<()> {
-        let path = self.path_of(name);
         let body = serde_json::to_vec_pretty(value)?;
         let _write = self
             .writes
             .lock()
             .map_err(|_| ApiError::internal("服务器内部错误"))?;
+        if let Some(pool) = &self.db {
+            let body_text = std::str::from_utf8(&body)
+                .map_err(|_| ApiError::internal("服务器内部错误"))?;
+            let mut conn = pool
+                .get_conn()
+                .map_err(|err| db_failure("获取数据库连接", err))?;
+            conn.exec_drop(
+                "REPLACE INTO docs (name, body, updated_at) VALUES (?, ?, ?)",
+                (name, body_text, now_ms()),
+            )
+            .map_err(|err| db_failure("写入 docs 表", err))?;
+            return Ok(());
+        }
+        let path = self.path_of(name);
         write_atomic(&path, &body)?;
         // Node writes the device registry with `mode: 0o600`; keep the token file
         // private on POSIX hosts (Windows has no equivalent bit).
@@ -126,6 +188,34 @@ impl DataStore {
             fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
         }
         Ok(())
+    }
+
+    fn load_document(&self, name: &str) -> Value {
+        match &self.db {
+            Some(pool) => self.load_from_mysql(pool, name),
+            None => self.load_from_disk(name),
+        }
+    }
+
+    fn load_from_mysql(&self, pool: &Pool, name: &str) -> Value {
+        let result = (|| -> Result<Option<String>, mysql::Error> {
+            let mut conn = pool.get_conn()?;
+            conn.exec_first::<String, _, _>("SELECT body FROM docs WHERE name = ?", (name,))
+        })();
+        match result {
+            Ok(Some(raw)) => match serde_json::from_str::<Value>(&raw) {
+                Ok(value) => value,
+                Err(err) => {
+                    tracing::error!(name, error = %err, "corrupt document in mysql, serving empty");
+                    Value::Null
+                }
+            },
+            Ok(None) => Value::Null,
+            Err(err) => {
+                tracing::error!(name, error = %err, "cannot read document from mysql");
+                Value::Null
+            }
+        }
     }
 
     fn load_from_disk(&self, name: &str) -> Value {
@@ -145,6 +235,19 @@ impl DataStore {
             }
         }
     }
+}
+
+/// Log the database error and return a generic 500 (details never reach clients).
+fn db_failure(action: &str, err: impl fmt::Display) -> ApiError {
+    tracing::error!(error = %err, "database failure while {action}");
+    ApiError::internal("服务器内部错误")
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 /// Upload buckets, mirroring the Node server's directories.

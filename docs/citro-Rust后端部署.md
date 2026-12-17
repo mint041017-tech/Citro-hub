@@ -116,6 +116,25 @@ sudo vi /etc/citro-api.env        # 填 SHOWAPI_KEY / GLM_API_KEY 等
 `/www/wwwroot/trash`，启动时会自动读到它（键名与 Node 完全一致）。
 含密钥的文件权限建议 `chown www:www && chmod 640`。
 
+### 3.1 使用 MySQL 存储文档（可选，宝塔新建数据库）
+
+默认模式继续读写 `DATA_DIR/*.json`，与原 Node 版完全兼容。2026-12-17 起也支持把全部 JSON 文档存进
+MySQL/MariaDB，只需在宝塔面板「数据库」新建一个库（或在服务器执行
+`btcli database add citro --user citro --password <密码> --encoding utf8mb4 --address 127.0.0.1`），
+然后在 `/etc/citro-api.env` 增加一行：
+
+```bash
+CITRO_DB_URL=mysql://citro:<密码>@127.0.0.1:3306/citro
+```
+
+- 配置后 `citro-api` 启动日志出现 `document store backend: mysql (docs table)`；所有 19 份文档
+  （users / posts / sessions / cook / zodiac-* 等）存于 `docs(name VARCHAR(64) PRIMARY KEY, body LONGTEXT, updated_at BIGINT)`，
+  `body` 是与 JSON 文件同形的完整文档；图片、语音上传仍落在 `DATA_DIR/{avatars,postimgs,cookimgs,voices}`。
+- 首次切库：先备份 `DATA_DIR` → 停 `citro-api` → 用 `C:\webflu\citro-cf-migration\import_docs.py`
+  （`python3 import_docs.py <data_dir> <db_user> <db_pass> <db_name> /usr/bin/mysql 127.0.0.1 3306`）
+  把现有 `*.json` 导入 `docs` 表 → 写 `CITRO_DB_URL` → 启动并核对日志与 `/trashapi/` 的帖子/用户数。
+- 删除 `CITRO_DB_URL` 即回到文件模式；两种模式不要同时写同一份数据，避免互相覆盖。
+
 ---
 
 ## 4. 安装 systemd 服务

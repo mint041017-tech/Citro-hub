@@ -3,7 +3,7 @@
 > 游戏 Mod 与实用工具、15 款小游戏、食谱日记和同频社区。不卷段位，随缘开黑。
 
 新版 Web、Android / iOS 与 Windows 桌面端共用 `flutter/lib/` 中的 Flutter 页面、游戏和业务逻辑。
-后端已迁到 Cloudflare Workers（`cloudflare/`，JS + D1 + R2）；`server-rust/` 保留为行为基准与 parity 参考（不再部署）。Windows 桌面端采用 iPad 同款界面与动效，并增加无边框窗口与右上角悬浮窗控、
+后端已迁到 Cloudflare Workers（`cloudflare/`，JS + D1 + R2）；2026-12-17 已将 `server-rust/` + 宝塔 Nginx + MariaDB（新建 `citro` 库、文档存入 MySQL `docs` 表）+ OBS 源站重建到华为云 ECS 并验证回环可用，但 `citro.cn` 未完成 ICP 备案、华为侧仍阻断公网访问，线上流量暂留 Cloudflare（回迁记录与切换步骤见 [`docs/citro-华为云回迁-20261217.md`](docs/citro-华为云回迁-20261217.md)）。Windows 桌面端采用 iPad 同款界面与动效，并增加无边框窗口与右上角悬浮窗控、
 全量资源库与应用内更新；Web 宽屏与其他端共用同一套响应式布局与侧栏导航。
 
 - 线上站点：<https://citro.cn>
@@ -133,7 +133,7 @@ cargo run --release
 `server-rust/data/` 会在首次启动时自动创建，无需手工准备数据。改动后端后请依次执行
 `cargo fmt --all -- --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`（当前 109 项）。
 
-生产部署已改为 Cloudflare Workers（见 [`cloudflare/README.md`](cloudflare/README.md)）；原 Linux + systemd + Nginx 部署文档 [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md) 与 `deploy/` 仅作迁移前历史参考（2026-12-16 起华为云源站已停用）。
+线上流量目前仍由 Cloudflare Workers 承载（见 [`cloudflare/README.md`](cloudflare/README.md)）；华为云源站已于 2026-12-17 重建并通过验证，因 ICP 备案与域名阻断暂未切回（见 [`docs/citro-华为云回迁-20261217.md`](docs/citro-华为云回迁-20261217.md)）。原 Linux + systemd + Nginx 部署文档 [`docs/citro-Rust后端部署.md`](docs/citro-Rust后端部署.md) 与 `deploy/` 仍适用。
 
 ## 配置
 
