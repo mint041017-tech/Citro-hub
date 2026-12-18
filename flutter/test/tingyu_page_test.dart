@@ -78,6 +78,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('专注').last);
     await tester.pump(const Duration(milliseconds: 400));
+    // 切页动画等新页首帧完成后再启动（与首页导航一致），多推一帧让动画走完。
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.ensureVisible(find.byTooltip('调节时长与间隔'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byTooltip('调节时长与间隔'));

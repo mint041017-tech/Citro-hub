@@ -231,6 +231,56 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             child: IgnorePointer(
               child: AnimatedBuilder(
                 animation: _scroll,
+                child: RepaintBoundary(
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(_panelRadius),
+                      topRight: Radius.circular(_panelRadius),
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // lowRes 会把同一张图缩到 48px 再放大，等于一份零逐帧
+                        // 滤镜开销的高模糊背景；透明模式改用原图，不铺罩面。
+                        ValueListenableBuilder<CitroGlassVariant>(
+                          valueListenable: glassVariantNotifier,
+                          builder: (context, variant, _) =>
+                              CitroAmbientBackground(
+                                lowRes:
+                                    variant != CitroGlassVariant.transparent,
+                                // 透明模式下卡片下方直接透出清晰原图。
+                                blurred: false,
+                                blurSigma: 0,
+                                scrim: false,
+                                cover: true,
+                              ),
+                        ),
+                        // 卡片区遮罩：把卡片下方的背景压回主题底色，卡片和文字才
+                        // 读得清。顶部从浅到深渐入，贴合面板圆角，不会出现一条硬边。
+                        Builder(
+                          builder: (context) {
+                            final c = context.c;
+                            final wash = c.dark ? .50 : .56;
+                            return DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    c.bg.withValues(alpha: wash * .30),
+                                    c.bg.withValues(alpha: wash),
+                                    c.bg.withValues(alpha: wash),
+                                  ],
+                                  stops: const [0, .14, 1],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 builder: (context, child) {
                   final offset = _scroll.hasClients ? _scroll.offset : 0.0;
                   // 顶栏实高 = 安全区 + 8 上边距 + 46 内容。
@@ -239,57 +289,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     0.0,
                     media.height,
                   );
-                  return ClipRRect(
-                    clipper: _PanelBackdropClipper(
-                      top: top,
-                      radius: _panelRadius,
-                    ),
+                  // 裁剪固定在子层里只栅格一次，滚动只平移合成层。
+                  return Transform.translate(
+                    offset: Offset(0, top),
                     child: child,
                   );
                 },
-                child: RepaintBoundary(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // lowRes 会把同一张图缩到 48px 再放大，等于一份零逐帧
-                      // 滤镜开销的高模糊背景；透明模式改用原图，不铺罩面。
-                      ValueListenableBuilder<CitroGlassVariant>(
-                        valueListenable: glassVariantNotifier,
-                        builder: (context, variant, _) =>
-                            CitroAmbientBackground(
-                              lowRes: variant != CitroGlassVariant.transparent,
-                              // 透明模式下卡片下方直接透出清晰原图。
-                              blurred: false,
-                              blurSigma: 0,
-                              scrim: false,
-                              cover: true,
-                            ),
-                      ),
-                      // 卡片区遮罩：把卡片下方的背景压回主题底色，卡片和文字才
-                      // 读得清。顶部从浅到深渐入，贴合面板圆角，不会出现一条硬边。
-                      Builder(
-                        builder: (context) {
-                          final c = context.c;
-                          final wash = c.dark ? .50 : .56;
-                          return DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  c.bg.withValues(alpha: wash * .30),
-                                  c.bg.withValues(alpha: wash),
-                                  c.bg.withValues(alpha: wash),
-                                ],
-                                stops: const [0, .14, 1],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ),
           ),
@@ -461,22 +466,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 左栏：打招呼在最上，卡面接在下面，不滚动。
+                  // 左栏：整块给今日卡面，问候语叠在卡面顶部。
                   SizedBox(
                     width: leftWidth,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // 双击背景区随机换背景（和上下结构一致）。
-                        GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onDoubleTap: _switchBackdrop,
-                          child: const _HomeHeader(side: 0, fill: false),
-                        ),
-                        const SizedBox(height: 12),
-                        const Expanded(child: _HomeCardFace()),
-                      ],
-                    ),
+                    child: _HomeCardFace(onSwitchBackdrop: _switchBackdrop),
                   ),
                   const SizedBox(width: _panelGap),
                   // 右栏：卡片从顶部起，与左栏打招呼齐平；不再套面板框。
@@ -863,43 +856,44 @@ class _HomeTopBar extends StatelessWidget {
   }
 }
 
+/// 按当前时间取问候语与每日一句（首页英雄区与桌面卡面共用）。
+({String greeting, String line}) _greetingTexts(DateTime now) {
+  final greeting = now.hour < 6
+      ? '夜深了'
+      : now.hour < 11
+      ? '早上好'
+      : now.hour < 14
+      ? '中午好'
+      : now.hour < 18
+      ? '下午好'
+      : '晚上好';
+  // 第二句按「月 + 日」轮换，不会每天都一样。
+  const lines = [
+    '今天也要开心',
+    '慢慢来，比较快',
+    '记得好好吃饭',
+    '喝杯水，歇一下',
+    '你已经很棒了',
+    '给自己一点时间',
+    '别急，事情会一件件好起来',
+    '今天也是适合努力的一天',
+    '把今天过好就够了',
+    '照顾好自己',
+  ];
+  final line = lines[(now.month + now.day) % lines.length];
+  return (greeting: greeting, line: line);
+}
+
 /// 英雄区的打招呼：跟着滚动走，上滑时被卡片盖掉。
 class _HomeHeader extends StatelessWidget {
   final double side;
 
-  /// 是否撑满可用高度、把问候压到底部。横屏左栏要和右栏卡片顶端齐平，
-  /// 传 false 让问候按内容高度自然排布。
-  final bool fill;
-
-  const _HomeHeader({required this.side, this.fill = true});
+  const _HomeHeader({required this.side});
 
   @override
   Widget build(BuildContext context) {
-    final now = CitroClock.now();
-    final greeting = now.hour < 6
-        ? '夜深了'
-        : now.hour < 11
-        ? '早上好'
-        : now.hour < 14
-        ? '中午好'
-        : now.hour < 18
-        ? '下午好'
-        : '晚上好';
-    // 第二句按「月 + 日」轮换，不会每天都一样。
-    const lines = [
-      '今天也要开心',
-      '慢慢来，比较快',
-      '记得好好吃饭',
-      '喝杯水，歇一下',
-      '你已经很棒了',
-      '给自己一点时间',
-      '别急，事情会一件件好起来',
-      '今天也是适合努力的一天',
-      '把今天过好就够了',
-      '照顾好自己',
-    ];
-    final line = lines[(now.month + now.day) % lines.length];
-    return _buildHero(context, greeting, line);
+    final texts = _greetingTexts(CitroClock.now());
+    return _buildHero(context, texts.greeting, texts.line);
   }
 
   Widget _buildHero(BuildContext context, String greeting, String line) {
@@ -909,9 +903,9 @@ class _HomeHeader extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(side, AppSpacing.x1, side, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisSize: MainAxisSize.max,
         children: [
-          if (fill) const Spacer(),
+          const Spacer(),
           // iOS 锁屏式排版：小一号的问候在上，大号粗体的一句话在下。
           Text(
             greeting,
@@ -933,7 +927,7 @@ class _HomeHeader extends StatelessWidget {
               letterSpacing: -0.8,
             ),
           ),
-          if (fill) const SizedBox(height: AppSpacing.x3),
+          const SizedBox(height: AppSpacing.x3),
         ],
       ),
     );
@@ -1811,25 +1805,6 @@ class QuoteCard extends StatelessWidget {
   }
 }
 
-/// 卡片面板透明玻璃底的裁切：从 [top] 往下，顶部两角带卡片同款圆角。
-class _PanelBackdropClipper extends CustomClipper<RRect> {
-  final double top;
-  final double radius;
-
-  const _PanelBackdropClipper({required this.top, required this.radius});
-
-  @override
-  RRect getClip(Size size) => RRect.fromRectAndCorners(
-    Rect.fromLTRB(0, top, size.width, size.height + radius),
-    topLeft: Radius.circular(radius),
-    topRight: Radius.circular(radius),
-  );
-
-  @override
-  bool shouldReclip(_PanelBackdropClipper old) =>
-      old.top != top || old.radius != radius;
-}
-
 /// 首页卡片区四周的留白（顶部 / 左右相等）。
 const double _panelGap = 14;
 
@@ -1843,7 +1818,9 @@ const double _panelRadius = 26 + _panelGap;
 /// 横屏首页左栏的「今日卡面」：3:4 卡面铺满整块，底部压一条信息带，
 /// 点一下打开卡面收藏。没抽到 / 还没加载完时给占位，不影响布局。
 class _HomeCardFace extends StatefulWidget {
-  const _HomeCardFace();
+  final VoidCallback? onSwitchBackdrop;
+
+  const _HomeCardFace({this.onSwitchBackdrop});
 
   @override
   State<_HomeCardFace> createState() => _HomeCardFaceState();
@@ -1883,6 +1860,7 @@ class _HomeCardFaceState extends State<_HomeCardFace> {
         final w = math.min(cons.maxWidth, cons.maxHeight * 3 / 4);
         final h = w * 4 / 3;
         final card = _card;
+        final texts = _greetingTexts(CitroClock.now());
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
@@ -1929,6 +1907,92 @@ class _HomeCardFaceState extends State<_HomeCardFace> {
                                       strokeWidth: 2,
                                     ),
                                   ),
+                          ),
+                        ),
+                      // 顶部问候：桌面首页的打招呼语融进卡面，不再单独占一栏。
+                      if (h > 240)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          child: Container(
+                            padding: EdgeInsets.fromLTRB(
+                              w < 420 ? 16 : 20,
+                              w < 420 ? 14 : 18,
+                              48,
+                              44,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black.withValues(alpha: .62),
+                                  Colors.black.withValues(alpha: 0),
+                                ],
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  texts.greeting,
+                                  style: context.heading(
+                                    size: w < 420
+                                        ? CitroType.meta
+                                        : CitroType.titleLg,
+                                    color: Colors.white.withValues(alpha: .82),
+                                    height: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  texts.line,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.display(
+                                    size: w < 380
+                                        ? CitroType.subtitle
+                                        : (w < 500
+                                              ? CitroType.heading
+                                              : CitroType.display),
+                                    color: Colors.white,
+                                    height: 1.12,
+                                    letterSpacing: -0.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (widget.onSwitchBackdrop != null)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Tooltip(
+                            message: '换一张背景',
+                            child: Pressable(
+                              onTap: widget.onSwitchBackdrop,
+                              scale: .92,
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: .34),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: .22),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.refresh_rounded,
+                                  size: 17,
+                                  color: Colors.white.withValues(alpha: .92),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       // 底部信息带：卡面本身明暗不定，压一层黑渐变保证字看得清。

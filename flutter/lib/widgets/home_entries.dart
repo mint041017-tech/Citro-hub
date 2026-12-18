@@ -9,7 +9,6 @@ import '../games/game_identity.dart';
 import '../games/game_loader.dart';
 import '../games/game_registry.dart';
 import '../overlays/fortune_sheet.dart';
-import '../pages/web_resource_actions.dart';
 import '../pages/in_app_web.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -19,7 +18,6 @@ import '../theme/native.dart';
 import '../theme/tokens.dart';
 import '../tingyu/tingyu_controller.dart';
 import '../tingyu/tingyu_page.dart';
-import '../utils/links.dart';
 import 'card_flight.dart';
 import 'card_morph.dart';
 import 'home_layout.dart';
@@ -748,23 +746,17 @@ class HomeResCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final tool = toolByItem(item);
-    final driver = driverByItem(item);
-    if (tool == null && driver == null) return const SizedBox.shrink();
-    final isTool = tool != null;
+    if (tool == null) return const SizedBox.shrink();
     // 色场：图标块用块内强调色（随背景取色），不再固定薄荷绿。
     final accentBg = c.accent;
     final accentInk = c.onAccent;
-    final label = isTool ? tool.name : driver!.name;
-    final kind = isTool ? '工具' : (driver!.client ? '客户端' : '驱动');
-    final desc = isTool
-        ? tool.desc
-        : (driver!.client ? '安装到本机，开箱即用' : '官方驱动，下载安装');
-    final action = isTool
-        ? (tool.url != null ? '打开页面' : '打开')
-        : (driver!.client ? '下载客户端' : '下载驱动');
+    final label = tool.name;
+    const kind = '工具';
+    final desc = tool.desc;
+    final action = tool.url != null ? '打开页面' : '打开';
     return CitroCard(
       padding: EdgeInsets.zero,
-      onTap: () => _open(context, tool, driver),
+      onTap: () => _open(context, tool),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final narrow = constraints.maxWidth < 210;
@@ -783,7 +775,7 @@ class HomeResCard extends StatelessWidget {
                   Row(
                     children: [
                       _ResIconTile(
-                        icon: tool?.icon ?? AppIcons.download,
+                        icon: tool.icon,
                         size: 36,
                         background: accentBg,
                         foreground: accentInk,
@@ -845,7 +837,7 @@ class HomeResCard extends StatelessWidget {
             child: Row(
               children: [
                 _ResIconTile(
-                  icon: tool?.icon ?? AppIcons.download,
+                  icon: tool.icon,
                   size: tile,
                   background: accentBg,
                   foreground: accentInk,
@@ -963,25 +955,18 @@ class HomeResCard extends StatelessWidget {
     );
   }
 
-  Future<void> _open(
-    BuildContext context,
-    ToolItem? tool,
-    DriverItem? driver,
-  ) async {
-    if (tool != null) {
-      openCitroTool(context, tool);
+  void _open(BuildContext context, ToolItem tool) {
+    final hash = tool.hash;
+    if (hash != null) {
+      Navigator.of(context).pushNamed(hash.replaceFirst('#', ''));
       return;
     }
-    await openCitroPage(
-      context,
-      driver!.url,
-      title: driver.name,
-      download: driver.client || isDownloadLink(driver.url),
-    );
+    final url = tool.url;
+    if (url != null) openCitroPage(context, url, title: tool.name);
   }
 }
 
-/// 资源卡片的图标块：工具用薄荷色，驱动用浅蓝色，和资源库分组呼应。
+/// 工具卡片的图标块。
 class _ResIconTile extends StatelessWidget {
   final String icon;
   final double size;
@@ -1022,7 +1007,7 @@ class _ResIconTile extends StatelessWidget {
   }
 }
 
-/// 小类型胶囊：工具 / 驱动 / 客户端。
+/// 小类型胶囊。
 class _ResKindChip extends StatelessWidget {
   final String text;
   final Color background;

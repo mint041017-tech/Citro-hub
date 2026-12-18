@@ -20,7 +20,7 @@ Future<void> openCheckinScroll(BuildContext context, {int? volume}) {
   return Navigator.of(context).pushNamed('/checkin/scroll', arguments: volume);
 }
 
-/// 长卷页：七天一卷，可翻看历史卷，点任一格可补 / 改回签。
+/// 长卷页：七天一卷，可翻看历史卷，点任一格可补 / 改今日总结。
 class CheckinScrollPage extends StatefulWidget {
   final int? initialVolume;
 
@@ -64,7 +64,11 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
               title: Text('这台设备上还有游客打卡', style: ctx.heading(size: 18)),
               content: Text(
                 '要带进当前账号吗？带入后只在本机显示过去几天，跨设备同步从今天开始。',
-                style: ctx.body(size: CitroType.body, color: c.ink2, height: 1.6),
+                style: ctx.body(
+                  size: CitroType.body,
+                  color: c.ink2,
+                  height: 1.6,
+                ),
               ),
               actions: [
                 TextButton(
@@ -361,7 +365,7 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
             children: [
               _LegendDot(color: c.mint, text: '来过'),
               const SizedBox(width: 14),
-              _LegendDot(color: c.accent, text: '已回签'),
+              _LegendDot(color: c.accent, text: '已总结'),
               const SizedBox(width: 14),
               _LegendDot(color: c.surface2, text: '还空着'),
             ],
@@ -381,7 +385,7 @@ class _CheckinScrollPageState extends State<CheckinScrollPage> {
         : (_store.syncFailed
               ? (note ?? '已存本机，联网后再同步')
               : (_store.conflictDate != null
-                    ? '另一台设备改过同一天的回签，本机文字已保留。'
+                    ? '另一台设备改过同一天的今日总结，本机文字已保留。'
                     : null));
     if (text == null) return const SizedBox.shrink();
     return Container(
@@ -546,7 +550,7 @@ class _DayCellState extends State<_DayCell> {
                         _MiniTag(text: e.kindLabel),
                         const Spacer(),
                         if (e.hasReflection)
-                          const _Stamp(text: '已回签', accent: true)
+                          const _Stamp(text: '已总结', accent: true)
                         else if (e.actionDone)
                           const _Stamp(text: '已做到'),
                       ],
@@ -625,10 +629,7 @@ class _EmptyCell extends StatelessWidget {
             child: Center(
               child: Text(
                 '${index + 1}',
-                style: context.hand(
-                  size: CitroType.caption,
-                  color: c.inkSoft,
-                ),
+                style: context.hand(size: CitroType.caption, color: c.inkSoft),
               ),
             ),
           ),

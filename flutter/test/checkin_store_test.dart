@@ -24,7 +24,7 @@ void main() {
     CheckinStore.instance.resetForTest();
   });
 
-  test('游客打卡：创建当天记录、行动与回签都落本机', () async {
+  test('游客打卡：创建当天记录、行动与今日总结都落本机', () async {
     final store = CheckinStore.instance;
     final entry = await store.syncTodaySnapshot(
       signId: 'sign-01',
@@ -53,7 +53,7 @@ void main() {
     expect(store.syncing, isFalse);
   });
 
-  test('心/灵感签：保存回签即自动完成行动', () async {
+  test('心/灵感签：保存今日总结即自动完成行动', () async {
     final store = CheckinStore.instance;
     await store.syncTodaySnapshot(
       signId: 'sign-heart',

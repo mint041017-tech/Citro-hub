@@ -218,7 +218,7 @@ class _PosterSheetState extends State<_PosterSheet> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '七天的签、行动与回签，收在一张 1080 × 1440 的图里。',
+                          '七天的签、行动与今日总结，收在一张 1080 × 1440 的图里。',
                           style: context.body(
                             size: CitroType.caption,
                             color: c.inkSoft,
@@ -290,7 +290,7 @@ class _PosterSheetState extends State<_PosterSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        '带一句回签',
+                        '带一句总结',
                         style: context.body(
                           size: CitroType.caption,
                           color: c.ink2,
@@ -306,7 +306,7 @@ class _PosterSheetState extends State<_PosterSheet> {
                 )
               else
                 Text(
-                  '回签里还没有留下文字，纪念图只收签与行动。',
+                  '今日总结里还没有留下文字，纪念图只收签与行动。',
                   style: context.body(size: CitroType.small, color: c.inkSoft),
                 ),
               const SizedBox(height: 12),
@@ -328,7 +328,7 @@ class _PosterSheetState extends State<_PosterSheet> {
               const SizedBox(height: 8),
               Text(
                 '默认只放签、日期与行动状态，不放昵称、账目、任务标题与位置；'
-                '只有打开「带一句回签」才会加入一条摘录。',
+                '只有打开「带一句总结」才会加入一条摘录。',
                 textAlign: TextAlign.center,
                 style: context.body(
                   size: CitroType.small,
@@ -446,7 +446,7 @@ class CheckinPoster extends StatelessWidget {
               borderRadius: BorderRadius.circular(3),
             ),
             child: Text(
-              '已回签',
+              '已总结',
               style: _text(7.5, color: _accent, weight: FontWeight.w700),
             ),
           )

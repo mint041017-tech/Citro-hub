@@ -104,7 +104,10 @@ class _CitroLoginPageState extends State<CitroLoginPage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: CitroBackground(child: const SizedBox.expand()),
+            child: CitroBackground(
+              backdrop: true,
+              child: const SizedBox.expand(),
+            ),
           ),
           SafeArea(
             child: Center(

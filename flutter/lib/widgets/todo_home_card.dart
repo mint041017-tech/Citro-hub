@@ -33,10 +33,7 @@ class TodoHomeCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       onTap: () => _open(context),
       child: ListenableBuilder(
-        listenable: Listenable.merge([
-          TodoStore.instance,
-          PomodoroState.instance,
-        ]),
+        listenable: TodoStore.instance,
         builder: (context, _) {
           final store = TodoStore.instance;
           final tasks = store.todayTasks;
@@ -93,7 +90,6 @@ class TodoHomeCard extends StatelessWidget {
     final total = tasks.length;
     final remaining = total - done;
     final rate = total == 0 ? 0.0 : done / total;
-    final focus = PomodoroState.instance.todayMinutes;
     final streak = TodoStore.instance.streak;
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -187,10 +183,13 @@ class TodoHomeCard extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
-                '专注 $focus 分 · 连续 $streak 天',
-                maxLines: 1,
-                style: context.ui(size: CitroType.caption, color: c.inkSoft),
+              child: ListenableBuilder(
+                listenable: PomodoroState.instance,
+                builder: (context, _) => Text(
+                  '专注 ${PomodoroState.instance.todayMinutes} 分 · 连续 $streak 天',
+                  maxLines: 1,
+                  style: context.ui(size: CitroType.caption, color: c.inkSoft),
+                ),
               ),
             ),
           ],
@@ -214,7 +213,6 @@ class TodoHomeCard extends StatelessWidget {
     final total = tasks.length;
     final remaining = total - done;
     final rate = total == 0 ? 0.0 : done / total;
-    final focus = PomodoroState.instance.todayMinutes;
     final streak = TodoStore.instance.streak;
     final week = TodoStore.instance.weekDone.fold<int>(
       0,
@@ -291,10 +289,13 @@ class TodoHomeCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
-              child: Text(
-                '专注 $focus 分',
-                maxLines: 1,
-                style: context.ui(size: CitroType.caption, color: c.inkSoft),
+              child: ListenableBuilder(
+                listenable: PomodoroState.instance,
+                builder: (context, _) => Text(
+                  '专注 ${PomodoroState.instance.todayMinutes} 分',
+                  maxLines: 1,
+                  style: context.ui(size: CitroType.caption, color: c.inkSoft),
+                ),
               ),
             ),
           ],
@@ -358,7 +359,7 @@ class TodoHomeCard extends StatelessWidget {
         const SizedBox(height: 4),
         Row(
           children: [
-            _stat(context, '专注', '$focus 分'),
+            _focusStat(context),
             const SizedBox(width: 6),
             _stat(context, '连续', '$streak 天'),
             const SizedBox(width: 6),
@@ -434,6 +435,46 @@ class TodoHomeCard extends StatelessWidget {
   }
 
   /// 一枚指标块，与记账卡保持同一套视觉。
+  Widget _focusStat(BuildContext context) {
+    final c = context.c;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: c.accent.withValues(alpha: c.dark ? .16 : .10),
+          borderRadius: BorderRadius.circular(CitroColors.radii.xs + 2),
+          border: Border.all(color: c.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '专注',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.body(size: CitroType.micro, color: c.inkSoft),
+            ),
+            const SizedBox(height: 1),
+            ListenableBuilder(
+              listenable: PomodoroState.instance,
+              builder: (context, _) => Text(
+                '${PomodoroState.instance.todayMinutes} 分',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.hand(
+                  size: CitroType.bodyLg,
+                  weight: CitroType.strong,
+                  color: c.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _stat(BuildContext context, String label, String value) {
     final c = context.c;
     return Expanded(

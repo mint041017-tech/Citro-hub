@@ -1,11 +1,11 @@
 # Citro 项目记忆 · 当前快照
 
 > 人读摘要。增量记录见 `memory/agents/*.jsonl`；架构决定见 `docs/adr/`。
-> 最后更新：2026-12-16（全量迁移 Cloudflare Workers/D1/R2，华为云源站停用）
+> 最后更新：2026-12-18（生产整体切到香港服务器 191.40.41.126 + 宝塔 Nginx/MySQL/本地对象存储；Cloudflare 保留为 DNS 与回滚资源）
 
 ## 目标
 
-目标经历了两次迁移：① 2026-11-30 把原 Node 后端（单文件 ~5.8k 行，线上源码快照 `..\_citro-dirty-20261130\trash\trash.js`，git 历史 `9563294` 为其较早版本）的 HTTP 行为 1:1 迁移为 Rust；② 2026-12-15 因华为云未备案阻断，用户决定彻底停用华为云，把后端/数据/静态站/下载站/对象存储全部迁到 Cloudflare Workers + D1 + R2（`cloudflare/`）。**当前生产实现是 `cloudflare/`；`server-rust/` 保留为行为基准与 parity 参考，已不再部署。** 归档 Node 实现仍是行为对拍的最终基准。
+目标经历了三次迁移：① 2026-11-30 把原 Node 后端（单文件 ~5.8k 行，线上源码快照 `..\_citro-dirty-20261130\trash\trash.js`，git 历史 `9563294` 为其较早版本）的 HTTP 行为 1:1 迁移为 Rust；② 2026-12-15 因华为云未备案阻断，用户决定彻底停用华为云，把后端/数据/静态站/下载站/对象存储全部迁到 Cloudflare Workers + D1 + R2（`cloudflare/`）；③ 2026-12-18 因 Cloudflare 大陆访问与备案问题，用户要求把整套后端整体搬到香港服务器 `191.40.41.126`（宝塔 Nginx + MySQL 8.4 + Rust `citro-api` + 本地对象存储），域名仍由 Cloudflare DNS 解析但 DNS Only 指向香港。**当前生产实现是 `server-rust/`（二进制 + MySQL 后端）；`cloudflare/` 保留为回滚实现与历史参考。** 归档 Node 实现仍是行为对拍的最终基准。
 
 ## 仓库结构（2026-11-30 定）
 
@@ -22,16 +22,17 @@
 - 路由：同一 Router 同时挂在 `/` 与 `/trashapi`（Node 会剥离该前缀）。
 - CORS/限流/静态资源响应头全部中间件化，行为对齐 Node。
 
-## 生产架构（2026-12-16 起：Cloudflare）
+## 生产架构（2026-12-18 起：香港服务器 191.40.41.126）
 
-- Zone `citro.cn`（Cloudflare 账号 `526fc44a3aa7063fb5adda576a54f01a`）。
-- Workers：`citro-api`（`citro.cn/trashapi/*` + `www` 同路径；D1 `DB=lume`、R2 `FILES=lume-files`、Cron `0 * * * *`）、`citro-web`（`citro.cn/*`、`www.citro.cn/*`，Workers Assets + SPA fallback）、`citro-dl`（`dl.citro.cn/*`）、`citro-obs`（`obs.citro.cn/*`，R2 公开读 + 令牌写入）、`citro-test`（`test.citro.cn/*`）、`citro-val`（`val.citro.cn/*`）。
-- D1 `lume`（`ffb4fb08-e16c-4171-91eb-da6a3f148dd3`）：`docs(name, body, updated_at)` 沿用旧 JSON 文档整文档存储 + `rate_hits` 滑动窗口限流表。
-- R2 `lume-files`：`uploads/<avatars|postimgs|cookimgs|voices>/<file>` 与旧 OBS 的全部对象（APK/IPA/EXE/ZIP/Web 包等）；旧 OBS 483 对象 / 10,647,986,297 B 已全量迁移并核对，R2 共 537 对象 / 10,660,962,121 B（含 71 个上传文件）。
-- DNS：`citro.cn`、`dl.citro.cn`、`obs.citro.cn`、`test.citro.cn`、`val.citro.cn` A → 占位 `192.0.2.1`（Cloudflare 代理），`www.citro.cn` CNAME → `citro.cn`；`pull.citro.cn` 已删除。所有站点已无源站可回源。
-- 安全：`citro-obs` 写入/迁移接口 `/__admin/*` 需 `ADMIN_TOKEN`（发版上传用；本地令牌 `~/.citro/obs-upload-token.txt`，`devtools/upload-obs.mjs` 会读取）；API 的 `/__admin/doc` 已移除。API secrets：`GLM_API_KEY`、`SHOWAPI_KEY`、`APNS_PRIVATE_KEY`。
-- 华为云已停用：ECS 上 `citro-api`/nginx/宝塔面板/root crontab/docker/mysql 全部停止，仅 SSH 与 uniagentd 监听；旧配置备份 `/root/old-domain-backup-20261215214145/`；旧域名 `chimu-claw.xyz` zone 与 OBS 旧自定义域名已删除；华为云 `citro.cn` DNS zone 待控制台确认删除；OBS 桶 `citro` 仅保留只读对象（桶 ACL 已私有，历史对象公开读 ACL 仍在），需用户控制台释放 ECS、删除桶与 zone。
-- 2026-12-15 阻断事件：`citro.cn` 未在华为云备案导致 CF 525 / 403「非法阻断 2191」；迁移 Cloudflare 后彻底绕开国内源站要求。屏幕分享功能用户已确认下线，不迁移。
+- 主机：香港 `191.40.41.126`（Ubuntu 24.04.5，2C/1.9G RAM，38G 磁盘），宝塔面板（端口 8889，安全入口 `/rainy`）；SSH 用本机密钥 `~/.ssh/citro_deploy`。
+- 服务：Rust `citro-api` 二进制 `/www/wwwroot/citro-api/citro-api`，systemd `citro-api.service`（enabled，以 `www` 运行，监听 `127.0.0.1:10003`，`DATA_DIR=/www/wwwroot/trash/data`）；MySQL 8.4（`/www/server/mysql/bin/mysql`，库 `citro`，表 `docs`，账号 `citro`）；宝塔 Nginx 1.31.10（`/www/server/nginx/sbin/nginx`）。敏感配置 `/www/wwwroot/citro-api/config.local.json`、`/etc/citro-api.env`、`/etc/citro-api/apns.p8` 不在仓库。
+- 数据：`docs` 19 个文档已导入 MySQL（2026-12-18 07:05 CST 合并 D1 最新快照，`sessions` 按 token 并集）；上传文件 71 个在 `/www/wwwroot/trash/data/{avatars,cookimgs,postimgs,voices}`；对象存储 331 个对象 / 984,259,196 B 在 `/www/wwwroot/obs.citro.cn`；静态站/下载站/测试页在 `/www/wwwroot/{citro.cn,dl.citro.cn,test.citro.cn,val.citro.cn}`。
+- Nginx：vhost 在 `/www/server/panel/vhost/nginx/<site>.conf`（由本地 `C:\webflu\citro-cf-migration\make_panel_vhosts.py` 生成），ACME webroot `/www/wwwroot/acme`；`obs.citro.cn` 直出本地文件并保留旧 Worker 的 CORS、Cache-Control、Range/304、根路径 S3 XML 列表（`/www/wwwroot/obs-index.php` + `/www/wwwroot/obs-index-meta.json`）；发布上传需 scp 到 `/www/wwwroot/obs.citro.cn`（`/__admin/*` 不再暴露）。
+- DNS：Cloudflare Zone `citro.cn`（账号 `526fc44a3aa7063fb5adda576a54f01a`），7 个域名 `citro.cn`/`www.citro.cn`/`api.citro.cn`/`dl.citro.cn`/`test.citro.cn`/`val.citro.cn`/`obs.citro.cn` 全部 **A `191.40.41.126` DNS Only**；`api/dl/obs/test/val` 的 Workers custom domains 已解绑；`citro.cn`/`www.citro.cn` 的 Workers routes 保留（当前指 `citro-closed`，回滚页面需改回 `citro-web`）。
+- HTTPS：Let's Encrypt 证书 `/etc/letsencrypt/live/citro.cn/`（SAN 含 7 域名），复制到 `/www/server/panel/vhost/cert/<site>/`；自动续期由 certbot 定时器 + deploy hook `/etc/letsencrypt/renewal-hooks/deploy/citro-copy.sh` 完成。
+- 回滚/备份：Cloudflare 资源保留（Workers 脚本、D1 `lume`、R2 `lume-files`、DNS zone）；D1/R2 最后一次同步为 2026-12-18 07:05 CST。回滚步骤：重新绑定 `api/dl/obs/test/val` custom domains，并把 `citro.cn`/`www.citro.cn` A 改回 `192.0.2.0` Proxied（根域页面改回 `citro-web`）。
+- 历史（2026-12-16 起的 Cloudflare 架构）：Workers `citro-api`/`citro-web`/`citro-dl`/`citro-obs`/`citro-test`/`citro-val` + D1 `lume` + R2 `lume-files`；华为云已停用；旧 OBS 483 对象 / 10,647,986,297 B 曾全量迁 R2 并核对。详见 `cloudflare/README.md`。
+- 2026-12-15 阻断事件：`citro.cn` 未在华为云备案导致 CF 525 / 403「非法阻断 2191」；屏幕分享功能用户已确认下线，不迁移。
 
 ## 模块进度（server-rust 行为基准；生产对应 JS 模块在 `cloudflare/api/src/api/`）
 
@@ -74,6 +75,8 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+- 生产构建：`cargo build --release`（`Cargo.toml` 已直接依赖 `mysql = 28`，无 feature 开关；`config.local.json` 配置 MySQL 连接后 `store` 使用 MySQL `docs` 表，否则回退 `data/*.json`）。部署：把二进制放到香港 `/www/wwwroot/citro-api/citro-api` 并 `systemctl restart citro-api`；数据文件改动需重新导入 MySQL（服务器 `/root/import_docs.py`）。运维与回滚见 `cloudflare/README.md` 顶部「2026-12-18 生产已切到香港服务器（宝塔）」。
+
 ## 旧生产部署（2026-11-30 ~ 2026-12-15，已停用，仅历史参考）
 
 - 主机 `110.41.11.107`（Ubuntu 24.04，宝塔），服务 `citro-api.service` 以 `www` 运行，`DATA_DIR=/www/wwwroot/trash/data`，监听 `127.0.0.1:10003`；Nginx `location ^~ /trashapi` 不变。
@@ -83,7 +86,7 @@ cargo test
 - **数据文件属主必须 `www`**：Node 以 root 写出的 `data/*.json` 里 `push-devices.json` 是 `0600 root`，不改属主会读不到推送设备。
 - 部署脚本 `deploy/bt-deploy.sh`（systemd/pm2 双识别、备份、冒烟 10004、失败自动回滚），文档 `docs/citro-Rust后端部署.md`。
 - 2026-11-30 运维整理：journald 加 `/etc/systemd/journald.conf.d/99-size.conf`（`SystemMaxUse=200M`，1.2G → 165M）；`data/` 里遗留的 `index.html`/`README.md` 移到 `/www/backup/citro-data-tidy-*`；`*.json` 统一 `644 www:www`（`push-devices.json` 保持 `600`）。
-- 2026-12-16：全量迁 Cloudflare 并停用本服务器源站；以上路径仅作为归档备份参考，不再运行。新生产部署/构建见 `cloudflare/README.md`。
+- 2026-12-16：全量迁 Cloudflare 并停用本服务器源站；以上路径仅作为归档备份参考，不再运行。2026-12-18 生产已切到香港服务器，见上文「生产架构（2026-12-18 起：香港服务器 191.40.41.126）」。
 
 ## 已知差异与后续
 

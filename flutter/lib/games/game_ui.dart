@@ -241,7 +241,12 @@ class _GameScaffoldState extends State<GameScaffold> {
 
   Future<void> _startLive() async {
     await _tick();
-    _timer ??= Timer.periodic(const Duration(seconds: 4), (_) => _tick());
+    _timer ??= Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !TickerMode.getValuesNotifier(context).value.enabled) {
+        return;
+      }
+      _tick();
+    });
   }
 
   Future<void> _tick() async {

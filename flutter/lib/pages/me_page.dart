@@ -395,7 +395,7 @@ class MePage extends StatelessWidget {
     );
   }
 
-  /// 资源与工具：黑名单 / 下载。卡面收藏与笔记已分别挪进首页卡片区和删除。
+  /// 黑名单 / 下载与更新。
   Widget _resourcesGroup(BuildContext context, {required bool web}) {
     return _GroupCard(
       children: [

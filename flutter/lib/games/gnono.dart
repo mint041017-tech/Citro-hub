@@ -106,6 +106,7 @@ class _GameNonoPageState extends State<GameNonoPage> {
   void _startTimer() {
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || over) return;
+      if (!TickerMode.getValuesNotifier(context).value.enabled) return;
       setState(() => seconds++);
       _progress.value = '${_meta.$1} · 用时 ${fmtDuration(seconds)}';
     });

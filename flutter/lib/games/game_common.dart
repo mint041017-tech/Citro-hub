@@ -68,7 +68,12 @@ class _GamePageShellState extends State<GamePageShell> {
 
   Future<void> _startLive() async {
     await _tickLive();
-    _liveTimer = Timer.periodic(const Duration(seconds: 4), (_) => _tickLive());
+    _liveTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !TickerMode.getValuesNotifier(context).value.enabled) {
+        return;
+      }
+      _tickLive();
+    });
   }
 
   Future<void> _tickLive() async {

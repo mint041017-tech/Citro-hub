@@ -68,7 +68,7 @@ void main() {
       expect(view.subtitle, '翻开今天的签');
     });
 
-    test('18 点前行动未完成，提示今日一小步', () {
+    test('18 点前行动未完成，提示做一件好事', () {
       final view = checkinHomeView(
         today: _entry('2026-11-21'),
         now: DateTime(2026, 11, 21, 17),
@@ -76,21 +76,21 @@ void main() {
       );
       expect(view.phase, CheckinHomePhase.actionPending);
       expect(view.pill, '已打卡');
-      expect(view.subtitle, '今日一小步还等着你');
+      expect(view.subtitle, '今天还有一件好事等着你');
     });
 
-    test('18 点后未回签，即使行动没做也切到待回签', () {
+    test('18 点后未总结，即使行动没做也切到待总结', () {
       final view = checkinHomeView(
         today: _entry('2026-11-21'),
         now: DateTime(2026, 11, 21, 19),
         streak: 3,
       );
       expect(view.phase, CheckinHomePhase.pendingReflection);
-      expect(view.pill, '待回签');
+      expect(view.pill, '待总结');
       expect(view.subtitle, '给今天收个尾');
     });
 
-    test('行动完成、18 点前是已打卡，18 点后是待回签', () {
+    test('行动完成、18 点前是已打卡，18 点后是待总结', () {
       final before = checkinHomeView(
         today: _entry('2026-11-21', done: true),
         now: DateTime(2026, 11, 21, 17),
@@ -105,11 +105,11 @@ void main() {
         streak: 3,
       );
       expect(after.phase, CheckinHomePhase.pendingReflection);
-      expect(after.pill, '待回签');
+      expect(after.pill, '待总结');
       expect(after.subtitle, '给今天收个尾');
     });
 
-    test('已回签优先于时间状态', () {
+    test('已总结优先于时间状态', () {
       final view = checkinHomeView(
         today: _entry('2026-11-21', done: true, reflected: true),
         now: DateTime(2026, 11, 21, 19),

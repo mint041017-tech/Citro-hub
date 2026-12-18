@@ -2,12 +2,12 @@
     "schema": 1,
     "app_name": "citro-downloads",
     "site": "dl.citro.cn",
-    "version": "4.1.1216",
-    "build_number": "5316",
-    "file": "Citro-downloads-4.1.1216.zip",
-    "url": "https://obs.citro.cn/web/Citro-downloads-4.1.1216.zip",
-    "size": 1085926,
-    "sha256": "bab6a1a8222b1eb11dd59b3b4556c8aac33ac1c5e64275a7bd67f296c962b411",
-    "published_at": "2026-12-15T18:27:36Z",
-    "notes": "Citro downloads 静态站 4.1.1216：全站切到 citro.cn 新域名；Windows 与 Android 入口更新到 4.1.1216；液态玻璃性能优化，观感不变。"
+    "version": "4.2.1218",
+    "build_number": "5418",
+    "file": "Citro-downloads-4.2.1218.zip",
+    "url": "https://obs.citro.cn/web/Citro-downloads-4.2.1218.zip",
+    "size": 1086102,
+    "sha256": "889b340599312e1b29288578142eb85b223267949d901eb4c766b6613bd68645",
+    "published_at": "2026-12-18T02:31:28Z",
+    "notes": "Citro downloads 静态站 4.2.1218：移除资源库；听隅/食谱日记桌面布局与待办统一；每日打卡升级；Windows 与 Android 入口更新到 4.2.1218。"
 }

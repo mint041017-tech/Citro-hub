@@ -17,7 +17,6 @@ import '../theme/motion.dart';
 import '../todo/todo_store.dart';
 import '../ledger/ledger_store.dart';
 import '../calendar/calendar_store.dart';
-import '../pages/res_page.dart';
 import '../widgets/tab_bar.dart';
 import '../games/gbrake_web.dart';
 import '../widgets/tablet_shell.dart';
@@ -38,7 +37,8 @@ class RootShell extends StatefulWidget {
   State<RootShell> createState() => RootShellState();
 }
 
-class RootShellState extends State<RootShell> with TickerProviderStateMixin {
+class RootShellState extends State<RootShell>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   static const double _sidebarWidth = 208;
   static RootShellState? instance;
 
@@ -65,8 +65,8 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
   bool _wasLoggedIn = false;
   Size? _orientationSize;
 
-  /// 五格导航：首页、计划、游戏、社区、资源库（资源库由 Windows / iPad 侧栏到达）。
-  static int get _tabCount => 5;
+  /// 四格导航：首页、计划、游戏、社区。
+  static int get _tabCount => 4;
 
   /// 当前页是否自己渲染左侧 rail。计划页把待办/记账/日历竖排在一页里，
   /// 不带 rail，所以恒为 false。
@@ -84,6 +84,7 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
     AppState.instance.cardPromptTick.addListener(_onCardPrompt);
     _wasLoggedIn = AppState.instance.loggedIn;
     AppState.instance.addListener(_onAuthChanged);
+    WidgetsBinding.instance.addObserver(this);
     if (_wasLoggedIn && syncOnNextMount) {
       // 强制登录后，壳是登录成功才挂载的：登录那一刻壳还没在，
       // 这里补一次云端对齐，否则待办 / 记账 / 日历都不同步。
@@ -102,6 +103,11 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(TodoStore.instance.ensureInit()),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !platform.isTest) {
+        unawaited(AppState.instance.autoCheckinToday());
+      }
+    });
     // 首页记账卡要在没进记账页时就能显示本月数据。
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(LedgerStore.instance.ensureInit()),
@@ -187,6 +193,7 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _updateTimer?.cancel();
     for (final timer in _warmTimers) {
       timer.cancel();
@@ -200,6 +207,14 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 应用跨天后继续留在后台时，重新回到前台也算新一天首次打开。
+    if (state == AppLifecycleState.resumed && !platform.isTest) {
+      unawaited(AppState.instance.autoCheckinToday());
+    }
+  }
+
   void _onAuthChanged() {
     final loggedIn = AppState.instance.loggedIn;
     if (loggedIn && !_wasLoggedIn) {
@@ -207,6 +222,9 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
       unawaited(TodoStore.instance.syncFromAccount(force: true));
       unawaited(LedgerStore.instance.syncFromAccount(force: true));
       unawaited(CalendarStore.instance.syncFromAccount(force: true));
+      if (!platform.isTest) {
+        unawaited(AppState.instance.autoCheckinToday());
+      }
     } else if (!loggedIn && _wasLoggedIn) {
       // 登出 / 会话失效：账本属于账号数据，本机副本一并清掉。
       unawaited(LedgerStore.instance.clearLocal());
@@ -419,9 +437,6 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
         return CitroGlassGroup(child: const GamesPage());
       case 3:
         return const CommunityPage();
-      case 4:
-        // Windows / iPad 侧栏的「资源库」Tab。
-        return const ResPage(embedded: true);
       default:
         return HomePage(onSwitchTab: switchTo);
     }
@@ -523,9 +538,6 @@ class RootShellState extends State<RootShell> with TickerProviderStateMixin {
                         child: CitroTabletSidebar(
                           index: index,
                           onChanged: switchTo,
-                          // 网页端已下线资源库（mods 包体也从 Web 产物里删掉了），
-                          // 侧栏只保留四格；Windows / iPad 仍然是五格。
-                          showLibrary: !kIsWeb,
                         ),
                       ),
                     Expanded(

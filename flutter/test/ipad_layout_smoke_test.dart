@@ -12,7 +12,6 @@ import 'package:citro/pages/home_page.dart';
 import 'package:citro/pages/legal_page.dart';
 import 'package:citro/pages/me_page.dart';
 import 'package:citro/pages/play_page.dart';
-import 'package:citro/pages/res_page.dart';
 import 'package:citro/services/models.dart';
 import 'package:citro/services/prefs.dart';
 import 'package:citro/state/app_state.dart';
@@ -109,14 +108,14 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
-    // iPad 侧栏与 Windows 对齐：资源库 / CiCi 直接进栏，无「我的」与分组标题。
+    // iPad 侧栏与 Windows 对齐：CiCi 直接进栏，无资源库、「我的」与分组标题。
     expect(find.text('逛一逛'), findsNothing);
     expect(
       find.descendant(
         of: find.byType(CitroTabletSidebar),
         matching: find.text('资源库'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(
@@ -199,7 +198,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    for (final label in ['首页', '计划', '游戏', '社区', '资源库', 'CiCi']) {
+    for (final label in ['首页', '计划', '游戏', '社区', 'CiCi']) {
       expect(
         find.descendant(
           of: find.byType(CitroTabletSidebar),
@@ -225,7 +224,6 @@ void main() {
         'community': const CommunityPage(),
         'me': const MePage(),
         'cook': const CookPage(),
-        'resources': const ResPage(),
         'play': const PlayPage(),
         'privacy': const LegalPage(doc: LegalDoc.privacy),
         'terms': const LegalPage(doc: LegalDoc.terms),

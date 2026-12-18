@@ -60,13 +60,10 @@ class CitroTabletSidebar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
 
-  /// 是否显示「资源库」格。Web 端已下线资源库，侧栏只留四格。
-  final bool showLibrary;
   const CitroTabletSidebar({
     super.key,
     required this.index,
     required this.onChanged,
-    this.showLibrary = true,
   });
 
   @override
@@ -196,20 +193,6 @@ class CitroTabletSidebar extends StatelessWidget {
                           onTap: () => onChanged(3),
                         ),
                       ],
-                    ),
-                    if (showLibrary)
-                      _SidebarItem(
-                        label: '资源库',
-                        icon: AppIcons.library,
-                        active: index == 4,
-                        showHighlight: false,
-                        onTap: () => onChanged(4),
-                      ),
-                    _SidebarItem(
-                      label: '全站搜索',
-                      icon: AppIcons.search,
-                      active: false,
-                      onTap: () => Navigator.of(context).pushNamed('/search'),
                     ),
                     const SizedBox(height: AppSpacing.x1),
                     _SidebarItem(
@@ -421,21 +404,6 @@ class CitroTabletSidebar extends StatelessWidget {
                               onTap: () => onChanged(3),
                             ),
                           ],
-                        ),
-                        if (showLibrary)
-                          _SidebarItem(
-                            label: '资源库',
-                            icon: AppIcons.library,
-                            active: index == 4,
-                            showHighlight: false,
-                            onTap: () => onChanged(4),
-                          ),
-                        _SidebarItem(
-                          label: '全站搜索',
-                          icon: AppIcons.search,
-                          active: false,
-                          onTap: () =>
-                              Navigator.of(context).pushNamed('/search'),
                         ),
                         const SizedBox(height: AppSpacing.x1),
                         _SidebarItem(

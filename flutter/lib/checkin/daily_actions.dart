@@ -16,7 +16,7 @@ class CheckinActionPlan {
   /// 主按钮没有可跳转页面时（manual）为 null。
   final String? route;
 
-  /// 点主按钮后直接打开回签弹层。
+  /// 点主按钮后直接打开今日总结弹层。
   final bool opensReflection;
 
   /// 专注 / 听隅的自动完成阈值（分钟）。其他类型为 0。
@@ -103,14 +103,14 @@ CheckinActionPlan checkinPlanForKind(String? kind) {
         type: CheckinActionType.note,
         primaryLabel: '写下来',
         opensReflection: true,
-        hint: '写一句心情，保存回签即盖章',
+        hint: '写一句心情，保存今日总结即盖章',
       );
     case 'idea':
       return const CheckinActionPlan(
         type: CheckinActionType.note,
         primaryLabel: '写下来',
         opensReflection: true,
-        hint: '记一条笔记，或保存一句回签，都会盖章',
+        hint: '记一条笔记，或保存一句今日总结，都会盖章',
       );
     default:
       return const CheckinActionPlan(
@@ -124,6 +124,6 @@ CheckinActionPlan checkinPlanForKind(String? kind) {
 /// 是否允许在行动开始前更新行动文案（AI 回来后可以改）。
 bool checkinActionTextEditable(CheckinDayEntry? entry) {
   if (entry == null) return true;
-  // 已完成 / 已回签就冻结，其他情况下转运可以换签换行动。
+  // 已完成 / 已总结就冻结，其他情况下转运可以换签换行动。
   return !entry.actionDone && !entry.hasReflection;
 }

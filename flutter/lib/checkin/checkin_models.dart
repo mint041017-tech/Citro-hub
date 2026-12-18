@@ -1,4 +1,4 @@
-/// 每日打卡升级（晚间回签 / 七日成卷 / 签类行动联动）的数据模型。
+/// 每日打卡升级（今日总结 / 七日成卷 / 签类行动联动）的数据模型。
 ///
 /// 这里只放纯数据与纯函数，便于单测；读写 Prefs、网络同步在
 /// `checkin_store.dart` 与 `checkin_sync.dart` 里。
@@ -9,7 +9,7 @@ import 'dart:math' as math;
 import '../data/fortunes.dart';
 import '../services/prefs.dart';
 
-/// 回签正文上限，与服务端校验保持一致。
+/// 今日总结正文上限，与服务端校验保持一致。
 const int kCheckinReflectionMax = 120;
 
 /// 行动文案上限。
@@ -49,7 +49,7 @@ class CheckinActionType {
   };
 }
 
-/// 回签落点。
+/// 今日总结落点。
 class CheckinMood {
   static const same = 'same';
   static const different = 'different';
@@ -388,7 +388,7 @@ class CheckinVolume {
 /// 成卷算法：所有有效打卡日期排序，每七条一卷。
 ///
 /// - 同一天只算一次（由 Map 保证）；
-/// - 转运、行动、回签都不增加格子；
+/// - 转运、行动、今日总结都不增加格子；
 /// - 漏签不清空；
 /// - 第七次集满后，下一次打卡开启下一卷。
 List<CheckinVolume> buildCheckinVolumes(List<CheckinDayEntry> days) {
@@ -435,7 +435,7 @@ class CheckinHomeView {
 
 /// 根据当天记录、当前时间与同步状态生成首页文案。
 ///
-/// 18:00 之后的「待回签」只是视觉状态：不弹窗、不加红点、不催办。
+/// 18:00 之后的「待总结」只是视觉状态：不弹窗、不加红点、不催办。
 CheckinHomeView checkinHomeView({
   required CheckinDayEntry? today,
   required DateTime now,
@@ -462,7 +462,7 @@ CheckinHomeView checkinHomeView({
   if (CheckinFlags.reflectionEnabled && now.hour >= 18) {
     return CheckinHomeView(
       phase: CheckinHomePhase.pendingReflection,
-      pill: '待回签',
+      pill: '待总结',
       subtitle: '给今天收个尾',
       syncing: syncing,
       syncFailed: syncFailed,
@@ -472,7 +472,7 @@ CheckinHomeView checkinHomeView({
     return CheckinHomeView(
       phase: CheckinHomePhase.actionPending,
       pill: '已打卡',
-      subtitle: '今日一小步还等着你',
+      subtitle: '今天还有一件好事等着你',
       syncing: syncing,
       syncFailed: syncFailed,
     );

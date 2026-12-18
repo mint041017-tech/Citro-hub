@@ -72,7 +72,9 @@ class _AiChatSheetState extends State<_AiChatSheet>
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final FocusNode _focus = FocusNode();
-  final _session = CiciChatSession(historyLimit: 14);
+  final _session = CiciChatSession(historyLimit: 10);
+  Timer? _streamPaintTimer;
+  DateTime _lastStreamPaint = DateTime.fromMillisecondsSinceEpoch(0);
   bool _deedShared = false;
   bool _chatRewarded = false;
   bool _listening = false;
@@ -102,6 +104,7 @@ class _AiChatSheetState extends State<_AiChatSheet>
   @override
   void dispose() {
     _micTimer?.cancel();
+    _streamPaintTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     SpeechInput.cancel();
     _input.dispose();
@@ -133,6 +136,30 @@ class _AiChatSheetState extends State<_AiChatSheet>
         curve: Curves.easeOut,
       );
     });
+  }
+
+  /// 流式输出节流刷新：每 50ms 最多 setState 一次，既让文字及时滚出来，
+  /// 又不会每个 token 都重建整页。
+  void _onStreamTick() {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final elapsed = now.difference(_lastStreamPaint);
+    const interval = Duration(milliseconds: 50);
+    if (elapsed >= interval) {
+      _streamPaintTimer?.cancel();
+      _streamPaintTimer = null;
+      _lastStreamPaint = now;
+      setState(() {});
+      _scrollToEnd();
+    } else if (_streamPaintTimer == null) {
+      _streamPaintTimer = Timer(interval - elapsed, () {
+        _streamPaintTimer = null;
+        if (!mounted) return;
+        _lastStreamPaint = DateTime.now();
+        setState(() {});
+        _scrollToEnd();
+      });
+    }
   }
 
   static const _deedDoneText = '好事收到，转运机会已经到账\n回到签卡，点「再抽一签」看看新运气。';
@@ -340,7 +367,7 @@ class _AiChatSheetState extends State<_AiChatSheet>
           setState(() => assistant.text = clean.trim());
         }
       },
-      onTick: _scrollToEnd,
+      onTick: _onStreamTick,
     );
   }
 
@@ -805,7 +832,7 @@ class _AiChatSheetState extends State<_AiChatSheet>
                               color: c.mintInk,
                               background: c.mintSoft,
                               border: c.mintLine,
-                              text: '转运机会 +1 · 关掉对话，回签卡点「再抽一签」',
+                              text: '转运机会 +1 · 关掉对话，到今日总结里点「再抽一签」',
                             ),
                           ],
                         ],

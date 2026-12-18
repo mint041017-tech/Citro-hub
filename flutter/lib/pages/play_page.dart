@@ -84,6 +84,9 @@ class _PlayPageState extends State<PlayPage> {
     _cdTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       // 归零的那一秒也要刷一次，否则按钮会永远停在「0:01」。
       if (!mounted) return;
+      // 页面被切到后台 Tab 时不再每秒 setState；冷却按时间戳算，
+      // 回到可见时下一跳会补上状态。
+      if (!TickerMode.getValuesNotifier(context).value.enabled) return;
       if (remaining > 0) {
         setState(() {});
       } else if (cooldownUntil != 0) {

@@ -129,12 +129,3 @@ ToolItem? toolByItem(String? item) {
   }
   return null;
 }
-
-DriverItem? driverByItem(String? item) {
-  if (item == null || !item.startsWith('driver:')) return null;
-  final name = item.substring(7);
-  for (final driver in [...kDriversWeb, ...kDriversClient]) {
-    if (driver.name == name) return driver;
-  }
-  return null;
-}

@@ -14,6 +14,7 @@ import '../services/haptics.dart';
 import '../services/pomodoro.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
+import '../theme/native.dart';
 import '../theme/tokens.dart';
 import '../widgets/active_listenable.dart';
 import '../widgets/desktop_shell.dart';
@@ -24,6 +25,7 @@ import '../widgets/modal.dart';
 import '../widgets/module_rail.dart';
 import '../widgets/paper.dart';
 import '../widgets/soft_glass.dart';
+import '../widgets/tab_slide_switcher.dart';
 import 'tingyu_controller.dart';
 import 'tingyu_models.dart';
 import '../theme/glass.dart';
@@ -793,20 +795,13 @@ class _NookHomeState extends State<NookHome> {
   NookController get c => widget.controller;
   int page = 0;
   // 翻页动画的方向与上一次页码（见 build 里的更新）。
-  double _pageDir = 1;
+  int _pageDir = 1;
   int _lastPage = 0;
   String category = '全部';
   String query = '';
   final search = TextEditingController();
   final ValueNotifier<double> _scrollOffset = ValueNotifier(0);
   static const nav = ['此刻', '专注', '声音', '收藏', '设置'];
-  static const navIcons = [
-    Icons.grid_view_outlined,
-    Icons.timer_outlined,
-    Icons.graphic_eq_outlined,
-    Icons.bookmark_border_rounded,
-    Icons.tune_rounded,
-  ];
 
   @override
   void initState() {
@@ -1529,10 +1524,9 @@ class _NookHomeState extends State<NookHome> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 850;
-        final wide = constraints.maxWidth >= 1200;
         // 迷你播放器：手机上「此刻」页不显示（内容里已有大播放钮），
-        // 其余页常驻；桌面 850–1200 有左侧栏时也常驻。
-        final showMini = (desktop && !wide) || (!desktop && page != 0);
+        // 其余页常驻；桌面用左侧栏导航，不再悬浮迷你播放器。
+        final showMini = !desktop && page != 0;
         return Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
@@ -1553,41 +1547,10 @@ class _NookHomeState extends State<NookHome> {
                         child: Stack(
                           children: [
                             Positioned.fill(
-                              child: AnimatedSwitcher(
-                                // 和主页（壳层）切 Tab 同一套：新旧两页整宽并排
-                                // 横移，首尾相接、不重叠、不做透明度。
-                                duration: CitroMotion.reduced(context)
-                                    ? Duration.zero
-                                    : CitroMotion.tabSlide,
-                                switchInCurve: CitroMotion.tabSlideCurve,
-                                switchOutCurve: CitroMotion.tabSlideCurve,
-                                layoutBuilder: (current, previous) => Stack(
-                                  fit: StackFit.expand,
-                                  children: [...previous, ?current],
-                                ),
-                                transitionBuilder: (child, animation) {
-                                  final isNew =
-                                      child.key ==
-                                          ValueKey('nook-page-$page') ||
-                                      child.key ==
-                                          const ValueKey('nook-loading');
-                                  final slide = Tween<Offset>(
-                                    begin: Offset(
-                                      isNew ? _pageDir : -_pageDir,
-                                      0,
-                                    ),
-                                    end: Offset.zero,
-                                  ).animate(animation);
-                                  // 旧页与新页各自独立图层，过渡时只合成不重绘整页。
-                                  // 只做位移：整页透明度会强制离屏合成，玻璃页每帧会
-                                  // 多一次全屏 saveLayer，首开/切页都会明显掉帧。
-                                  return RepaintBoundary(
-                                    child: SlideTransition(
-                                      position: slide,
-                                      child: child,
-                                    ),
-                                  );
-                                },
+                              child: CitroTabSlideSwitcher(
+                                // 和首页导航栏切 Tab 完全同一套动画：新旧两页
+                                // 共用一段进度，整宽并排横移，首尾相接、不重叠。
+                                direction: _pageDir,
                                 child: !c.ready
                                     ? KeyedSubtree(
                                         key: const ValueKey('nook-loading'),
@@ -1610,9 +1573,9 @@ class _NookHomeState extends State<NookHome> {
                                                     'page-$page',
                                                   ),
                                                   padding: EdgeInsets.fromLTRB(
-                                                    desktop ? 34 : 20,
+                                                    desktop ? 24 : 20,
                                                     desktop ? 32 : 14,
-                                                    desktop ? 34 : 20,
+                                                    desktop ? 24 : 20,
                                                     // 手机上浮动玻璃条 + 迷你播放器都要让开。
                                                     desktop
                                                         ? 34
@@ -1621,12 +1584,12 @@ class _NookHomeState extends State<NookHome> {
                                                   child: ConstrainedBox(
                                                     constraints:
                                                         const BoxConstraints(
-                                                          maxWidth: 1050,
+                                                          maxWidth: 1120,
                                                         ),
                                                     child: switch (page) {
                                                       1 => pomodoroPage(
                                                         context,
-                                                        wide,
+                                                        false,
                                                       ),
                                                       2 => libraryPage(context),
                                                       4 => settingsPage(
@@ -1634,7 +1597,7 @@ class _NookHomeState extends State<NookHome> {
                                                       ),
                                                       _ => homePage(
                                                         context,
-                                                        wide,
+                                                        false,
                                                         _scrollOffset,
                                                       ),
                                                     },
@@ -1703,14 +1666,6 @@ class _NookHomeState extends State<NookHome> {
                     ],
                   ),
                 ),
-                if (wide)
-                  CitroGlassPanel(
-                    width: 300,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
-                      child: mixContents(context),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -1722,7 +1677,7 @@ class _NookHomeState extends State<NookHome> {
   Widget _landscapeHeader(BuildContext context, bool desktop) {
     final p = Palette.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(desktop ? 34 : 20, 14, desktop ? 34 : 20, 0),
+      padding: EdgeInsets.fromLTRB(desktop ? 24 : 20, 14, desktop ? 24 : 20, 0),
       child: Row(
         children: [
           if (!desktop) brand(context, compact: true),
@@ -1813,119 +1768,27 @@ class _NookHomeState extends State<NookHome> {
 
   Widget sidebar(BuildContext context) {
     final p = Palette.of(context);
-    // 侧栏是浮在场景图上的一层薄磨砂；外面再套一层悬浮外框，圆角和阴影
-    // 与首页 tab 栏一致。
-    return CitroFloatingRailFrame(
-      child: CitroGlassSurface(
-        width: 194,
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        material: CitroGlassMaterial.regular,
-        padding: const EdgeInsets.fromLTRB(22, 34, 18, 24),
-        scope: CitroGlassScope.tabBar,
+    return ModuleRail(
+      title: nav[page],
+      items: const [
+        ('0', '此刻', AppIcons.home),
+        ('1', '专注', AppIcons.target),
+        ('2', '声音', AppIcons.wave),
+        ('3', '收藏', AppIcons.heart),
+        ('4', '设置', AppIcons.menu),
+      ],
+      active: '$page',
+      onSelect: (key) => setState(() => page = int.parse(key)),
+      onBack: () => _closeTingyu(context),
+      footer: '白噪音 · 混音 · 呼吸',
+      selectedFg: p.accent,
+      textStyle: (size, weight, color) =>
+          context.ui(size: size, weight: weight, color: color),
+      extra: SizedBox(
+        width: double.infinity,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CitroGlassIconButton(
-              icon: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 15,
-                color: p.text,
-              ),
-              label: '返回',
-              onTap: () => _closeTingyu(context),
-              size: 34,
-            ),
-            const SizedBox(height: 20),
-            brand(context),
-            const SizedBox(height: 54),
-            for (var i = 0; i < nav.length; i++) ...[
-              if (i == 4)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: sidebarBreathe(context),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _NookPressScale(
-                  scale: .98,
-                  child: Semantics(
-                    selected: page == i,
-                    child: Builder(
-                      builder: (context) {
-                        final item = InkWell(
-                          borderRadius: BorderRadius.circular(
-                            CitroColors.radii.small,
-                          ),
-                          onTap: () => setState(() => page = i),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 16,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  navIcons[i],
-                                  color: page == i ? p.accent : p.muted,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Text(
-                                    nav[i],
-                                    style: TextStyle(
-                                      fontSize: CitroType.bodyLg,
-                                      fontWeight: page == i
-                                          ? FontWeight.w700
-                                          : FontWeight.w400,
-                                      color: page == i ? p.accent : p.muted,
-                                    ),
-                                  ),
-                                ),
-                                if (i == 1)
-                                  ListenableBuilder(
-                                    listenable: PomodoroState.instance,
-                                    builder: (context, _) {
-                                      final pomo = PomodoroState.instance;
-                                      if (!pomo.active) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Text(
-                                        pomo.timeText,
-                                        style: TextStyle(
-                                          fontSize: CitroType.small,
-                                          fontWeight: FontWeight.w700,
-                                          color: p.accent,
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      );
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
-                        );
-                        return page == i
-                            ? CitroGlassPanel(
-                                quality: GlassQuality.standard,
-                                borderRadius: BorderRadius.circular(
-                                  CitroColors.radii.small,
-                                ),
-
-                                child: item,
-                              )
-                            : item;
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
-            pomoSideCard(context),
-          ],
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [sidebarBreathe(context), pomoSideCard(context)],
         ),
       ),
     );
@@ -1937,46 +1800,34 @@ class _NookHomeState extends State<NookHome> {
       button: true,
       excludeSemantics: true,
       label: '呼吸练习，1 分钟',
-      child: CitroGlassPanel(
-        quality: GlassQuality.standard,
+      child: Pressable(
+        onTap: breathe,
         borderRadius: BorderRadius.circular(CitroColors.radii.small),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(CitroColors.radii.small),
-          hoverColor: p.accent.withValues(alpha: .06),
-          onTap: breathe,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Row(
-              children: [
-                Icon(Icons.self_improvement_outlined, color: p.muted, size: 20),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    '呼吸',
-                    style: TextStyle(
-                      fontSize: CitroType.bodyLg,
-                      color: p.muted,
-                    ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.self_improvement_outlined, color: p.muted, size: 20),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  '呼吸',
+                  style: context.ui(
+                    size: CitroType.title,
+                    weight: CitroType.regular,
+                    color: p.muted,
                   ),
                 ),
-                CitroGlassPanel(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  borderRadius: BorderRadius.circular(CitroColors.radii.xs),
-
-                  child: Text(
-                    '1 分钟',
-                    style: TextStyle(
-                      fontSize: CitroType.small,
-                      fontWeight: FontWeight.w700,
-                      color: p.accent,
-                    ),
-                  ),
+              ),
+              Text(
+                '1 分钟',
+                style: context.ui(
+                  size: CitroType.caption,
+                  weight: CitroType.strong,
+                  color: p.accent,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -2079,7 +1930,7 @@ class _NookHomeState extends State<NookHome> {
   }) {
     final p = Palette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2092,10 +1943,10 @@ class _NookHomeState extends State<NookHome> {
                   title,
                   style: const TextStyle(
                     fontFamily: AppFonts.rounded,
-                    fontSize: 30,
-                    height: 1.2,
+                    fontSize: 34,
+                    height: 1.15,
                     fontWeight: CitroType.strong,
-                    letterSpacing: -.6,
+                    letterSpacing: -.8,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -2103,7 +1954,7 @@ class _NookHomeState extends State<NookHome> {
                   subtitle,
                   style: TextStyle(
                     color: p.muted,
-                    fontSize: CitroType.label,
+                    fontSize: CitroType.meta,
                     height: 1.45,
                   ),
                 ),

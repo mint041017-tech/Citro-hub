@@ -449,6 +449,7 @@ class _GameSudokuPageState extends State<GameSudokuPage> {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _paused || _over || _loading) return;
+      if (!TickerMode.getValuesNotifier(context).value.enabled) return;
       setState(() => _seconds++);
       _syncProgress();
     });

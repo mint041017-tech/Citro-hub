@@ -542,10 +542,7 @@ class _TodayView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        TodoStore.instance,
-        PomodoroState.instance,
-      ]),
+      listenable: TodoStore.instance,
       builder: (context, _) {
         final store = TodoStore.instance;
         final tasks = store.todayTasks;
@@ -751,7 +748,6 @@ class _TodaySummary extends StatelessWidget {
     final doing = tasks.where((t) => t.state == TodoTaskState.doing).length;
     final todo = tasks.where((t) => t.state == TodoTaskState.todo).length;
     final rate = total == 0 ? 0.0 : done / total;
-    final focus = PomodoroState.instance.todayMinutes;
     final bar = ClipRRect(
       borderRadius: BorderRadius.circular(CitroColors.radii.xs),
       child: LinearProgressIndicator(
@@ -766,9 +762,12 @@ class _TodaySummary extends StatelessWidget {
       _dot(context, c.mint, '进行中 $doing'),
       _dot(context, c.inkSoft, '已完成 $done'),
     ];
-    final focusText = Text(
-      '专注 $focus 分钟 · 连续 ${store.streak} 天',
-      style: context.ui(size: CitroType.caption, color: c.inkSoft),
+    final focusText = ListenableBuilder(
+      listenable: PomodoroState.instance,
+      builder: (context, _) => Text(
+        '专注 ${PomodoroState.instance.todayMinutes} 分钟 · 连续 ${store.streak} 天',
+        style: context.ui(size: CitroType.caption, color: c.inkSoft),
+      ),
     );
     final legend = horizontal
         ? Row(

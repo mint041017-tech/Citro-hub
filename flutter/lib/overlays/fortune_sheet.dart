@@ -20,7 +20,6 @@ import '../utils/lunar.dart';
 import '../widgets/paper.dart';
 import 'ai_chat.dart';
 import 'card_draw.dart';
-import 'fun_sign_sheet.dart';
 import 'reflection_sheet.dart';
 import '../widgets/modal.dart';
 
@@ -98,7 +97,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
 
   final GlobalKey _cardKey = GlobalKey();
 
-  /// 「今日一小步」那一行的位置：卡片本身的点击要避开这块，
+  /// 「做一件好事」那一行的位置：卡片本身的点击要避开这块，
   /// 否则点勾选会同时把卡翻过去。
   final GlobalKey _stepRowKey = GlobalKey();
   Offset? _downAt;
@@ -118,7 +117,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
   bool _reduced = false;
   int _phoneTab = 0;
 
-  /// 签房先生写出的「今日解」。签面上的签题 / 诗句 / 解签 / 今日一小步
+  /// 签房先生写出的「今日解」。签面上的签题 / 诗句 / 解签 / 做一件好事
   /// 只用它——没回来就显示占位，不再拿本地签池的文案顶上去。
   FortuneAiSign? _ai;
   bool _aiFailed = false;
@@ -603,11 +602,11 @@ class _FortuneDialogState extends State<_FortuneDialog>
     final fortune = _todayFortune();
     final ai = _ai;
     final isBad = fortune.lv == '下签' || fortune.lv == '下下签';
-    // 签题 / 诗句 / 解签 / 今日一小步全部只用签房先生写出来的；
+    // 签题 / 诗句 / 解签 / 做一件好事全部只用签房先生写出来的；
     // 没回来之前签面是占位，不拿签池文案冒充。
     final poem = ai?.poem ?? const <String>[];
     final read = ai?.read ?? '';
-    // 宜忌保留签池里的三项，信息更密；AI 的动作建议放进「今日一小步」，
+    // 宜忌保留签池里的三项，信息更密；AI 的动作建议放进「做一件好事」，
     // 避免同一句建议在签面上出现两遍。
     final yiText = fortune.yi;
     final jiText = fortune.ji;
@@ -1017,7 +1016,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
     );
   }
 
-  /// 这一下是不是落在「今日一小步」上（全局坐标）。
+  /// 这一下是不是落在「做一件好事」上（全局坐标）。
   bool _hitStep(Offset global) {
     // 手机端签文页与今日页同时存在于 AnimatedCrossFade 的布局里，
     // 未选中的「今日」页不能拦截签文页的翻面手势。
@@ -1091,7 +1090,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
     );
   }
 
-  /// 今日一小步 + 通用行动入口。
+  /// 做一件好事 + 通用行动入口。
   ///
   /// 主按钮跳到对应模块，能自动验证的等它验证；验证不到或没有入口时，
   /// 次按钮「我自己完成了」永远可以手动盖章。
@@ -1156,7 +1155,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
               ),
               const SizedBox(width: 8),
               Text(
-                '今日一小步',
+                '做一件好事',
                 style: context.heading(
                   size: 13,
                   color: done ? c.mintInk : c.accentInk,
@@ -1248,7 +1247,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
     );
   }
 
-  /// 晚间回签入口：选落点、写一句；已回签时同样可以再改。
+  /// 今日总结入口：选落点、写一句；已总结时同样可以再改。
   Widget _reflectionRow(BuildContext context, {bool embedded = false}) {
     if (!CheckinFlags.reflectionEnabled) return const SizedBox.shrink();
     final c = context.c;
@@ -1275,7 +1274,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '晚间回签',
+                    '今日总结',
                     style: context.body(
                       size: 9,
                       color: c.inkSoft,
@@ -1360,9 +1359,9 @@ class _FortuneDialogState extends State<_FortuneDialog>
     );
   }
 
-  /// 今日小事里的长卷入口：七天一卷，收起每一格来过的日子。
+  /// 今日好事里的长卷入口：七天一卷，收起每一格来过的日子。
   ///
-  /// 原来放在「我的」里，打卡的人很难找到；现在跟着今日小事走，
+  /// 原来放在「我的」里，打卡的人很难找到；现在跟着今日好事走，
   /// 点开先关掉签面，再进长卷，不会把两层浮层叠在一起。
   Widget _scrollEntry(BuildContext context) {
     final c = context.c;
@@ -1610,7 +1609,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
         if (!compact) ...[
           Row(
             children: [
-              Text('今日小事', style: context.heading(size: 13, color: c.ink)),
+              Text('今日好事', style: context.heading(size: 13, color: c.ink)),
               const Spacer(),
               Text(
                 'TODAY',
@@ -1881,19 +1880,6 @@ class _FortuneDialogState extends State<_FortuneDialog>
                 ),
                 const SizedBox(width: 12),
               ],
-              const SizedBox(width: 10),
-              CitroButton(
-                label: '趣签筒',
-                icon: Icon(
-                  Icons.casino_outlined,
-                  size: compact ? 16 : 14,
-                  color: c.accentInk,
-                ),
-                width: compact ? 118 : 108,
-                height: compact ? 40 : 32,
-                style: CitroButtonStyle.outline,
-                onPressed: () => showFunSignSheet(context),
-              ),
             ],
           ),
         ],
@@ -1927,7 +1913,7 @@ class _FortuneDialogState extends State<_FortuneDialog>
           Expanded(
             child: _phoneTabButton(
               context,
-              '今日小事',
+              '做一件好事',
               1,
               Icons.check_circle_outline_rounded,
             ),
@@ -2676,7 +2662,7 @@ class _SparklePainter extends CustomPainter {
       old.progress != progress || old.color != color;
 }
 
-/// 卡面右上角的「已回签」小印章。
+/// 卡面右上角的「已总结」小印章。
 class _ReflectedStamp extends StatelessWidget {
   const _ReflectedStamp();
 
@@ -2692,7 +2678,7 @@ class _ReflectedStamp extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
         ),
         child: Text(
-          '已回签',
+          '已总结',
           style: context.body(
             size: 8,
             weight: FontWeight.w700,

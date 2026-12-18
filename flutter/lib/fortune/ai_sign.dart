@@ -125,11 +125,11 @@ FortuneAiSign? parseAiSign(String raw) {
 }
 
 /// 签文的分段文本协议。固定顺序：
-/// 签题 → 诗 → 读签 → 关键词 → 今日一小步 → 忌 → 便签。
+/// 签题 → 诗 → 读签 → 关键词 → 做一件好事 → 忌 → 便签。
 ///
 /// 每段以 `@@段名` 单独起行；这样浏览器和 SSE 都能一段一段地解析，
 /// 不必等完整 JSON，也不用在客户端猜 JSON 有没有闭合。
-/// [partial] 为 true 时允许读签、诗、签题写到一半；「今日一小步」要等
+/// [partial] 为 true 时允许读签、诗、签题写到一半；「做一件好事」要等
 /// 下一段标记出现后才放进结果，避免把半截动作先显示出来。
 FortuneAiSign? parseSegmentedSign(String raw, {bool partial = false}) {
   final text = raw
@@ -144,9 +144,9 @@ FortuneAiSign? parseSegmentedSign(String raw, {bool partial = false}) {
     final marker = _markerPattern.firstMatch(trimmed);
     if (marker != null) {
       if (current != null) closed.add(current);
-      current = marker.group(1);
+      current = _normalizeMarker(marker.group(1)!);
       final inline = (marker.group(2) ?? '').trim();
-      final body = sections.putIfAbsent(current!, () => <String>[]);
+      final body = sections.putIfAbsent(current, () => <String>[]);
       if (inline.isNotEmpty) body.add(inline);
       continue;
     }
@@ -165,7 +165,8 @@ FortuneAiSign? parseSegmentedSign(String raw, {bool partial = false}) {
   if (!partial && (title.isEmpty || read.length < 30)) return null;
 
   final keywordsClosed = !partial || closed.contains('关键词');
-  final doClosed = !partial || closed.contains('今日一小步');
+  final doClosed =
+      !partial || closed.contains('做一件好事') || closed.contains('今日一小步');
   final dontClosed = !partial || closed.contains('忌');
   final noteClosed = !partial || closed.contains('便签');
 
@@ -176,7 +177,13 @@ FortuneAiSign? parseSegmentedSign(String raw, {bool partial = false}) {
     keywords: keywordsClosed
         ? _splitList(_section(sections, '关键词')).take(5).toList()
         : const [],
-    doText: doClosed ? _action(_section(sections, '今日一小步')) : '',
+    doText: doClosed
+        ? _action(
+            _section(sections, '做一件好事').isNotEmpty
+                ? _section(sections, '做一件好事')
+                : _section(sections, '今日一小步'),
+          )
+        : '',
     dontText: dontClosed
         ? _inline(_section(sections, '忌')).replaceAll(RegExp(r'[。；;]'), '')
         : '',
@@ -185,8 +192,11 @@ FortuneAiSign? parseSegmentedSign(String raw, {bool partial = false}) {
 }
 
 final RegExp _markerPattern = RegExp(
-  r'^(?:@@\s*|【)(签题|诗|读签|关键词|今日一小步|忌|便签)(?:】|\s*[:：]?)\s*(.*)$',
+  r'^(?:@@\s*|【)(签题|诗|读签|关键词|今日一小步|做一件好事|忌|便签)(?:】|\s*[:：]?)\s*(.*)$',
 );
+
+/// 兼容旧模型输出与旧缓存：旧段名统一归到新段名。
+String _normalizeMarker(String name) => name == '今日一小步' ? '做一件好事' : name;
 
 String _section(Map<String, List<String>> sections, String name) =>
     (sections[name] ?? const <String>[]).join('\n').trim();
@@ -228,43 +238,43 @@ List<String> _splitList(String raw) => raw
     .where((item) => item.isNotEmpty)
     .toList();
 
-/// 「今日一小步」必须是不依赖别人、不依赖特定地点/购买/预约的动作。
+/// 「做一件好事」必须是不依赖别人、不依赖特定地点/购买/预约的动作。
 /// 模型有时会写「给妈妈发一句」「把事交给同事」这类看似具体、实际做不了
 /// 的任务；这里做一道生成后的硬校验，不合格就换成手边能做的动作。
 const List<String> kFortuneFallbackSteps = [
-  '把桌面上三样东西放回原位',
-  '把手机里今天拍的三张截图删掉',
-  '把杯子洗了倒扣在架子上',
-  '把明天第一件事写在纸上折好',
-  '给手机充上电放在桌角',
-  '把衣柜最外面的两件衣服挂好',
-  '把桌面上的充电线收进抽屉',
-  '把垃圾袋系好放到门口',
-  '把键盘表面的灰擦一遍',
-  '把包里不用的票据丢掉',
-  '把镜子上的水渍擦干净',
-  '把明天要穿的衣服摆到椅背',
-  '把冰箱里过期的一盒东西扔掉',
-  '把书架上歪着的三本书扶正',
-  '把鞋子摆齐鞋头朝外',
+  '给窗台那盆绿萝浇半杯水',
+  '把桌上那三个杯子洗净倒扣',
+  '把明天要穿的衣服搭在椅背',
+  '把鞋柜里最外面的两双鞋摆正',
+  '把床边那本看完的书合上放好',
+  '把门口那双鞋摆成一排',
+  '把冰箱里快过期的牛奶拿到前面',
+  '把厨房台面上的水渍擦干',
+  '把阳台上晾干的毛巾收进来',
+  '把垃圾袋系好提到门口',
+  '把镜面上的水点擦干净',
   '把水杯加满放到手边',
   '把窗户推开一条缝站一会儿',
-  '把手机通知清空只留三条',
-  '把桌角的纸张按大小叠好',
-  '把充电线理顺用夹子固定',
-  '把外套挂起来口袋掏空',
-  '把桌面上的空瓶扔进回收袋',
-  '把明天要带的钥匙放到门口',
-  '把电脑桌面三个图标归档',
-  '把耳机线擦一遍放回盒子',
-  '把日历上今天的事划掉',
-  '把一张纸对折写下三件待办',
-  '把床边的东西归到一处',
-  '把冰箱门上过期的贴纸撕掉',
-  '把鞋柜里最外面的两双鞋摆正',
+  '把手机充上电放回桌角',
+  '把钥匙放到进门能看见的地方',
+  '把明天要带的伞立在门口',
+  '把桌面上的空瓶丢进回收袋',
+  '把耳机线理顺放回盒子里',
+  '把书架上歪着的三本书扶正',
+  '把充电线从桌角收进抽屉',
+  '把包里不用的票据丢掉',
+  '把键盘表面的灰擦一遍',
+  '把台灯下的纸屑扫进纸篓',
+  '把洗手池边上的水擦干',
+  '把衣柜里的一件旧衣叠整齐',
+  '把杯子里的凉水倒掉换成热的',
+  '把桌角那几张废纸叠好扔掉',
+  '把阳台那盆花的枯叶摘掉',
+  '把沙发上的毯子叠好放在扶手',
+  '把明早要喝的水倒好放在桌边',
 ];
 
-/// 校验模型写的「今日一小步」：动词开头、有手边落点、能核对。
+/// 校验模型写的「做一件好事」：动词开头、有手边落点、能核对。
 bool isReasonableStep(String raw) {
   final text = raw
       .trim()
@@ -306,7 +316,7 @@ bool isReasonableStep(String raw) {
   if (!startsWithVerb) return false;
 
   final hasObject = RegExp(
-    r'桌|杯|水|手机|纸|笔|稿|文档|笔记|衣柜|衣|鞋|包|床|枕|被|书|电脑|键盘|充电|线|垃圾|地面|窗|门|冰箱|碗|盘|筷|勺|毛巾|牙刷|镜|钥匙|耳机|桌面|抽屉|柜|沙发|椅|墙|灯|开关|遥控|瓶|罐|袋|盒|箱|伞|眼镜|表|钱包|证|票|账本|日历|清单|截图|照片|文件|邮件|通知|缓存|相册|指甲|头发|脸|牙|手|脚|肩|腰|背|眼',
+    r'桌|杯|水|手机|纸|笔|稿|文档|笔记|衣柜|衣|鞋|包|床|枕|被|书|电脑|键盘|充电|线|垃圾|地面|窗|门|冰箱|碗|盘|筷|勺|毛巾|牙刷|镜|钥匙|耳机|桌面|抽屉|柜|沙发|椅|墙|灯|开关|遥控|瓶|罐|袋|盒|箱|伞|眼镜|表|钱包|证|票|账本|日历|清单|截图|照片|文件|邮件|通知|缓存|相册|指甲|头发|脸|牙|手|脚|肩|腰|背|眼|阳台|厨房|台面|台灯|洗手池|花|叶|盆|毯',
   ).hasMatch(text);
   final bodyAction = RegExp(
     r'深呼吸|站起来|坐下|伸个懒腰|喝一口水|眨眨眼|洗把脸|刷牙|洗脸|洗手|闭眼|远眺|转肩|拉伸',
@@ -314,7 +324,7 @@ bool isReasonableStep(String raw) {
   return hasObject || bodyAction;
 }
 
-/// 给这支签配一条安全的「今日一小步」：优先用本地签池，其次用通用动作池。
+/// 给这支签配一条安全的「做一件好事」：优先用本地签池，其次用通用动作池。
 String fallbackStepFor(Fortune fortune, DateTime day) {
   final local = (fortune.step ?? '').trim();
   if (local.isNotEmpty && isReasonableStep(local)) return local;
@@ -333,7 +343,7 @@ FortuneAiSign _withSafeStep(FortuneAiSign sign, Fortune fortune, DateTime day) {
 /// 同一天同一支签只请求一次，落在本地缓存里；换签（转运）时等级变了，
 /// 缓存键跟着变，会重新写一份。任何失败都返回 null，不抛异常。
 class FortuneAi {
-  static const String _prefix = 'citro_fortune_ai_';
+  static const String _prefix = 'citro_fortune_ai_v2_';
 
   /// 缓存键：日期 + 等级（+ 账号）。
   /// 不带账号时，同一台设备换个人登录会直接读到上一个人的解签。

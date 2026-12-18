@@ -5,12 +5,22 @@
 2026-12-17 华为云 ECS 已重建并部署宝塔 Nginx + MariaDB + Rust API（见 `docs/citro-华为云回迁-20261217.md`），但 `citro.cn` 未备案仍被华为云按 Host/SNI 阻断，公网生产继续由 Cloudflare 承载。
 `server-rust/` 保留为行为基准（parity 对照），线上实现以本目录为准。
 
+## 2026-12-18 生产已切到香港服务器（宝塔）
+
+- 公网生产已整体迁到香港服务器 `191.40.41.126`（Ubuntu 24.04，宝塔面板）：`citro-api` Rust 二进制（`/www/wwwroot/citro-api/citro-api`，systemd `citro-api.service`，监听 `127.0.0.1:10003`，`DATA_DIR=/www/wwwroot/trash/data`）+ MySQL 8.4（库 `citro`，表 `docs`）+ 宝塔 Nginx 1.31.10；静态站/下载站/测试页/对象存储全部落本地磁盘。敏感配置在 `/www/wwwroot/citro-api/config.local.json`、`/etc/citro-api.env`、`/etc/citro-api/apns.p8`（不进仓库）。
+- DNS 仍托管在 Cloudflare（账号 `526fc44a3aa7063fb5adda576a54f01a`），7 个域名（`citro.cn`、`www.citro.cn`、`api.citro.cn`、`dl.citro.cn`、`test.citro.cn`、`val.citro.cn`、`obs.citro.cn`）均为 **A `191.40.41.126`、DNS Only**。原 `api/dl/obs/test/val` 的 Workers custom domains 已解绑；`citro.cn`/`www.citro.cn` 的 Workers routes 保留但不再生效（当前指向 `citro-closed`，回滚页面需改回 `citro-web`）。
+- HTTPS：Let's Encrypt 证书 `/etc/letsencrypt/live/citro.cn/`（SAN 含 7 域名），复制到 `/www/server/panel/vhost/cert/<site>/`；自动续期由 certbot 定时器 + deploy hook `/etc/letsencrypt/renewal-hooks/deploy/citro-copy.sh` 完成；ACME webroot `/www/wwwroot/acme`。
+- 数据：`docs` 19 个文档已从 `data/*.json` 导入 MySQL（2026-12-18 07:05 CST 合并 D1 最新快照，sessions 按 token 并集）；上传文件 71 个在 `/www/wwwroot/trash/data/{avatars,cookimgs,postimgs,voices}`；对象存储 331 个对象 / 984,259,196 B 在 `/www/wwwroot/obs.citro.cn`。
+- 站点配置：`/www/server/panel/vhost/nginx/<site>.conf`（由 `C:\webflu\citro-cf-migration\make_panel_vhosts.py` 生成）；`obs.citro.cn` 由 Nginx 直出本地文件，保留旧 Worker 的 CORS、Cache-Control、Range/304、根路径 S3 XML 列表（`/www/wwwroot/obs-index.php` + `/www/wwwroot/obs-index-meta.json`），发布上传需 scp 到 `/www/wwwroot/obs.citro.cn`（原 `/__admin/*` 写入接口不再暴露）。
+- 回滚：在 Cloudflare 重新为 `api/dl/obs/test/val` 绑定 Workers custom domain，并把 `citro.cn`/`www.citro.cn` 的 A 改回 `192.0.2.0`（Proxied，恢复 routes 生效；根域页面需把 routes 改回 `citro-web`）；D1/R2 最后一次同步为 2026-12-18 07:05 CST，回滚会丢失此后写入。
+- 下文 Cloudflare Workers/D1/R2 内容保留为回滚参考与历史记录；当前线上实现以香港服务器为准。
+
 ## 线上资源
 
 | 组件 | Worker / 资源 | 绑定与路由 |
 | --- | --- | --- |
 | Zone | `citro.cn`（Cloudflare DNS） | 账号 `526fc44a3aa7063fb5adda576a54f01a` |
-| 主站静态 | `citro-web`（Workers Assets） | `citro.cn/*`、`www.citro.cn/*`，SPA fallback |
+| 主站静态 | `citro-web`（Workers Assets） | 2026-12-17 起暂由 `citro-closed` 接管 `citro.cn/*`、`www.citro.cn/*`（返回 403），`citro-web` 本身与 SPA fallback 配置保留待恢复 |
 | API | `citro-api`（`api/src`） | `citro.cn/trashapi/*`、`www.citro.cn/trashapi/*`；D1 `DB=lume`、R2 `FILES=lume-files`；Cron `0 * * * *` |
 | 下载站 | `citro-dl`（Workers Assets） | `dl.citro.cn/*`，404-page |
 | 对象存储 | `citro-obs`（`obs/src`） | `obs.citro.cn/*`，R2 `FILES=lume-files`（公开只读 + 令牌保护的写入/发版上传接口） |
@@ -63,6 +73,8 @@ node $wr deploy --config val/wrangler.toml
 - 敏感文件：`api/seed.sql`（含生产会话/密码哈希/推送 token 的导出）已在 `.gitignore` 中，不要提交；本地 `.wrangler/` 状态同理。
 
 ## 2026-12-17 访问优化与 Worker 更新
+
+- 备案期间临时关闭根域网页访问：新建 Worker `citro-closed`（无 assets，返回 403「站点暂时关闭」），把 `citro.cn/*`、`www.citro.cn/*` 两条路由改指它；`citro.cn/trashapi/*`、`www.citro.cn/trashapi/*` 仍走 `citro-api`，`api.citro.cn`、`dl.citro.cn`、`obs.citro.cn`、`test.citro.cn`、`val.citro.cn` 子域均未改动。验证（经 104.21.0.1）：`citro.cn/`、`www.citro.cn/`、随机路径均 403 700B；`citro.cn/trashapi/`、`www.citro.cn/trashapi/`、`api.citro.cn/trashapi/` 200；`dl.citro.cn/` 200 16777B；`obs.citro.cn/APK/update.json` 200 10236B；`test.citro.cn/`、`val.citro.cn/` 均 200。**恢复方法**：把这两条路由的 script 改回 `citro-web`（或用 `wrangler deploy --config web/wrangler.toml` 重新部署）。
 
 - `obs` Worker 重写：不再对无 `Range` 的整对象请求返回 206；正确支持 `Range`/`If-None-Match`（304）/HEAD/416；增加 CORS；补齐根路径 S3 列表 XML（`/?prefix=APK/&max-keys=1000`，修复旧客户端 listing 兜底）；按对象类型设置 `Cache-Control`（JSON 60s、`uploads/` 7 天、图片/字体/音频 30 天 immutable、apk/exe/zip 等 7 天、其余 1h）；≤64MB 完整对象走 Cache API，Range >16MB 的对象直接流式回源，不再整包拉取。
 - `api` Worker：`env.DB.withSession()` 启用 D1 读复制会话（读/写同请求同 session），`statusHandler` 并行读取 `posts`/`users`；D1 `lume` 已开启 `read_replication.mode=auto`。

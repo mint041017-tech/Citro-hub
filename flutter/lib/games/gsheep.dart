@@ -507,6 +507,9 @@ class _GameSheepPageState extends State<GameSheepPage> {
     _timeText.value = '0.0s';
     _ticker = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (_over || _won) return;
+      if (!mounted || !TickerMode.getValuesNotifier(context).value.enabled) {
+        return;
+      }
       _timeText.value = '${_secs().toStringAsFixed(1)}s';
     });
   }

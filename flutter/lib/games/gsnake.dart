@@ -103,7 +103,12 @@ class _GameSnakePageState extends State<GameSnakePage> {
     timer?.cancel();
     timer = Timer.periodic(
       Duration(milliseconds: _diffs[diff]!),
-      (_) => _tick(),
+      (_) {
+        if (!mounted || !TickerMode.getValuesNotifier(context).value.enabled) {
+          return;
+        }
+        _tick();
+      },
     );
   }
 

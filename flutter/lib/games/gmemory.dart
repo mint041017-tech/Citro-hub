@@ -114,6 +114,7 @@ class _GameMemoryPageState extends State<GameMemoryPage> {
     started = true;
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || over) return;
+      if (!TickerMode.getValuesNotifier(context).value.enabled) return;
       setState(() => seconds++);
     });
   }

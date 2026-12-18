@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "4.1.1216",
-    "build_number": "5316",
-    "build_id": "4e4955cc203e793a0c7a47207a55d127",
-    "file": "Citro-web-4.1.1216.zip",
-    "url": "https://obs.citro.cn/web/Citro-web-4.1.1216.zip",
-    "size": 49354040,
-    "sha256": "9eff4ad4a1ec7e3c0cb7b2295ec6025c4946284f664fe935766388f396d58422",
-    "published_at": "2026-12-15T18:20:36Z",
-    "notes": "4.1.1216：全站切到 citro.cn 新域名，后端与图片/下载资源迁到 Cloudflare；液态玻璃性能优化（底部导航共享背景采样、桌面/Web 提前预热着色器、按钮/卡片复用配置与形状），观感不变。"
+    "version": "4.2.1218",
+    "build_number": "5418",
+    "build_id": "61260f0255b66332e4cb8c05b871cdf0",
+    "file": "Citro-web-4.2.1218.zip",
+    "url": "https://obs.citro.cn/web/Citro-web-4.2.1218.zip",
+    "size": 49316075,
+    "sha256": "b25cd79517fbec0470f743b7c417e239d06f2f1c4f01fde254465282eb2175a0",
+    "published_at": "2026-12-18T02:32:58Z",
+    "notes": "4.2.1218：移除资源库；听隅/食谱日记桌面布局与待办统一；每日打卡升级（做一件好事、今日总结、自动签到）；签文质量升级、移除趣签；Android 性能优化。"
 }

@@ -31,9 +31,6 @@ for file in \
   canvaskit/chromium/canvaskit.wasm; do
   gzip -9 -kf "$out/$file"
 done
-# 网页端已移除 Mod / 工具 / 驱动资源区，产物里不再携带 Mod 封面。
-rm -rf "$out/assets/assets/images/mods"
-
 # 小游戏改为延迟加载后，dart2js 会在根目录产出额外分片；
 # 一并预压缩，避免服务器动态 gzip 增加首包等待。
 find "$out" -maxdepth 1 -type f -name '*.js' -exec gzip -9 -kf {} +

@@ -81,7 +81,7 @@ class SearchPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            '按名称或关键词找页面、游戏、Mod、工具和驱动',
+                            '按名称或关键词找页面、游戏和功能',
                             style: context.body(
                               size: CitroType.meta,
                               color: c.inkSoft,
@@ -89,7 +89,7 @@ class SearchPage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.x2),
-                          const GlobalSearch(hint: '页面 / 游戏 / Mod / 工具'),
+                          const GlobalSearch(hint: '页面 / 游戏 / 功能'),
                           if (kIsWeb ||
                               defaultTargetPlatform == TargetPlatform.windows ||
                               defaultTargetPlatform ==
@@ -116,7 +116,6 @@ class SearchPage extends StatelessWidget {
                         children: [
                           for (final item in const [
                             ('小游戏', '15 款原生小游戏'),
-                            ('资源库', 'Mod / 工具 / 外设驱动'),
                             ('食谱日记', '菜谱 / 冰箱 / 购物清单'),
                             ('Citro 社区', '动态 / 评论 / 消息'),
                             ('效率工具', '番茄钟 / 天气 / 打卡'),

@@ -6,8 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../calendar/calendar_store.dart';
+import '../checkin/checkin_models.dart';
 import '../checkin/checkin_store.dart';
 import '../data/cards.dart';
+import '../data/fortunes.dart';
 import '../ledger/ledger_store.dart';
 import '../todo/todo_store.dart';
 import '../mbti/store.dart';
@@ -20,6 +22,7 @@ import '../services/notifications.dart';
 import '../services/push_notifications.dart';
 import '../services/weather_api.dart';
 import '../theme/glass.dart';
+import '../utils/lunar.dart';
 
 /// 服务端抽好的具体签位置，必须是 0..5；旧响应没有这个字段时返回 null。
 int? _fortuneSlotValue(Object? raw) {
@@ -1180,6 +1183,57 @@ class AppState extends ChangeNotifier {
       h = (h * 0x01000193) & 0x7fffffff;
     }
     return '$gid-${h.toRadixString(36)}';
+  }
+
+  bool _autoCheckinRunning = false;
+  String? _autoCheckinStamp;
+
+  /// 每天第一次打开 App（或切到新账号）时自动完成当天的签到。
+  ///
+  /// 只补一条当天的打卡记录，不替用户行动、不写总结、不弹窗；
+  /// 已经签过到就跳过。失败留给下次启动再试，不打扰用户。
+  Future<void> autoCheckinToday() async {
+    final stamp = '$_todayKey:$_fortuneOwner';
+    if (_autoCheckinRunning || _autoCheckinStamp == stamp) return;
+    _autoCheckinRunning = true;
+    try {
+      final store = CheckinStore.instance;
+      await store.ensureInit(account: user?.name);
+      if (store.today != null) {
+        _autoCheckinStamp = stamp;
+        return;
+      }
+      final idx = await drawFortuneIdx();
+      if (store.today != null) {
+        _autoCheckinStamp = stamp;
+        return;
+      }
+      final day = DateTime.now();
+      final festId = festivalIdOf(day);
+      final fest = festId != null ? kFestivalFortunes[festId] : null;
+      final fortune =
+          fest ??
+          fortuneForDay(
+            idx,
+            day,
+            salt: fortuneTransferUsed ? 1 : 0,
+            slot: todayFortuneSlot,
+            owner: _fortuneOwner,
+          );
+      await store.syncTodaySnapshot(
+        signId: fortune.signId ?? 'fest-${festId ?? 'day'}',
+        signTitle: fortune.name,
+        levelIndex: checkinLevelIndex(fortune),
+        kind: fortune.kind ?? 'tiny',
+        transferUsed: fortuneTransferUsed,
+        actionText: '',
+      );
+      _autoCheckinStamp = stamp;
+    } catch (_) {
+      // 自动签到失败不提示，下次启动再试。
+    } finally {
+      _autoCheckinRunning = false;
+    }
   }
 
   Future<int> drawFortuneIdx() async {

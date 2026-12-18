@@ -4,7 +4,7 @@
 > 后续发版只维护这一份：更新第 1 节的版本号，在第 2 / 5 节补充当次改动，
 > 并在第 7 节历史表追加一行即可。
 >
-> 当前版本：`3.9.5+3905` · 更新日期：2026-12-01
+> 当前版本：`4.2.1218+5418` · 更新日期：2026-12-18
 
 ## 1. 当前版本与工程状态
 
@@ -13,18 +13,18 @@
 
 | 项目 | 值 | 位置 |
 | --- | --- | --- |
-| Flutter 版本号 | `3.9.5+3905` | `flutter/pubspec.yaml` |
-| Flutter SDK | 3.50.1 stable / Dart 3.14.0（Impeller 默认） | `C:\Android\flutter`（Mac 需同版本） |
+| Flutter 版本号 | `4.2.1218+5418` | `flutter/pubspec.yaml` |
+| Flutter SDK | 3.50.1 stable / Dart 3.14.0（Impeller 默认） | `C:\webflu\flutter_sdk\flutter`（Mac 需同版本） |
 | Bundle ID | `com.chimu.crew` | `flutter/ios/Runner.xcodeproj/project.pbxproj` |
-| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 3.9.5 | `flutter/ios/Runner/Info.plist` |
-| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 3905 | `flutter/ios/Runner/Info.plist` |
+| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 4.2.1218 | `flutter/ios/Runner/Info.plist` |
+| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 5418 | `flutter/ios/Runner/Info.plist` |
 | 最低系统 | iOS 15.0 | `flutter/ios/Podfile` |
 | 高刷开关 | `CADisableMinimumFrameDurationOnPhone = true` | `flutter/ios/Runner/Info.plist` |
 | 出口合规 | `ITSAppUsesNonExemptEncryption = false` | `flutter/ios/Runner/Info.plist` |
 | 计时 Live Activity | `CitroTimerWidget` | `flutter/ios/CitroTimerWidget` |
 
 已同步 `ios/Flutter/Generated.xcconfig` 与 `ios/Flutter/flutter_export_environment.sh` 的
-`FLUTTER_BUILD_NAME=3.9.5`、`FLUTTER_BUILD_NUMBER=3905`。
+`FLUTTER_BUILD_NAME=4.2.1218`、`FLUTTER_BUILD_NUMBER=5418`。
 
 ## 2. 当前功能面与端侧能力
 
@@ -83,25 +83,31 @@
   深色 `#1E1A18`；品牌块另有 `LaunchBrandDark` 深色变体（墨色文字、深底胶囊）。
   两套资源都由 `flutter/tool/make_launch_images.py` 生成（logo 与圆体字取自 App
   资源），改配色 / 字号后重跑脚本即可，不要手工改 PNG。
-- iPad 侧栏与 Windows 完全对齐：首页、计划、游戏、社区、资源库、全站搜索、CiCi；
+- iPad 侧栏与 Windows 完全对齐：首页、计划、游戏、社区、CiCi；
   「我的」只由底部头像卡打开，不再单独占一项。
-- iPad 的资源库 Tab 仍隐藏外设驱动板块（`ResPage.hideDrivers`）。
 
-### 2.6 游戏页手机竖屏顶栏
+### 2.7 4.2.1218 预打包检查
+
+- 资源库从各端移除：主导航、桌面 / iPad 侧栏、首页入口、全站搜索与相关路由全部下线。
+- 听隅、食谱日记桌面端布局与待办页统一，修复窄窗口下侧栏文字折行和底部被裁切。
+- 每日打卡升级：「做一件好事」、签文质量升级、移除趣签、「今日总结」、每日首次打开自动签到。
+- 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `4.2.1218 / 5418`。
+
+### 2.7.1 游戏页手机竖屏顶栏
 
 - 手机竖屏（宽 ≤ 600 且高 > 宽）所有 `GameScaffold` 游戏启用紧凑顶栏：游戏名靠左，
   错误 / 用时 / 最佳等只读读数缩小收进顶栏右侧；平板、桌面与横屏保持居中标题 + 读数卡。
 - 读数按真实文本宽度排布，放不下时自动折到标题下方一行；难度条与棋盘之间留 24dp 间距。
 - 淘气小球、跳一跳这类自定义 `hud:` 页面显式提供 `hudStats`，其余游戏从 `pills` 自动提取。
 
-### 2.7 3.9.5 预打包检查
+### 2.9（历史）3.9.5 预打包检查
 
 - 修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失：路由层与卡片转场层不再把 `CitroGlassGroup` 盖在页面自绘沉浸背景之上（改为每块玻璃自抓背景），从首页卡片进入的页面同样恢复。
 - 修复食谱日记卡片底边 1px 溢出（`cook_page.dart` 网格 `mainAxisExtent` 70→76）。
 - 优化横屏 / 桌面浅色背景下的玻璃可读性（冷灰本体 + 深色发丝描边，横屏纯色底垫淡背景），近白底上层次更清晰。
 - 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `3.9.5 / 3905`。
 
-### 2.7.1（历史）3.9.3 预打包检查
+### 2.9.1（历史）3.9.3 预打包检查
 
 - 升级 Flutter 3.50.1（Dart 3.14.0、Impeller 默认引擎）：`package:flutter/material.dart` 全量迁移到
   `package:material_ui/material_ui.dart`，`cupertino.dart` 迁移到 `package:cupertino_ui/cupertino_ui.dart`。
@@ -112,7 +118,7 @@
   iOS 侧需在 Mac 上执行 `cd ios && pod install --repo-update` 重建 Pods（mobile_scanner 7 要求 iOS 12+，项目 15.0 满足）。
 - 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `3.9.3 / 3903`。
 
-### 2.8 3.6.0 预打包检查
+### 2.10（历史）3.6.0 预打包检查
 
 - 依恋测试（十二系亲密关系测评）接入 CiCi 个性化分析与结果长图二维码分享（`KeiAi`、`KeiShareCard`）。
 - MBTI 测评接入作答效度审计（`MbtiAudit` 与单题答题节奏采集，结果页新增测量效度审计卡片）。
@@ -121,7 +127,7 @@
 - 沿用 3.5.1 的天气/心情弹窗与天气卡字号调整。
 - 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `3.5.2 / 3502`。
 
-### 2.9 3.5.1 预打包检查
+### 2.11（历史）3.5.1 预打包检查
 
 - 天气详情、心情详情弹窗提高玻璃模糊并加深深色模式填充，次级文字更清晰。
 - 首页天气卡标签、城市、描述与体感/湿度字号整体放大，窄卡自适应不溢出。
@@ -129,7 +135,7 @@
 - 沿用 3.3.5 的测试中心 / 十二系测评、MBTI 测试档案、登录注册改版与全局玻璃/游戏卡片视觉。
 - 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `3.5.1 / 3501`。
 
-### 2.10 3.3.5 预打包检查
+### 2.12（历史）3.3.5 预打包检查
 
 - 新增「测试中心」：十二系亲密关系测评（40 题 / 5 维 / 12 原型，600 次蒙特卡洛稳定率），结果页含五维雷达、成人依恋平面、Curran 效度审计与关系动力学。
 - MBTI 图鉴入口移除，历史结果改为「测试档案」内联回顾；档案随账号云端同步。
@@ -138,7 +144,7 @@
 - 游戏卡片与游戏页视觉优化，桌面、平板与手机布局更统一。
 - 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `3.3.5 / 3305`。
 
-### 2.11 3.3.1 预打包检查
+### 2.13（历史）3.3.1 预打包检查
 
 - 每日一签取消同级签按日期轮换，等级与具体签位独立随机；旧三段缓存会在首次读取时补随机签位并升级。
 - 签文改为七段文本流式协议，签题、诗、读签、关键词、今日一小步、忌与便签逐段返回。
@@ -146,7 +152,7 @@
 - 社区取消 200 字限制，长文按真实渲染宽度超过五行折叠，可展开 / 收起。
 - 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `3.3.1 / 3301`。
 
-### 2.12 3.3.0 预打包检查
+### 2.14（历史）3.3.0 预打包检查
 
 - MBTI 96 题测试、结果人格切片与二维码分享卡已进入 iOS 共用 Flutter 页面。
 - 每日打卡升级：趣签筒、今日一签、晚间回签与七日成卷；手机签印改为独立朱砂色文字印记。
@@ -171,7 +177,7 @@ bash ios/build_ipa.sh
 ```bash
 flutter build ipa --release \
   --export-method app-store \
-  --dart-define=APP_VERSION=3.9.5
+  --dart-define=APP_VERSION=4.2.1218
 ```
 
 产物：`flutter/build/ios/ipa/*.ipa`。
@@ -179,22 +185,20 @@ flutter build ipa --release \
 ## 4. 产物归档与上传
 
 ```bash
-cp build/ios/ipa/*.ipa "../IPA/Citro-v3.9.5-unsigned.ipa"
-shasum -a 256 "../IPA/Citro-v3.9.5-unsigned.ipa"
+cp build/ios/ipa/*.ipa "../IPA/Citro-v4.2.1218-unsigned.ipa"
+shasum -a 256 "../IPA/Citro-v4.2.1218-unsigned.ipa"
 
-curl -X PUT -T "IPA/Citro-v3.9.5-unsigned.ipa" \
-  -H "Content-Type: application/octet-stream" \
-  "https://obs.citro.cn/IPA/Citro-v3.9.5-unsigned.ipa"
+scp "IPA/Citro-v4.2.1218-unsigned.ipa" \
+  root@191.40.41.126:/www/wwwroot/obs.citro.cn/IPA/
 ```
 
 ## 5. 发版前验证
 
-1. `CFBundleShortVersionString` 为 `3.9.5`，`CFBundleVersion` 为 `3905`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
+1. `CFBundleShortVersionString` 为 `4.2.1218`，`CFBundleVersion` 为 `5418`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
 2. 真机走查：
    - 冷启动首屏是奶米底 logo 启动页（与 Flutter 启动页同款），不再出现旧猫咪插画；
    - 系统深色模式下冷启动是深底变体，浅色模式下是奶米底，两套都不会裁切 logo；
-   - iPad 侧栏包含首页、计划、游戏、社区、资源库、全站搜索、CiCi，且没有「我的」项；
-   - iPad 的资源库 Tab 不显示外设驱动板块；
+   - iPad 侧栏包含首页、计划、游戏、社区、CiCi，且没有「我的」项；
    - 我的页快捷区不再出现「编辑资料」，点击顶部头像仍可编辑资料；
    - 主题胶囊更短，下拉菜单选项完整显示；
    - 侧栏底部头像能显示真实头像，加载时先显示昵称首字；
@@ -213,7 +217,7 @@ curl -X PUT -T "IPA/Citro-v3.9.5-unsigned.ipa" \
 
 - Windows 无法执行 `flutter build ipa` 或 `xcodebuild archive`，
   `ios/build_ipa.sh` 会在非 Darwin 环境直接退出。
-- 因此 `IPA/` 目录不新增二进制；Android / Windows / Web 三端在 Windows 侧完成构建与 OBS 同步。
+- 因此 `IPA/` 目录不新增二进制；Android / Windows / Web 三端在 Windows 侧完成构建并上传到香港服务器。
 
 ## 7. 历史版本记录
 
@@ -249,3 +253,4 @@ curl -X PUT -T "IPA/Citro-v3.9.5-unsigned.ipa" \
 | 3.6.0 | 版本号与 iOS 构建配置同步到 `3.6.0+3600`；依恋测试接入 CiCi 分析与长图分享，MBTI 接入作答效度审计，全局毛玻璃与深色通透度调校；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
 | 3.9.3 | 版本号与 iOS 构建配置同步到 `3.9.3+3903`；升级 Flutter 3.50.1（Impeller、Dart 3.14）并完成 material_ui / cupertino_ui 迁移；横屏全局背景改纯白 / 纯黑；iPad 11″ 竖屏接入电脑端侧栏布局与玻璃分组；插件升级 mobile_scanner 7 / file_picker 13 / share_plus 13 / package_info_plus 10；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
 | 3.9.5 | 版本号与 iOS 构建配置同步到 `3.9.5+3905`；修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失（路由层与卡片转场层不再把玻璃层盖在页面背景之上），修复食谱日记卡片 1px 溢出，优化横屏 / 桌面浅色玻璃层次；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
+| 4.2.1218 | 版本号与 iOS 构建配置同步到 `4.2.1218+5418`；资源库从各端移除；听隅 / 食谱日记桌面布局与待办统一；打卡升级为「做一件好事」「今日总结」并移除趣签、每日首次打开自动签到；IPA 由 TestFlight CI 按 tag 构建上传。 |

@@ -507,6 +507,7 @@ class _SplashGateState extends State<SplashGate> {
   bool _enterMain = false;
   bool _pendingProfilePrompt = false;
   String? _error;
+  String _openingName = '';
   Future<void>? _enterFuture;
   bool _wasLoggedIn = false;
   Completer<void>? _sessionSignal;
@@ -536,6 +537,9 @@ class _SplashGateState extends State<SplashGate> {
     try {
       await AppState.instance.init().timeout(const Duration(seconds: 10));
       _booted = true;
+      _openingName = AppState.instance.loggedIn
+          ? AppState.instance.user?.name ?? ''
+          : '';
     } catch (e) {
       _booted = false;
       _error = '$e';
@@ -553,8 +557,13 @@ class _SplashGateState extends State<SplashGate> {
     final waitSession = needSessionWait
         ? _waitForSession(const Duration(milliseconds: 500))
         : Future<void>.value();
-    // 启动插画只做短暂遮罩：450ms 足够盖住首帧底色，又不把冷启拖长。
-    final minSplash = !kIsWeb && (platform.isWindows || platform.isAndroid)
+    // 启动插画只做短暂遮罩。Windows 有一段「好久不见」开场：品牌出现、问候
+    // 浮现再交给主界面，留足 1.6s 才好看；Android 保持原样，450ms 盖住底色。
+    final minSplash = kIsWeb
+        ? Duration.zero
+        : platform.isWindows
+        ? const Duration(milliseconds: 1600)
+        : platform.isAndroid
         ? const Duration(milliseconds: 450)
         : Duration.zero;
     final splashRemaining = minSplash - DateTime.now().difference(startedAt);
@@ -658,7 +667,12 @@ class _SplashGateState extends State<SplashGate> {
     final Widget child;
     final debugPreview = _debugPreview;
     if (!_ready) {
-      child = const SplashScreen(key: ValueKey('splash'));
+      child = platform.isWindows
+          ? _WindowsOpeningScreen(
+              key: const ValueKey('splash'),
+              name: _openingName,
+            )
+          : const SplashScreen(key: ValueKey('splash'));
     } else if (!_booted) {
       child = _BootError(
         error: _error,
@@ -789,6 +803,225 @@ class _BootError extends StatelessWidget {
   }
 }
 
+/// Windows 的打开动画：借鉴「瓦语通」的开场页。
+///
+/// 奶米底上浮着三团柔光，logo 先弹出来，随后「好久不见，某某！」逐字
+/// 浮现，最后交给主界面。只在 Windows 用；其他平台的 SplashScreen 不动。
+class _WindowsOpeningScreen extends StatefulWidget {
+  final String name;
+  const _WindowsOpeningScreen({super.key, this.name = ''});
+
+  @override
+  State<_WindowsOpeningScreen> createState() => _WindowsOpeningScreenState();
+}
+
+class _WindowsOpeningScreenState extends State<_WindowsOpeningScreen>
+    with TickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+  );
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3600),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (CitroMotion.reduced(context)) {
+      _intro.value = 1;
+      return;
+    }
+    unawaited(_intro.forward());
+    unawaited(_drift.repeat(reverse: true));
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    _drift.dispose();
+    super.dispose();
+  }
+
+  String get _greeting {
+    final name = widget.name.trim();
+    return name.isEmpty ? '你好，欢迎来到 Citro' : '好久不见，$name！';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final size = MediaQuery.sizeOf(context);
+    final compact = size.width < 720;
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0, -.15),
+                radius: 1.2,
+                colors: [
+                  c.tintYellow.withValues(alpha: c.tintYellow.a * 150 / 255),
+                  c.bg,
+                ],
+                stops: const [0, .82],
+              ),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _drift,
+            builder: (context, _) {
+              final phase = Curves.easeInOut.transform(_drift.value);
+              final shift = Offset(0, 18 * (phase * 2 - 1));
+              return Stack(
+                children: [
+                  Positioned(
+                    left: -120,
+                    top: size.height * .10,
+                    child: Transform.translate(
+                      offset: shift,
+                      child: _Blob(
+                        color: c.tintBlue,
+                        size: 520,
+                        alpha: 80,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: -110,
+                    top: size.height * .28,
+                    child: Transform.translate(
+                      offset: -shift,
+                      child: _Blob(
+                        color: c.tintPink,
+                        size: 480,
+                        alpha: 75,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: size.width * .26,
+                    bottom: -150,
+                    child: Transform.translate(
+                      offset: shift,
+                      child: _Blob(
+                        color: c.tintYellow,
+                        size: 520,
+                        alpha: 70,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          Center(
+            child: AnimatedBuilder(
+              animation: _intro,
+              builder: (context, _) {
+                final logo = const Interval(
+                  0,
+                  .55,
+                  curve: CitroMotion.easeOut,
+                ).transform(_intro.value);
+                final greet = const Interval(
+                  .30,
+                  .82,
+                  curve: CitroMotion.easeOut,
+                ).transform(_intro.value);
+                final sub = const Interval(
+                  .48,
+                  .92,
+                  curve: CitroMotion.easeOut,
+                ).transform(_intro.value);
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Opacity(
+                      opacity: logo,
+                      child: Transform.translate(
+                        offset: Offset(0, 20 * (1 - logo)),
+                        child: Transform.scale(
+                          scale: .86 + .14 * logo,
+                          child: SizedBox(
+                            width: 156,
+                            height: 156,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Container(
+                                  width: 140,
+                                  height: 140,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        c.accentLt.withAlpha(85),
+                                        c.accentLt.withAlpha(0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                Image.asset(
+                                  'assets/images/logo.webp',
+                                  width: 116,
+                                  height: 116,
+                                  fit: BoxFit.contain,
+                                  cacheWidth: 280,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Opacity(
+                      opacity: greet,
+                      child: Transform.translate(
+                        offset: Offset(0, 16 * (1 - greet)),
+                        child: Text(
+                          _greeting,
+                          textAlign: TextAlign.center,
+                          style: context.heading(
+                            size: compact ? 30 : 40,
+                            weight: CitroType.strong,
+                            color: c.ink,
+                            letterSpacing: .5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Opacity(
+                      opacity: sub,
+                      child: Text(
+                        '今天也要开心',
+                        style: context.body(
+                          size: CitroType.bodyLg,
+                          color: c.inkSoft,
+                          letterSpacing: 3,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -834,7 +1067,12 @@ class _SplashScreenState extends State<SplashScreen>
       _enter.value = 1;
       return;
     }
-    unawaited(_enter.forward());
+    unawaited(
+      _enter.forward().then((_) {
+        // 入场完成后停掉呼吸光晕：启动页停留期间不再每帧重绘 logo。
+        if (mounted) _breath.stop();
+      }),
+    );
     unawaited(_breath.repeat(reverse: true));
     unawaited(_dots.repeat());
   }
@@ -891,9 +1129,10 @@ class _SplashScreenState extends State<SplashScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AnimatedBuilder(
-                      animation: Listenable.merge([_enter, _breath]),
-                      builder: (context, _) {
+                    RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([_enter, _breath]),
+                        builder: (context, _) {
                         final t = CitroMotion.easeOut.transform(_enter.value);
                         final breath = Curves.easeInOut.transform(
                           _breath.value,
@@ -953,7 +1192,8 @@ class _SplashScreenState extends State<SplashScreen>
                             ),
                           ),
                         );
-                      },
+                        },
+                      ),
                     ),
                     const SizedBox(height: 28),
                     FadeTransition(
@@ -1097,28 +1337,35 @@ class _LoadingDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List.generate(3, (i) {
-            final t = (controller.value - i * .18) % 1.0;
-            final wave = math.sin(t * math.pi);
-            return Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: color.withAlpha((70 + 160 * wave).round()),
-                shape: BoxShape.circle,
-              ),
-            );
-          }),
-        );
-      },
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: const Size(45, 7),
+        painter: _LoadingDotsPainter(controller, color),
+      ),
     );
   }
+}
+
+class _LoadingDotsPainter extends CustomPainter {
+  final Animation<double> controller;
+  final Color color;
+
+  _LoadingDotsPainter(this.controller, this.color) : super(repaint: controller);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    for (var i = 0; i < 3; i++) {
+      final t = (controller.value - i * .18) % 1.0;
+      final wave = math.sin(t * math.pi);
+      paint.color = color.withAlpha((70 + 160 * wave).round());
+      canvas.drawCircle(Offset(3.5 + i * 15, 3.5), 3.5, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LoadingDotsPainter old) =>
+      old.color != color || old.controller != controller;
 }
 
 /// 已登录但背景还在预载时的过渡页：避免直接闪出半加载的主界面。

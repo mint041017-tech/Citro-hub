@@ -1,5 +1,4 @@
 import 'package:citro/pages/games_page.dart';
-import 'package:citro/pages/res_page.dart';
 import 'package:citro/services/platform.dart' as platform;
 import 'package:citro/services/prefs.dart';
 import 'package:citro/state/app_state.dart';
@@ -30,56 +29,6 @@ void main() {
       ..guestName = '游客·Windows';
   });
 
-  testWidgets('resource grid expands to three columns on wide desktop', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _host(
-        const CitroLayoutScope(
-          contentWidth: 992,
-          tabletNav: true,
-          child: ResPage(embedded: true),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    final grid = tester.widget<GridView>(find.byType(GridView).first);
-    final delegate =
-        grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-    expect(delegate.crossAxisCount, 3);
-    // 资源库的「返回首页」按钮已按需求去掉，页头只剩标题。
-    expect(find.text('首页'), findsNothing);
-    expect(find.text('资源库'), findsOneWidget);
-    expect(find.textContaining('Windows 桌面'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('resource grid stays two columns in a narrow window', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _host(
-        const CitroLayoutScope(
-          contentWidth: 760,
-          tabletNav: false,
-          child: ResPage(embedded: true),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    final grid = tester.widget<GridView>(find.byType(GridView).first);
-    final delegate =
-        grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-    expect(delegate.crossAxisCount, 2);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('desktop sidebar exposes the destinations', (tester) async {
     tester.view.physicalSize = const Size(208, 560);
     tester.view.devicePixelRatio = 1;
@@ -92,9 +41,9 @@ void main() {
     expect(find.text('游戏'), findsOneWidget);
     expect(find.text('社区'), findsOneWidget);
     expect(find.text('计划'), findsOneWidget);
-    // Windows / iPad 共用同一套侧栏：资源库与 CiCi 直接进栏，
+    // Windows / iPad 共用同一套侧栏：CiCi 直接进栏，资源库已移除，
     // 不再有「我的」入口和分组标题（「我的」只由底部头像卡打开）。
-    expect(find.text('资源库'), findsOneWidget);
+    expect(find.text('资源库'), findsNothing);
     expect(find.text('CiCi'), findsOneWidget);
     expect(find.text('我的'), findsNothing);
     expect(find.text('逛一逛'), findsNothing);

@@ -23,7 +23,7 @@ class GamesPage extends StatelessWidget {
     final layout = CitroLayoutScope.maybeOf(context);
     final width = layout?.contentWidth ?? MediaQuery.sizeOf(context).width;
     final tabletNav = layout?.tabletNav ?? false;
-    // 宽屏网页与桌面端一致：更宽的画布、同样大的游戏卡，不再附赠资源库入口。
+    // 宽屏网页与桌面端一致：更宽的画布、同样大的游戏卡。
     // 已经进了桌面壳（tabletNav，Web 横屏 / Windows / 平板横屏）时不再挂网页返回胶囊。
     final desktopWeb = kIsWeb && !tabletNav && width >= 1025;
     final wideDesktop = tabletNav || desktopWeb;

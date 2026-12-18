@@ -76,7 +76,7 @@ void main() {
 ${_good['read']}
 @@关键词
 先发初版、少改两遍、留补的余地
-@@今日一小步
+@@做一件好事
 把桌角的三张纸叠好
 @@忌
 再改第四遍
@@ -105,10 +105,10 @@ ${_good['read']}
 ${_good['read']}
 @@关键词
 先发初版、少改两遍、留补的余地
-@@今日一小步
+@@做一件好事
 把桌角的三张纸叠好
 ''';
-    final beforeStep = raw.substring(0, raw.indexOf('@@今日一小步'));
+    final beforeStep = raw.substring(0, raw.indexOf('@@做一件好事'));
     final partial = parseSegmentedSign(beforeStep, partial: true)!;
     expect(partial.read, contains('第四遍'));
     expect(partial.doText, isEmpty);
@@ -124,7 +124,7 @@ ${_good['read']}
     expect(parseAiSign(raw)?.title, '先递一句话');
   });
 
-  test('今日一小步拒绝要人、要出门、要买东西的动作', () {
+  test('做一件好事拒绝要人、要出门、要买东西的动作', () {
     expect(isReasonableStep('给妈妈发一句今天到家了'), isFalse);
     expect(isReasonableStep('把清单上最小的一件事交给同事'), isFalse);
     expect(isReasonableStep('下楼走十分钟再回来'), isFalse);
@@ -144,7 +144,7 @@ ${_good['read']}
     final day = DateTime(2026, 11, 20);
     final a = fortuneForDay(6, day);
     final b = fortuneForDay(1, day);
-    expect(FortuneAi.cacheKey(a, day), 'citro_fortune_ai_2026-11-20_6');
-    expect(FortuneAi.cacheKey(b, day), 'citro_fortune_ai_2026-11-20_1');
+    expect(FortuneAi.cacheKey(a, day), 'citro_fortune_ai_v2_2026-11-20_6');
+    expect(FortuneAi.cacheKey(b, day), 'citro_fortune_ai_v2_2026-11-20_1');
   });
 }

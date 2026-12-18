@@ -72,8 +72,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('今日小事'), findsOneWidget);
-    expect(find.text('今日一小步'), findsOneWidget);
+    expect(find.text('今日好事'), findsOneWidget);
+    expect(find.text('做一件好事'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     CheckinStore.instance.resetForTest();
@@ -120,13 +120,13 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('签文'), findsOneWidget);
-    expect(find.text('今日小事'), findsOneWidget);
-    await tester.tap(find.text('今日小事'));
+    expect(find.text('做一件好事'), findsWidgets);
+    await tester.tap(find.text('做一件好事').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
-    expect(find.text('今日一小步'), findsOneWidget);
-    expect(find.text('晚间回签'), findsOneWidget);
+    expect(find.text('做一件好事'), findsWidgets);
+    expect(find.text('今日总结'), findsOneWidget);
     expect(find.text('抽到下签了？还有一次转运机会'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

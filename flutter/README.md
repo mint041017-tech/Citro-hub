@@ -11,7 +11,6 @@ Android / iOS / Windows 使用内嵌 WebView（Windows 为 WebView2）。
 - 社区：登录/注册、发帖（图文/语音/匿名）、点赞/抱抱/评论回复、收件箱、搜索与筛选
 - 食谱日记：食谱库、广场、找菜、冰箱、购物清单、今天吃什么、分步编辑 / 计时 / 下厨日记
 - 星象：每日运势、幸运指数与 AI 星语；抽签、灵敏度换算、我的、笔记、资料修改、深浅主题
-- 「资源库」：Mod / 工具 / 外设驱动聚合页（iPad 从游戏页底部入口进入；Windows 侧栏/底栏直接进入）
 - Windows 桌面端：iPad 同款界面与动效、无边框自绘标题栏、单实例、多比例布局、全站搜索、应用内更新
 
 ## 构建
@@ -108,5 +107,4 @@ Release 产物为 `build/web/`。桌面宽屏使用侧栏，窄屏使用底部�
 - **桌面多窗口 API**（`RegularWindow`→`Window`、`shrinkWrap` 取代 `sizedToContent`）：项目未用多窗口，等真正需要时按新名称写。
 - **Flutter GPU 2D texture array**：液态玻璃/精灵批渲染可省 draw call，但现有 `liquid_glass_renderer` 1.0.0-dev.3 未暴露该能力，需跟进上游再评估。
 - **material_ui / cupertino_ui 迁移**已在本次升级完成（见上文）。
-
 

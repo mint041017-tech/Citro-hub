@@ -388,10 +388,10 @@ class CheckinStore extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // 晚间回签
+  // 今日总结
   // ---------------------------------------------------------------------------
 
-  /// 保存回签。返回更新后的记录；没有当天记录时返回 null。
+  /// 保存今日总结。返回更新后的记录；没有当天记录时返回 null。
   Future<CheckinDayEntry?> saveReflection({
     String? date,
     String? mood,
@@ -412,7 +412,7 @@ class CheckinStore extends ChangeNotifier {
       updatedAt: now,
     );
 
-    // 心事签 / 灵感签的自动验证就是「保存一句心情或回签」。
+    // 心事签 / 灵感签的自动验证就是「保存一句心情或今日总结」。
     var completeActionToo = false;
     if (next.actionStatus == CheckinActionStatus.pending &&
         (next.kind == 'heart' || next.kind == 'idea')) {
@@ -685,7 +685,7 @@ class CheckinStore extends ChangeNotifier {
     _busySync = false;
     syncing = false;
     syncFailed = run.remaining > 0 && !run.conflict;
-    syncNote = run.message ?? (run.conflict ? '有一天的回签在另一台设备上改过' : null);
+    syncNote = run.message ?? (run.conflict ? '有一天的今日总结在另一台设备上改过' : null);
     notifyListeners();
     if (run.remaining > 0 && !run.conflict && _retryCount < 3) {
       _retryCount++;

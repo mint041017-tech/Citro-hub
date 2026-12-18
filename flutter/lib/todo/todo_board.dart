@@ -67,10 +67,7 @@ class _TodoBoardState extends State<TodoBoard> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        TodoStore.instance,
-        PomodoroState.instance,
-      ]),
+      listenable: TodoStore.instance,
       builder: (context, _) {
         final store = TodoStore.instance;
         final tasks = store.tasksOn(_day);
@@ -573,19 +570,22 @@ class _TodoBoardState extends State<TodoBoard> {
   }
 
   Widget _focusStats(BuildContext context) {
-    final c = context.c;
-    final today = _focusMinutesOn(DateTime.now());
-    final week = <int>[];
-    final labels = <String>[];
-    for (var i = 6; i >= 0; i--) {
-      final d = dayOf(DateTime.now()).subtract(Duration(days: i));
-      week.add(_focusMinutesOn(d));
-      labels.add(_weekLabel(d));
-    }
-    final total = week.fold<int>(0, (s, e) => s + e);
-    return CitroFieldScope(
-      tone: FieldTone.deep,
-      child: _Panel(
+    return ListenableBuilder(
+      listenable: PomodoroState.instance,
+      builder: (context, _) {
+        final c = context.c;
+        final today = _focusMinutesOn(DateTime.now());
+        final week = <int>[];
+        final labels = <String>[];
+        for (var i = 6; i >= 0; i--) {
+          final d = dayOf(DateTime.now()).subtract(Duration(days: i));
+          week.add(_focusMinutesOn(d));
+          labels.add(_weekLabel(d));
+        }
+        final total = week.fold<int>(0, (s, e) => s + e);
+        return CitroFieldScope(
+          tone: FieldTone.deep,
+          child: _Panel(
         title: '专注',
         icon: AppIcons.target,
         minHeight: 300,
@@ -651,9 +651,11 @@ class _TodoBoardState extends State<TodoBoard> {
                 height: 96,
               ),
             ),
-          ],
+            ],
+          ),
         ),
-      ),
+      );
+      },
     );
   }
 

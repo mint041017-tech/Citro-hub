@@ -7,7 +7,7 @@ import '../theme/tokens.dart';
 import '../widgets/modal.dart';
 import '../widgets/paper.dart';
 
-/// 晚间回签弹层。
+/// 今日总结弹层。
 ///
 /// 只做两件事：选一个落点、写一句可留可不留的话。
 /// 不弹窗、不加红点、不催办；`今天先不写` 和 `收好今天` 一样大。
@@ -139,7 +139,7 @@ class _ReflectionSheetState extends State<_ReflectionSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '给今天收个尾',
+                                    '今日总结',
                                     style: context.heading(
                                       size: CitroType.titleLg,
                                     ),
@@ -218,7 +218,7 @@ class _ReflectionSheetState extends State<_ReflectionSheet> {
                                 ),
                                 const SizedBox(height: 7),
                                 Text(
-                                  '今天的一小步：${entry.actionDone ? entry.completedActionText ?? entry.actionText : entry.actionText}',
+                                  '今天的一件好事：${entry.actionDone ? entry.completedActionText ?? entry.actionText : entry.actionText}',
                                   style: context.body(
                                     size: CitroType.caption,
                                     color: c.ink2,
@@ -345,7 +345,7 @@ class _ReflectionSheetState extends State<_ReflectionSheet> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '回签只存在你的打卡记录与同步服务里，不会发到社区、CiCi 或任何公开位置。',
+                                  '今日总结只存在你的打卡记录与同步服务里，不会发到社区、CiCi 或任何公开位置。',
                                   style: context.body(
                                     size: CitroType.small,
                                     color: c.inkSoft,

@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../data/resources.dart';
 import '../games/game_registry.dart';
 import '../overlays/appreciation_sheet.dart';
 import '../overlays/coin_sheet.dart';
@@ -12,7 +10,6 @@ import '../overlays/lantern_sheet.dart';
 import '../overlays/pomodoro_sheet.dart';
 import '../pages/in_app_web.dart';
 import '../pages/me_page.dart';
-import '../pages/web_resource_actions.dart';
 import '../services/lantern_api.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
@@ -31,8 +28,6 @@ enum _SearchAction {
   coin,
   lantern,
   appreciate,
-  tool,
-  url,
 }
 
 class _SearchEntry {
@@ -42,7 +37,6 @@ class _SearchEntry {
   final String keys;
   final _SearchAction action;
   final String? target;
-  final ToolItem? tool;
 
   const _SearchEntry({
     required this.type,
@@ -51,7 +45,6 @@ class _SearchEntry {
     required this.keys,
     required this.action,
     this.target,
-    this.tool,
   });
 }
 
@@ -94,8 +87,8 @@ List<_SearchEntry> _buildSearchIndex() {
     const _SearchEntry(
       type: '页面',
       name: '我的',
-      desc: '账号资料与资源下载',
-      keys: 'me account 我的 账号 登录 资料 资源 下载',
+      desc: '账号资料与设置',
+      keys: 'me account 我的 账号 登录 资料 设置',
       action: _SearchAction.route,
       target: '/me',
     ),
@@ -173,47 +166,6 @@ List<_SearchEntry> _buildSearchIndex() {
       ),
     );
   }
-  if (!kIsWeb) {
-    // 网页端不再提供 Mod / 工具 / 驱动资源库，搜索索引也同步移除。
-    for (final mod in kMods) {
-      entries.add(
-        _SearchEntry(
-          type: 'Mod',
-          name: mod.name,
-          desc: mod.desc,
-          keys: '${mod.name} ${mod.desc} ${mod.tag} mod 模组 整合包 下载',
-          action: _SearchAction.url,
-          target: mod.url,
-        ),
-      );
-    }
-    for (final tool in kTools) {
-      entries.add(
-        _SearchEntry(
-          type: '工具',
-          name: tool.name,
-          desc: tool.desc,
-          keys: '${tool.name} ${tool.desc} ${tool.section} 工具 软件 下载',
-          action: _SearchAction.tool,
-          tool: tool,
-        ),
-      );
-    }
-    for (final driver in [...kDriversWeb, ...kDriversClient]) {
-      entries.add(
-        _SearchEntry(
-          type: '驱动',
-          name: driver.name,
-          desc: driver.client ? '外设驱动 · 客户端' : '外设驱动 · 网页配置',
-          keys:
-              '${driver.name} 驱动 外设 键盘 鼠标 耳机 网页驱动 客户端 '
-              'driver qudong ${driver.client ? 'client 客户端' : 'web 网页'}',
-          action: _SearchAction.url,
-          target: driver.url,
-        ),
-      );
-    }
-  }
   return entries;
 }
 
@@ -243,7 +195,7 @@ class GlobalSearch extends StatefulWidget {
   const GlobalSearch({
     super.key,
     this.preferBelow = false,
-    this.hint = '搜索功能 / Mod / 工具，回车必应',
+    this.hint = '搜索功能 / 游戏，回车必应',
   });
 
   @override
@@ -509,10 +461,6 @@ class _GlobalSearchState extends State<GlobalSearch>
         showLanternSheet(context);
       case _SearchAction.appreciate:
         showAppreciationSheet(context);
-      case _SearchAction.tool:
-        openCitroTool(context, entry.tool!);
-      case _SearchAction.url:
-        openCitroResource(context, entry.name, entry.target!);
     }
   }
 

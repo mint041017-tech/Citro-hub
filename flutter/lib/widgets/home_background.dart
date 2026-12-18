@@ -692,7 +692,7 @@ class _CitroBlendImageState extends State<CitroBlendImage> {
 ///
 /// 首页、计划、游戏、社区共用这一套：图很柔，只负责给页面一点情绪，
 /// 跨小时自动换。没有别的效果（模糊由外层 [CitroAmbientBackground] 加）。
-class CitroTimeBackground extends StatefulWidget {
+class CitroTimeBackground extends StatelessWidget {
   const CitroTimeBackground({super.key});
 
   /// 四个时段的背景图资源；首页双击切换没有卡面时用这一组兜底。
@@ -721,31 +721,7 @@ class CitroTimeBackground extends StatefulWidget {
   }
 
   @override
-  State<CitroTimeBackground> createState() => _CitroTimeBackgroundState();
-}
-
-class _CitroTimeBackgroundState extends State<CitroTimeBackground> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    // 每分钟看一眼，跨小时就换图。
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return const CitroBlendImage();
-  }
+  Widget build(BuildContext context) => const CitroBlendImage();
 }
 
 

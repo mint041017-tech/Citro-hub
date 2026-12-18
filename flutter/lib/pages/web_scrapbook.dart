@@ -391,7 +391,10 @@ class _WebDesktopClockState extends State<WebDesktopClock> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (!mounted || !TickerMode.getValuesNotifier(context).value.enabled) {
+        return;
+      }
+      setState(() => _now = DateTime.now());
     });
   }
 

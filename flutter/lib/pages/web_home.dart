@@ -260,7 +260,7 @@ class _WebDownloadCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'App、Mod 与工具下载 · 官方直链',
+                    'App 官方直链 · 下载安装',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.body(

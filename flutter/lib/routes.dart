@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'games/game_loader.dart';
 import 'services/platform.dart' as platform;
 import 'pages/me_page.dart';
-import 'pages/res_page.dart';
 import 'pages/root_shell.dart';
 import 'theme/crisp_page_route.dart';
 import 'theme/glass.dart';
@@ -12,7 +11,7 @@ import 'theme/motion.dart';
 import 'widgets/lazy_page.dart';
 
 // 非首屏页面全部 deferred：不进 main.dart.js，第一次打开时才下载代码分片。
-// 首页 / 计划 / 游戏 / 社区 / 资源库这五个 Tab 是静态导入（RootShell 里直接用），
+// 首页 / 计划 / 游戏 / 社区这四个 Tab 是静态导入（RootShell 里直接用），
 // 保证切 Tab 零等待。前缀统一带 Lib 后缀，避免和下面的路由常量同名。
 import 'calendar/calendar_page.dart' deferred as calendarLib;
 import 'mbti/mbti_page.dart' deferred as mbtiLib;
@@ -30,7 +29,6 @@ import 'todo/todo_page.dart' deferred as todoLib;
 class CitroRoutes {
   static const home = '/home';
   static const plan = '/plan';
-  static const resources = '/res';
   static const games = '/games';
   static const community = '/trash';
   static const cook = '/cook';
@@ -47,9 +45,8 @@ class CitroRoutes {
   static const kei = '/kei';
   static const checkinScroll = '/checkin/scroll';
 
-  // Tab 顺序与 RootShell._pageAt 一致：0 首页 / 1 计划 / 2 游戏 / 3 社区 / 4 资源库。
-  // 资源库在 Windows 侧栏里是真 Tab，其他端 /res 仍开独立页。
-  static const tabs = <String>[home, plan, games, community, resources];
+  // Tab 顺序与 RootShell._pageAt 一致：0 首页 / 1 计划 / 2 游戏 / 3 社区。
+  static const tabs = <String>[home, plan, games, community];
   static const _games = <String>{
     '/g2048',
     '/gmem',
@@ -76,8 +73,8 @@ class CitroRoutes {
     if (path == '/' || path == home) return home;
     // 异形数独已并入统一数独入口，旧链接直接落到数独模式选择。
     if (path == '/gjigsaw') return '/gsudoku';
-    // 网页端已移除资源页，旧链接直接回首页；原生端仍保留资源库。
-    if (kIsWeb && path == resources) return home;
+    // 资源库已在各端移除，旧链接直接回首页。
+    if (path == '/res') return home;
     if (tabs.contains(path) ||
         path == cook ||
         path == todo ||
@@ -186,11 +183,6 @@ class CitroRoutes {
     }
     if (route == me) {
       return CitroGlassGroup(child: const MePage());
-    }
-    // 资源库：非 Windows 直接开独立页；Windows 落进 RootShell 的第 5 个 Tab
-    // （见 CitroRoutes.tabs 与 RootShell._pageAt）。
-    if (route == resources && !platform.isWindows) {
-      return const ResPage();
     }
     if (route == play) {
       return CitroLazyPage(

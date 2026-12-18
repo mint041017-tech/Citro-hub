@@ -23,6 +23,7 @@ import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import '../theme/breakpoints.dart';
 import '../theme/motion.dart';
+import '../theme/native.dart';
 import '../theme/tokens.dart';
 import '../utils/navigation.dart';
 import '../widgets/app_image.dart';
@@ -34,6 +35,7 @@ import '../widgets/module_rail.dart';
 import '../widgets/paper.dart';
 import '../widgets/feedback.dart';
 import '../widgets/tablet_shell.dart';
+import '../widgets/tab_slide_switcher.dart';
 
 class CookPage extends StatefulWidget {
   const CookPage({super.key});
@@ -589,33 +591,12 @@ class _CookPageState extends State<CookPage> {
             (tab == 'recipes' || tab == 'square'))
           _searchAndCats(context),
         Expanded(
-          child: AnimatedSwitcher(
-            // 和主页（壳层）切 Tab 同一套节奏：新旧两页整宽并排横移，首尾相接、
-            // 不重叠、不做透明度（半透明正是之前「叠字」的来源）。
-            duration: CitroMotion.tabSlide,
-            switchInCurve: CitroMotion.tabSlideCurve,
-            switchOutCurve: CitroMotion.tabSlideCurve,
-            transitionBuilder: (child, anim) {
-              final isNew = child.key == ValueKey(bodyKey);
-              final d = isNew ? _bodyDir : -_bodyDir;
-              // 共享元素飞行时页面只淡入，位移交给封面替身。
-              if (_coverFlighting) {
-                return FadeTransition(opacity: anim, child: child);
-              }
-              return RepaintBoundary(
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: Offset(d.toDouble(), 0),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: child,
-                ),
-              );
-            },
-            layoutBuilder: (current, previous) => Stack(
-              fit: StackFit.expand,
-              children: [...previous, ?current],
-            ),
+          child: CitroTabSlideSwitcher(
+            // 和首页导航栏切 Tab 完全同一套动画：共用一段进度，新旧两页
+            // 整宽并排首尾相接，不做透明度，不再重叠。
+            direction: _bodyDir,
+            // 共享元素飞行时页面只淡入，位移交给封面替身。
+            fade: _coverFlighting,
             child: KeyedSubtree(
               key: ValueKey(bodyKey),
               child: !app.loggedIn
@@ -722,15 +703,17 @@ class _CookPageState extends State<CookPage> {
                   Positioned.fill(
                     child: Row(
                       children: [
-                        SizedBox(
-                          width: kIsWeb ? 248 : 220,
-                          child: _sideNav(context),
-                        ),
+                        _sideNav(context),
                         Expanded(
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1040),
-                              child: main,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1120,
+                                ),
+                                child: main,
+                              ),
                             ),
                           ),
                         ),
@@ -759,138 +742,33 @@ class _CookPageState extends State<CookPage> {
 
   Widget _sideNav(BuildContext context) {
     final c = context.c;
-    return CitroFloatingRailFrame(
-      child: CitroGlassPanel(
-        borderRadius: BorderRadius.circular(CitroColors.radii.card),
-        padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
-        scope: CitroGlassScope.tabBar,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 18),
-              child: Row(
-                children: [
-                  CitroGlassIconButton(
-                    icon: AppIcon(
-                      strokeSvg(AppIcons.arrowLeft, width: 2.2),
-                      size: 16,
-                      color: c.ink2,
-                    ),
-                    label: '返回',
-                    onTap: () {
-                      if (detail != null) {
-                        _closeDetail();
-                      } else {
-                        popOrHome(context);
-                      }
-                    },
-                    size: 34,
-                  ),
-                  const SizedBox(width: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      CitroColors.radii.inner,
-                    ),
-                    child: Image.asset(
-                      'assets/images/logo.webp',
-                      width: 38,
-                      height: 38,
-                      cacheWidth: 114,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '食谱日记',
-                          style: context.heading(
-                            size: CitroType.title,
-                            color: c.ink,
-                          ),
-                        ),
-                        Text(
-                          'NOMBOOK',
-                          style: context.body(
-                            size: CitroType.micro,
-                            weight: CitroType.strong,
-                            color: c.inkSoft,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            CitroDivider(),
-            const SizedBox(height: 12),
-            for (final item in _desktopNavItems)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: _sideTab(
-                  context,
-                  key: item.$1,
-                  label: item.$2,
-                  icon: item.$3,
-                ),
-              ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                '把喜欢的味道，一页页收好。',
-                style: context.body(size: CitroType.caption, color: c.inkSoft),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sideTab(
-    BuildContext context, {
-    required String key,
-    required String label,
-    required String icon,
-  }) {
-    final c = context.c;
-    final active = key == 'food' ? foodActive : tab == key;
-    return Pressable(
-      onTap: () => _switchTab(key),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          // 侧栏本身是玻璃面板：选中态用一层 ink 薄着色，不再压一块实心黑。
-          color: active ? c.ink.withValues(alpha: .12) : Colors.transparent,
-          borderRadius: BorderRadius.circular(CitroColors.radii.inner),
-        ),
-        child: Row(
-          children: [
-            AppIcon(
-              strokeSvg(icon, width: 2),
-              size: 18,
-              color: active ? c.ink : c.inkSoft,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                style: context.body(
-                  size: CitroType.label,
-                  weight: CitroType.strong,
-                  color: active ? c.ink : c.ink2,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final app = context.app;
+    final title = detail != null
+        ? detail!.name
+        : (!app.loggedIn
+              ? '食谱日记'
+              : switch (tab) {
+                  'square' => '食谱广场',
+                  'find' => '找菜',
+                  'shopping' => '购物清单',
+                  _ => '食谱库',
+                });
+    return ModuleRail(
+      title: title,
+      items: _desktopNavItems,
+      active: foodActive ? 'food' : tab,
+      onSelect: _switchTab,
+      onBack: () {
+        if (detail != null) {
+          _closeDetail();
+        } else {
+          popOrHome(context);
+        }
+      },
+      footer: '把喜欢的味道，一页页收好。',
+      selectedFg: c.accent,
+      textStyle: (size, weight, color) =>
+          context.ui(size: size, weight: weight, color: color),
     );
   }
 
@@ -923,10 +801,10 @@ class _CookPageState extends State<CookPage> {
           };
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        10,
+        tablet ? 0 : 10,
         AppSpacing.pageTop(media.width),
-        12 + CitroDesktopShell.windowControlsInset,
-        2,
+        tablet ? 0 : 12 + CitroDesktopShell.windowControlsInset,
+        tablet ? 6 : 2,
       ),
       child: Row(
         children: [
@@ -949,34 +827,33 @@ class _CookPageState extends State<CookPage> {
             ),
             const SizedBox(width: 10),
           ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  // 页面大标题：34pt 粗体，和日历 / 待办 / 账单同一档。
-                  style: context.display(
-                    size: 34,
-                    color: c.ink,
-                    letterSpacing: -0.8,
-                    height: 1.15,
+          if (!tablet || isDetail)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    // 页面大标题：34pt 粗体，和日历 / 待办 / 账单同一档。
+                    style: context.display(
+                      size: 34,
+                      color: c.ink,
+                      letterSpacing: -0.8,
+                      height: 1.15,
+                    ),
                   ),
-                ),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.body(
-                    size: CitroType.meta,
-                    color: c.accentInk,
+                  Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.body(size: CitroType.meta, color: c.inkSoft),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          if (tablet) const Spacer(),
           if (logged && !isDetail && (tab == 'recipes' || tab == 'square'))
             _glassButton(
               onTap: _newRecipe,

@@ -7,7 +7,7 @@ import 'paper.dart';
 /// `deferred import` 的页面第一次被打开时，先 await `loadLibrary()` 把代码分片
 /// 下回来，再换成真正的页面。下载期间给一个和全站同色的过渡页，避免白屏。
 ///
-/// 只给「非首屏」的页面用：首页 / 计划 / 游戏 / 社区 / 资源库这几个 Tab
+/// 只给「非首屏」的页面用：首页 / 计划 / 游戏 / 社区这几个 Tab
 /// 仍然静态编译在主包里，切 Tab 时才不会有等待。
 class CitroLazyPage extends StatefulWidget {
   /// 真正页面的加载器：内部 await 分片的 loadLibrary()，再返回页面实例。

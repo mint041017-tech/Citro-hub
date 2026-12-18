@@ -64,6 +64,7 @@ class ModuleRail extends StatelessWidget {
   final String footer;
   final Color selectedFg;
   final RailTextStyle textStyle;
+  final Widget? extra;
 
   const ModuleRail({
     super.key,
@@ -75,6 +76,7 @@ class ModuleRail extends StatelessWidget {
     required this.footer,
     required this.selectedFg,
     required this.textStyle,
+    this.extra,
   });
 
   @override
@@ -163,6 +165,7 @@ class ModuleRail extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (extra != null) ...[const SizedBox(height: 6), extra!],
               // Windows 宽屏没有底部 tab 栏（CiCi 入口在那里），补一个在侧栏。
               if (platform.isWindows) ...[
                 const SizedBox(height: 6),

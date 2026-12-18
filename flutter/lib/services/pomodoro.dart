@@ -60,6 +60,7 @@ class PomodoroState extends ChangeNotifier {
   double remain = (defaultFocusMinutes * 60).toDouble();
   bool running = false;
   bool done = false;
+  int _notifiedSecond = -1;
   DateTime? endAt;
   Timer? _ticker;
   String? notice;
@@ -211,6 +212,7 @@ class PomodoroState extends ChangeNotifier {
       if (remain >= total || remain == 0) remain = total.toDouble();
     }
     _inited = true;
+    _notifiedSecond = _displaySecond();
     _notifyAfterFrame();
     unawaited(_refreshPermission());
   }
@@ -243,6 +245,7 @@ class PomodoroState extends ChangeNotifier {
     mode = next;
     total = _secondsFor(next);
     remain = total.toDouble();
+    _notifiedSecond = _displaySecond();
     _clearNotifications();
     notifyListeners();
   }
@@ -274,6 +277,7 @@ class PomodoroState extends ChangeNotifier {
       total = _secondsFor(next);
       remain = total.toDouble();
       done = false;
+      _notifiedSecond = _displaySecond();
     }
     notifyListeners();
   }
@@ -348,6 +352,7 @@ class PomodoroState extends ChangeNotifier {
     notice = null;
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => tick());
+    _notifiedSecond = _displaySecond();
     notifyListeners();
     _syncAudio(playing: mode == 'focus' ? playWithFocus : !pauseOnBreak);
     if (!platform.isTest && notify) unawaited(_armNotifications(end));
@@ -358,6 +363,7 @@ class PomodoroState extends ChangeNotifier {
     _syncRemain();
     running = false;
     _ticker?.cancel();
+    _notifiedSecond = _displaySecond();
     _clearNotifications();
     notifyListeners();
   }
@@ -369,6 +375,7 @@ class PomodoroState extends ChangeNotifier {
     pendingNextMode = null;
     notice = null;
     remain = total.toDouble();
+    _notifiedSecond = _displaySecond();
     _clearNotifications();
     notifyListeners();
   }
@@ -378,10 +385,17 @@ class PomodoroState extends ChangeNotifier {
     _syncRemain();
     if (remain <= 0) {
       _complete();
-    } else {
-      notifyListeners();
+      return;
     }
+    // 定时器 250ms 一跳，但界面只显示整秒：跨秒才通知，避免每 250ms
+    // 重建所有监听者（首页待办卡、待办看板、悬浮球等）。
+    final sec = _displaySecond();
+    if (sec == _notifiedSecond) return;
+    _notifiedSecond = sec;
+    notifyListeners();
   }
+
+  int _displaySecond() => math.max(0, remain.ceil());
 
   void _syncRemain() {
     final end = endAt;
@@ -394,6 +408,7 @@ class PomodoroState extends ChangeNotifier {
     running = false;
     done = true;
     remain = 0;
+    _notifiedSecond = 0;
     final completedMode = mode;
     final String nextMode;
     if (completedMode == 'focus') {

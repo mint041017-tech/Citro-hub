@@ -623,7 +623,7 @@ class TodoStore extends ChangeNotifier {
             body = _leadText(lead, t.dueAt);
           case TodoKind.habit:
             title = '习惯 · ${t.title}';
-            body = '今天这一小步，别忘了';
+            body = '今天做一件好事，别忘了';
           case TodoKind.quick:
             continue;
         }
