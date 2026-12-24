@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: http:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#fbfaf9"><link rel="icon" href="data:,">
-  <title>圣诞手札 · Citro</title><link rel="stylesheet" href="./vendor/fonts/fonts.css"><link rel="stylesheet" href="./paper.css"><link rel="stylesheet" href="./citro-card.css?v=20261224-5">
+  <title>圣诞手札 · Citro</title><link rel="stylesheet" href="./vendor/fonts/fonts.css"><link rel="stylesheet" href="./paper.css"><link rel="stylesheet" href="./citro-card.css?v=20261224-6">
 </head>
 <body>
   <main data-renderer="loading">
@@ -14,6 +14,7 @@
       <canvas aria-hidden="true"></canvas>
       <article id="letter" aria-label="贺卡内页" hidden><div class="writing" tabindex="0" role="region" aria-label="内页文字"><p id="greeting"></p><p id="message"></p><p id="signature"></p></div></article>
     </div>
+    <button type="button" class="cb-zoom-reset" id="zoom-reset" hidden>还原缩放</button>
     <nav class="dock" aria-label="贺卡操作">
       <button type="button" id="toggle" aria-label="翻开贺卡" title="翻开" aria-controls="letter" aria-expanded="false" disabled>
         <svg class="icon-closed" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -44,7 +45,7 @@
     <p id="status" role="status" class="notice"></p>
   </main>
   <noscript>请启用 JavaScript 来翻开贺卡。</noscript>
-  <script type="module" src="./citro-card.js?v=20261224-5"></script>
-  <script type="module" src="./app.js?v=20261224-5"></script>
+  <script type="module" src="./citro-card.js?v=20261224-6"></script>
+  <script type="module" src="./app.js?v=20261224-6"></script>
 </body>
 </html>

@@ -113,19 +113,20 @@ export function createInsideRightBaseCanvas() {
   return canvas;
 }
 
-/** The blank insert sheet: grain, inside tint, a hairline frame (2x crisp for 3D ink). */
+/** The blank insert sheet: grain, inside tint, a hairline frame (high-res for pinch zoom). */
 export function createBlankSheetCanvas() {
-  const w = 1170;
-  const h = 1695;
+  const w = 2340;
+  const h = 3390;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
   addPaperGrain(ctx, w, h, INSIDE_TINT);
+  const s = w / 1170;
   ctx.strokeStyle = "rgba(150, 134, 118, 0.14)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(27, 27, w - 54, h - 54);
+  ctx.lineWidth = 3 * s;
+  ctx.strokeRect(27 * s, 27 * s, w - 54 * s, h - 54 * s);
   return canvas;
 }
 

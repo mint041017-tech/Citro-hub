@@ -1,5 +1,5 @@
 {
-  "version": "2026.12-card-5",
+  "version": "2026.12-card-6",
   "key": "card",
   "enabled": true,
   "tag": "圣诞限定",
@@ -8,7 +8,7 @@
   "startAt": "2026-12-01T00:00:00+08:00",
   "endAt": "2027-01-03T23:59:59+08:00",
   "mode": "web",
-  "url": "https://citro.cn/activity/xmas-card/?v=20261224-5",
+  "url": "https://citro.cn/activity/xmas-card/?v=20261224-6",
   "ctaText": "定制圣诞手札",
   "accentHex": "#B8432A",
   "softHex": "#FCEBE6",

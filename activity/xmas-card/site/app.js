@@ -23,6 +23,9 @@ function syncToggleButton() {
 function flip() {
   if (button.disabled) return;
   open = !open;
+  scene?.resetView();
+  $('#zoom-reset').hidden = true;
+  main.dataset.zoom = '1.000';
   main.dataset.open = String(open);
   $('#letter').hidden = !open;
   syncToggleButton();
@@ -31,6 +34,11 @@ function flip() {
 }
 
 function attachControls() {
+  const resetButton = $('#zoom-reset');
+  const pointers = new Map();
+  let pinch = null;
+  let suppressTap = false;
+  let flatView = { zoom: 1, x: 0, y: 0 };
   let down = null;
   let lastX = 0;
   let lastY = 0;
@@ -38,12 +46,90 @@ function attachControls() {
   let vx = 0;
   let vy = 0;
 
-  button.addEventListener('click', flip);
+  function applyView(zoom, x = 0, y = 0) {
+    main.dataset.zoom = zoom.toFixed(3);
+    if (resetButton) resetButton.hidden = zoom <= 1.02;
+    if (!scene?.getView) {
+      flatView = { zoom, x, y };
+      stage.style.transformOrigin = '0 0';
+      stage.style.transform = zoom > 1.001
+        ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${zoom.toFixed(4)})`
+        : '';
+    }
+  }
+
+  function resetZoom() {
+    scene?.resetView();
+    applyView(1, 0, 0);
+  }
+
+  function getZoom() {
+    return scene?.getView ? scene.getView().zoom : flatView.zoom;
+  }
+
+  function panView(dx, dy) {
+    if (scene?.panBy) scene.panBy(dx, dy);
+    else applyView(flatView.zoom, flatView.x + dx, flatView.y + dy);
+  }
+
+  function pinchView(scale, midDx, midDy, clientX, clientY) {
+    if (scene?.pinchBy) {
+      scene.pinchBy(scale, midDx, midDy, clientX, clientY);
+      return;
+    }
+    const nextZoom = Math.min(4, Math.max(1, flatView.zoom * scale));
+    if (nextZoom <= 1.001) { resetZoom(); return; }
+    const rect = stage.getBoundingClientRect();
+    const sx = clientX - (rect.left + rect.width / 2);
+    const sy = (rect.top + rect.height / 2) - clientY;
+    const ratio = nextZoom / flatView.zoom;
+    applyView(
+      nextZoom,
+      flatView.x * ratio + sx * (1 - ratio) + midDx,
+      flatView.y * ratio + sy * (1 - ratio) - midDy,
+    );
+  }
+
+  function pinchMetrics() {
+    const pts = [...pointers.values()];
+    const [a, b] = pts;
+    return {
+      dist: Math.max(8, Math.hypot(b.x - a.x, b.y - a.y)),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+    };
+  }
+
+  function capturePointer(id) {
+    try { stage.setPointerCapture(id); } catch {}
+  }
+
+  button.addEventListener('click', () => {
+    resetZoom();
+    flip();
+  });
+  resetButton?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    resetZoom();
+  });
 
   stage.addEventListener('pointerdown', (event) => {
     const onWriting = Boolean(event.target.closest('.writing'));
-    if (!event.isPrimary || event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (onWriting && main.dataset.renderer !== 'webgl') return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    capturePointer(event.pointerId);
+
+    if (pointers.size >= 2) {
+      suppressTap = true;
+      down = null;
+      scene?.releaseOrbit(0, 0);
+      scene?.setPointer(0, 0, false, 0, 0);
+      pinch = pinchMetrics();
+      return;
+    }
+    if (suppressTap) return;
+
     const base = scene?.getOrbit ? scene.getOrbit() : { x: 0, y: 0 };
     down = {
       x0: event.clientX,
@@ -53,16 +139,28 @@ function attachControls() {
       baseX: base.x,
       baseY: base.y,
       onWriting,
+      panning: getZoom() > 1.01,
     };
     lastX = event.clientX;
     lastY = event.clientY;
     lastT = down.t0;
     vx = 0;
     vy = 0;
-    stage.setPointerCapture(event.pointerId);
   });
 
   stage.addEventListener('pointermove', (event) => {
+    if (pointers.has(event.pointerId)) {
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (pointers.size >= 2) {
+      const next = pinchMetrics();
+      if (pinch) {
+        pinchView(next.dist / pinch.dist, next.midX - pinch.midX, next.midY - pinch.midY, next.midX, next.midY);
+      }
+      pinch = next;
+      return;
+    }
+
     const now = performance.now();
     const dt = Math.max(0.004, (now - lastT) / 1000);
     const dxStep = event.clientX - lastX;
@@ -75,6 +173,11 @@ function attachControls() {
 
     if (down) {
       down.moved = Math.max(down.moved, Math.hypot(event.clientX - down.x0, event.clientY - down.y0));
+      if (down.panning || getZoom() > 1.01) {
+        down.panning = true;
+        panView(dxStep, dyStep);
+        return;
+      }
       if (!reduced.matches && down.moved >= TAP_MOVE_PX) {
         const dx = event.clientX - down.x0;
         const dy = event.clientY - down.y0;
@@ -90,11 +193,26 @@ function attachControls() {
       return;
     }
 
-    if (event.pointerType !== 'mouse' || reduced.matches || open) return;
+    if (event.pointerType !== 'mouse' || reduced.matches || open || getZoom() > 1.01) return;
     scene?.setPointer(event.clientX, event.clientY, true, vx, vy);
   });
 
   stage.addEventListener('pointerup', (event) => {
+    pointers.delete(event.pointerId);
+    if (pointers.size >= 2) {
+      pinch = pinchMetrics();
+      suppressTap = true;
+      down = null;
+      return;
+    }
+    if (pinch) {
+      pinch = null;
+      down = null;
+      scene?.releaseOrbit(0, 0);
+      if (pointers.size === 0) suppressTap = false;
+      return;
+    }
+    if (pointers.size === 0) suppressTap = false;
     if (!down) return;
     const heldMs = performance.now() - down.t0;
     const isTap = down.moved < TAP_MOVE_PX && heldMs < TAP_MAX_MS;
@@ -102,10 +220,9 @@ function attachControls() {
     down = null;
     if (isTap) {
       if (onWriting) return;
-      // Match ChristmasCard3D.tsx: clicking the card toggles open/close directly.
       const onCard = scene?.hitCard ? scene.hitCard(event.clientX, event.clientY) : true;
-      if (onCard) flip();
-    } else if (!reduced.matches) {
+      if (onCard) { resetZoom(); flip(); }
+    } else if (!reduced.matches && getZoom() <= 1.01) {
       scene?.releaseOrbit(vx, vy);
     }
     if (event.pointerType !== 'mouse' || open) {
@@ -113,14 +230,18 @@ function attachControls() {
     }
   });
 
-  stage.addEventListener('pointercancel', () => {
+  stage.addEventListener('pointercancel', (event) => {
+    pointers.delete(event.pointerId);
     down = null;
+    if (pointers.size >= 2) pinch = pinchMetrics();
+    else pinch = null;
+    if (pointers.size === 0) suppressTap = false;
     scene?.releaseOrbit(0, 0);
     scene?.setPointer(0, 0, false, 0, 0);
   });
 
   stage.addEventListener('pointerleave', () => {
-    if (!down) scene?.setPointer(0, 0, false, 0, 0);
+    if (!down && pointers.size === 0) scene?.setPointer(0, 0, false, 0, 0);
   });
 }
 
@@ -167,8 +288,12 @@ async function load() {
     }
   } catch {}
   try {
-    const { createScene } = await import('./scene.js');
+    const { createScene } = await import('./scene.js?v=20261224-6');
     scene = await createScene($('canvas'), card);
+    scene.setViewChangeHandler?.(({ zoom }) => {
+      main.dataset.zoom = zoom.toFixed(3);
+      $('#zoom-reset').hidden = zoom <= 1.02;
+    });
     scene.setOpen(open);
     main.dataset.renderer = 'webgl';
     statusLine.textContent = '';

@@ -41,6 +41,31 @@ main[data-renderer='webgl'] #letter[data-ink] .writing { color: transparent; }
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
+.stage { touch-action: none; }
+
+.cb-zoom-reset {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  top: max(3.2rem, calc(env(safe-area-inset-top, 0px) + 2.8rem));
+  z-index: 24;
+  height: 2.2rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--dock-border);
+  background: var(--dock-bg);
+  color: var(--stone-700);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  font-family: var(--ui);
+  font-size: 0.78rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cb-zoom-reset:active { transform: scale(0.96); }
+.cb-zoom-reset[hidden],
+main[data-fan='1'] .cb-zoom-reset { display: none !important; }
+
 .cb-pill:active { transform: scale(0.96); }
 .cb-pill.primary {
   background: #b8432a;

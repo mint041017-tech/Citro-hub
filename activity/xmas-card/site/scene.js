@@ -669,8 +669,42 @@ export async function createScene(canvas, card) {
   /* Camera + framing. */
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 100);
   let stage = fitStage(CARD_W, CARD_H, CAMERA_FOV, 1);
+  let baseCamZ = stage.closedZ;
+  let viewZoom = 1;
+  let viewX = 0;
+  let viewY = 0;
+  let onViewChange = null;
+  const MIN_ZOOM = 1;
+  const MAX_ZOOM = 4;
   const raycaster = new THREE.Raycaster();
   const rayNdc = new THREE.Vector2();
+
+  function worldPerPixel(camZ = camera.position.z) {
+    const h = canvas.clientHeight || canvas.getBoundingClientRect().height || window.innerHeight || 1;
+    return (2 * camZ * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2))) / h;
+  }
+
+  function clampViewOffset() {
+    const rect = canvas.getBoundingClientRect();
+    const wpp = worldPerPixel(baseCamZ / viewZoom);
+    const halfW = (rect.width || 1) * wpp * 0.5;
+    const halfH = (rect.height || 1) * wpp * 0.5;
+    const spanX = (openTarget ? CARD_W : CARD_W * 0.5) - halfW * 0.5;
+    const spanY = CARD_H * 0.5 - halfH * 0.5;
+    viewX = THREE.MathUtils.clamp(viewX, -Math.max(0, spanX), Math.max(0, spanX));
+    viewY = THREE.MathUtils.clamp(viewY, -Math.max(0, spanY), Math.max(0, spanY));
+  }
+
+  function emitViewChange() {
+    if (onViewChange) onViewChange({ zoom: viewZoom, x: viewX, y: viewY });
+  }
+
+  function resetView() {
+    viewZoom = MIN_ZOOM;
+    viewX = 0;
+    viewY = 0;
+    emitViewChange();
+  }
 
   /* Bend buffers for the panels. */
   const bends = {
@@ -908,9 +942,11 @@ export async function createScene(canvas, card) {
 
     // Camera dollies between the closed and open framings, lifting slightly above the dock.
     const zTarget = THREE.MathUtils.lerp(stage.closedZ, stage.openZ, layoutSpring.x);
-    camera.position.x = 0;
-    camera.position.z += (zTarget - camera.position.z) * Math.min(1, dt * 8);
-    camera.position.y = stage.camYPerZ * camera.position.z;
+    baseCamZ += (zTarget - baseCamZ) * Math.min(1, dt * 8);
+    const camZ = baseCamZ / viewZoom;
+    camera.position.x = viewX;
+    camera.position.z = camZ;
+    camera.position.y = stage.camYPerZ * camZ + viewY;
 
     // Living movers on the cover.
     if (liveRt && !reducedMotion && progress < 0.95) {
@@ -1008,9 +1044,45 @@ export async function createScene(canvas, card) {
   });
 
   return {
+    getView() {
+      return { zoom: viewZoom, x: viewX, y: viewY };
+    },
+    setViewChangeHandler(fn) {
+      onViewChange = typeof fn === "function" ? fn : null;
+    },
+    resetView,
+    panBy(dxPx, dyPx) {
+      if (!Number.isFinite(dxPx) || !Number.isFinite(dyPx)) return;
+      const wpp = worldPerPixel(baseCamZ / viewZoom);
+      viewX -= dxPx * wpp;
+      viewY += dyPx * wpp;
+      clampViewOffset();
+      emitViewChange();
+    },
+    pinchBy(scaleFactor, midDxPx = 0, midDyPx = 0, midClientX, midClientY) {
+      if (!Number.isFinite(scaleFactor) || scaleFactor <= 0) return;
+      const nextZoom = THREE.MathUtils.clamp(viewZoom * scaleFactor, MIN_ZOOM, MAX_ZOOM);
+      if (nextZoom <= 1.001) {
+        resetView();
+        return;
+      }
+      const wppOld = worldPerPixel(baseCamZ / viewZoom);
+      const wppNew = worldPerPixel(baseCamZ / nextZoom);
+      const rect = canvas.getBoundingClientRect();
+      const cx = Number.isFinite(midClientX) ? midClientX : rect.left + rect.width / 2;
+      const cy = Number.isFinite(midClientY) ? midClientY : rect.top + rect.height / 2;
+      const sx = cx - (rect.left + rect.width / 2);
+      const sy = rect.top + rect.height / 2 - cy;
+      viewX += sx * (wppOld - wppNew) - midDxPx * wppNew;
+      viewY += sy * (wppOld - wppNew) - midDyPx * wppNew;
+      viewZoom = nextZoom;
+      clampViewOffset();
+      emitViewChange();
+    },
     /** Open (true) or close (false) the cover; it hinges left, spring-driven. */
     setOpen(open) {
       const next = open ? 1 : 0;
+      resetView();
       if (next === 1 && openTarget === 0) {
         triggerBurst();
         orbitX = 0;
