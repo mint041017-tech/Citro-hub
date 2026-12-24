@@ -1,6 +1,7 @@
 //! Route table. Each feature module owns its handlers and exposes `routes()`;
 //! this file only wires them together (plus the few cross-cutting endpoints).
 
+pub mod activity;
 pub mod ai;
 pub mod astro;
 pub mod auth;
@@ -29,6 +30,7 @@ use crate::{http, state::AppState, store::UploadKind, time, upload};
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .merge(activity::routes())
         .merge(ai::routes())
         .merge(astro::routes())
         .merge(auth::routes())

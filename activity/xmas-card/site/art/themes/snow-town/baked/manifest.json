@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "card": "snow-town",
+  "entries": [
+    {
+      "key": "base|snow-town|3.0|2.2",
+      "name": "base",
+      "normal": "base-normal.webp",
+      "surface": "base-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/bridge-snow.webp|360",
+      "name": "layer-bridge-snow",
+      "normal": "layer-bridge-snow-normal.webp",
+      "surface": "layer-bridge-snow-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/snowman.webp|360",
+      "name": "layer-snowman",
+      "normal": "layer-snowman-normal.webp",
+      "surface": "layer-snowman-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/streetlamp.webp|360",
+      "name": "layer-streetlamp",
+      "normal": "layer-streetlamp-normal.webp",
+      "surface": "layer-streetlamp-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/wreath-left.webp|360",
+      "name": "layer-wreath-left",
+      "normal": "layer-wreath-left-normal.webp",
+      "surface": "layer-wreath-left-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/wreath-right.webp|360",
+      "name": "layer-wreath-right",
+      "normal": "layer-wreath-right-normal.webp",
+      "surface": "layer-wreath-right-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/cloud-pair.webp|360",
+      "name": "layer-cloud-pair",
+      "normal": "layer-cloud-pair-normal.webp",
+      "surface": "layer-cloud-pair-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/top-bow.webp|360",
+      "name": "layer-top-bow",
+      "normal": "layer-top-bow-normal.webp",
+      "surface": "layer-top-bow-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/snowflake-small.webp|360",
+      "name": "layer-snowflake-small",
+      "normal": "layer-snowflake-small-normal.webp",
+      "surface": "layer-snowflake-small-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/snowflake-small.webp|360",
+      "name": "layer-snowflake-small-b",
+      "normal": "layer-snowflake-small-b-normal.webp",
+      "surface": "layer-snowflake-small-b-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/snowflake-small.webp|360",
+      "name": "layer-snowflake-small-c",
+      "normal": "layer-snowflake-small-c-normal.webp",
+      "surface": "layer-snowflake-small-c-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/snowflake-main.webp|360",
+      "name": "layer-snowflake-main",
+      "normal": "layer-snowflake-main-normal.webp",
+      "surface": "layer-snowflake-main-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-icicle.webp|360",
+      "name": "layer-star-icicle",
+      "normal": "layer-star-icicle-normal.webp",
+      "surface": "layer-star-icicle-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-icicle.webp|360",
+      "name": "layer-star-icicle-b",
+      "normal": "layer-star-icicle-b-normal.webp",
+      "surface": "layer-star-icicle-b-surface.webp"
+    }
+  ]
+}

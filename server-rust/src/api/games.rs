@@ -83,6 +83,8 @@ const GAME_IDS: &[&str] = &[
     "jigsaw:normal",
     "jigsaw:hard",
     "knockwater",
+    "winter:story",
+    "winter:endless",
 ];
 
 /// Live-presence keys use the frontend page names, a different namespace from
@@ -103,6 +105,7 @@ const LIVE_GAMES: &[&str] = &[
     "gliquid",
     "gjigsaw",
     "gknockwater",
+    "gwinter",
 ];
 
 const LIVE_TTL_MS: i64 = 20_000;

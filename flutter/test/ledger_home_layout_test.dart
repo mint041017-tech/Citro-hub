@@ -15,13 +15,17 @@ void main() {
     }
   });
 
-  test('每日一言只有一张且整宽，食谱日记整宽，两者一起收尾', () {
+  test('每日一言只有一张且整宽收底，食谱日记与听隅同尺寸并排', () {
     for (final form in HomeForm.values) {
       final slots = homeSlots(form);
       final quote = slots.where((s) => s.id == HomeCardId.quote);
       expect(quote.length, 1);
       final cook = slots.firstWhere((s) => s.id == HomeCardId.cook);
-      expect(cook.w, form.columns);
+      final tingyu = slots.firstWhere((s) => s.id == HomeCardId.tingyu);
+      expect(cook.w, tingyu.w);
+      expect(cook.h, tingyu.h);
+      expect(cook.row, tingyu.row);
+      expect(cook.right, tingyu.col);
       expect(quote.single.w, form.columns);
       expect(
         quote.single.bottom,

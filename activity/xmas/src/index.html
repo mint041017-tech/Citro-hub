@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN" id="top" data-medium="screen">
+<head>
+  <meta charset="utf-8">
+  <!-- 页头放的脚本跑过了，才说明能跑脚本；否则显示页首的提示 -->
+  <script>document.documentElement.setAttribute("data-js","")</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citro 共享圣诞树 · 把照片挂给全世界看</title>
+  <meta name="description" content="一棵会发光的圣诞树。挂上你的照片和视频，换上你的音乐，点一下树顶的星星，洒下一阵金粉">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzAzMDMwMyIvPjxwYXRoIGZpbGw9IiNkOWI3N2UiIGQ9Ik0xNiAzIDE2Ljc3IDE0LjE1IDIwLjk1IDExLjA1IDE3Ljg1IDE1LjIzIDI3IDE2IDE3Ljg1IDE2Ljc3IDIwLjk1IDIwLjk1IDE2Ljc3IDE3Ljg1IDE2IDI5IDE1LjIzIDE3Ljg1IDExLjA1IDIwLjk1IDE0LjE1IDE2Ljc3IDUgMTYgMTQuMTUgMTUuMjMgMTEuMDUgMTEuMDUgMTUuMjMgMTQuMTVaIi8+PC9zdmc+Cg==" type="image/svg+xml">
+  <!-- build:styles -->
+  <!-- build:gesture -->
+</head>
+<body>
+  <div class="xmas-nojs"><b>圣诞树要在浏览器里打开</b>这里的预览放不了动画，点右上角，选择用浏览器或其他应用打开</div>
+  <xmas-tree class="stage" data-medium="screen" data-mode="tree" data-ui-stage>
+    <canvas class="canvas" aria-hidden="true" data-tree-canvas data-ui-stage></canvas>
+    <div class="star" aria-hidden="true" data-ui-stage></div>
+    <div class="frame" aria-hidden="true" data-ui-stage></div>
+    <header class="top" data-ui-stage>
+      <p class="badge" data-ui-stage><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c.7 5 4.5 8.8 9.5 9.5-5 .7-8.8 4.5-9.5 9.5-.7-5-4.5-8.8-9.5-9.5 5-.7 8.8-4.5 9.5-9.5Z"/></svg>Citro 共享圣诞树</p>
+      <p data-ui-stage>12.25 <span class="soft" data-countdown data-ui-stage></span></p>
+    </header>
+    <div class="intro" data-ui-stage>
+      <h1 class="title" data-ui-title>
+        <span class="visually-hidden" data-ui-title>Merry Christmas</span>
+        <span class="line" style="--row: 0" aria-hidden="true" data-ui-title>Merry</span>
+        <span class="line" style="--row: 1" aria-hidden="true" data-ui-title>Christmas</span>
+      </h1>
+      <p class="greeting" hidden data-greeting data-ui-stage></p>
+      <p class="unsupported soft" data-ui-stage>这台设备画不出这棵树，换个浏览器试试</p>
+    </div>
+    <div class="corner" data-ui-stage>
+      <aside class="lens" aria-label="手势" data-ui-lens>
+        <button type="button" class="peek" data-action="lens" data-ui-lens><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ui-lens><path d="M2.5 12c1-2.8 4.5-7 9.5-7s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>显示画面</button>
+        <div class="frame" data-ui-lens>
+          <video muted playsinline data-hand-video data-ui-lens></video>
+          <canvas width="320" height="240" aria-hidden="true" data-hand-lens data-ui-lens></canvas>
+          <button type="button" class="knob hide" data-action="lens" aria-label="隐藏画面" title="隐藏画面" data-ui-lens><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ui-lens><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.5-2.4 3.7M6.6 6.6C4.6 7.9 3.1 9.9 2.5 12c1 2.8 4.5 7 9.5 7 1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+          <button type="button" class="knob tint" data-lens-color aria-pressed="false" aria-label="彩色画面" title="彩色画面" data-ui-lens><span aria-hidden="true" data-ui-lens></span></button>
+        </div>
+        <ul class="legend" data-ui-lens>
+          <li data-g="fist" data-ui-lens><span data-ui-lens>握拳</span>聚成一棵树</li>
+          <li data-g="open" data-ui-lens><span data-ui-lens>张开</span>散成星河</li>
+          <li data-g="pinch" data-ui-lens><span data-ui-lens>捏住</span>拿起照片，松开放回</li>
+          <li data-g="move" data-ui-lens><span data-ui-lens>左右移动</span>转动</li>
+        </ul>
+      </aside>
+    </div>
+    <span class="cursor" aria-hidden="true" data-ui-stage></span>
+    <div class="dock" data-ui-stage>
+      <div class="toolbar" role="toolbar" aria-label="圣诞树" data-ui-toolbar>
+        <button type="button" class="pill" data-action="mode" data-ui-pill><span class="when-tree" data-ui-toolbar><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c.7 5 4.5 8.8 9.5 9.5-5 .7-8.8 4.5-9.5 9.5-.7-5-4.5-8.8-9.5-9.5 5-.7 8.8-4.5 9.5-9.5Z"/></svg>散开</span><span class="when-galaxy" data-ui-toolbar><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 13.5h3.5L5.5 19h13l-3-5.5H19L12 3Z"/><path d="M12 19v2.5"/></svg>聚合</span></button>
+        <button type="button" class="pill" data-action="upload" data-ui-pill><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>挂照片</button>
+        <button type="button" class="pill" popovertarget="xmas-sound" data-ui-pill><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6.2l10-2.2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>声音</button>
+        <button type="button" class="pill" data-action="gesture" aria-pressed="false" data-ui-pill><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11.5V5.5a1.5 1.5 0 0 1 3 0v5"/><path d="M11 10V4a1.5 1.5 0 0 1 3 0v6"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7.5c0 4.1-2.9 7-6.6 7-2.4 0-4-1.1-5.3-3.1L3.4 13.6a1.5 1.5 0 0 1 2.5-1.6L8 14.5"/></svg>手势</button>
+        <button type="button" class="pill" popovertarget="xmas-settings" data-more data-ui-pill><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>更多</button>
+        <!-- 音乐与音效各自开关；音乐可以换成自己的，也能换回默认的八音盒。浮层浮在顶层，点别处自己收起 -->
+        <div class="menu" id="xmas-sound" popover data-ui-toolbar>
+          <button type="button" class="pill" data-action="music" aria-pressed="false" data-ui-pill>音乐</button>
+          <button type="button" class="pill" data-action="effects" aria-pressed="true" data-ui-pill>音效</button>
+          <button type="button" class="pill" data-action="track" data-ui-pill>换成我的音乐</button>
+          <button type="button" class="pill default-track" data-action="default-track" data-ui-pill>换回八音盒</button>
+          <input class="visually-hidden" type="file" accept=".mp3,.m4a,.aac,.wav,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav" tabindex="-1" aria-hidden="true" data-music-input data-ui-toolbar>
+        </div>
+        <!-- 不常用的操作：分享链接、分享文件、主题、祝福语、全屏、隐藏界面 -->
+        <div class="menu" id="xmas-settings" popover data-ui-toolbar>
+          <button type="button" class="pill" data-action="share" data-ui-pill>分享链接</button>
+          <button type="button" class="pill" data-action="export" data-ui-pill>分享文件</button>
+          <button type="button" class="pill" data-theme-open data-ui-pill>主题</button>
+          <button type="button" class="pill" data-action="greeting" data-ui-pill>祝福语</button>
+          <button type="button" class="pill" data-action="fullscreen" aria-pressed="false" data-ui-pill>全屏</button>
+          <button type="button" class="pill" data-action="clean" aria-pressed="false" data-ui-pill>隐藏界面</button>
+        </div>
+        <!-- 主题：树、灯、球饰、天空与界面金色整套换掉 -->
+        <div class="menu theme-panel" id="xmas-theme" popover="manual" data-ui-toolbar>
+          <div class="scenes" role="group" aria-label="背景场景" data-ui-toolbar>
+            <button type="button" class="preset" data-scene-pick="night" aria-pressed="true" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>星夜</button>
+            <button type="button" class="preset" data-scene-pick="aurora" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>极光</button>
+            <button type="button" class="preset" data-scene-pick="village" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>小镇</button>
+            <button type="button" class="preset" data-scene-pick="moon" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>雪景</button>
+            <button type="button" class="preset" data-scene-pick="fireworks" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>烟花</button>
+          </div>
+          <div class="presets" data-ui-toolbar>
+            <button type="button" class="preset" data-theme-pick="rose" data-keys="#f03d99,#ff8f2e,#f03d99,#29a8ff" aria-pressed="true" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>玫瑰金</button>
+            <button type="button" class="preset" data-theme-pick="polar" data-keys="#2499b3,#ffd6a8,#ff805c,#33dbdb" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>极昼</button>
+            <button type="button" class="preset" data-theme-pick="frost" data-keys="#478aff,#c7dbff,#5299ff,#4dd1ff" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>霜雪</button>
+            <button type="button" class="preset" data-theme-pick="dream" data-keys="#8538f2,#dbb3ff,#5c6bff,#6b9eff" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>星梦</button>
+            <button type="button" class="preset" data-theme-pick="blossom" data-keys="#ff6ba8,#ffb8a8,#ff75ad,#bd9eff" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>少女粉</button>
+            <button type="button" class="preset" data-theme-pick="custom" aria-pressed="false" data-ui-toolbar><span class="swatch" aria-hidden="true" data-ui-toolbar></span>自定义</button>
+          </div>
+          <div class="tones" data-ui-toolbar>
+            <label class="tone" data-ui-toolbar><input type="color" value="#f03d99" data-tone="0" aria-label="树的颜色" data-ui-toolbar><span data-ui-toolbar>树</span></label>
+            <label class="tone" data-ui-toolbar><input type="color" value="#ff8f2e" data-tone="1" aria-label="灯光的颜色" data-ui-toolbar><span data-ui-toolbar>灯光</span></label>
+            <label class="tone" data-ui-toolbar><input type="color" value="#f03d99" data-tone="2" aria-label="点缀的颜色" data-ui-toolbar><span data-ui-toolbar>点缀</span></label>
+            <label class="tone" data-ui-toolbar><input type="color" value="#29a8ff" data-tone="3" aria-label="天空的颜色" data-ui-toolbar><span data-ui-toolbar>天空</span></label>
+          </div>
+          <button type="button" class="pill theme-done" data-theme-done data-ui-pill>完成</button>
+        </div>
+        <!-- 照片和视频挂上树，音乐换成背景音乐 -->
+        <input class="visually-hidden" type="file" accept="image/*,video/*,audio/*" multiple tabindex="-1" aria-hidden="true" data-upload-input data-ui-toolbar>
+      </div>
+    </div>
+    <button type="button" class="pill reveal" data-action="clean" data-ui-pill>显示界面</button>
+    <div class="tray" data-ui-stage>
+      <p class="toast" role="status" data-toast data-ui-stage></p>
+      <div class="writer" data-ui-stage>
+        <input class="note" type="text" maxlength="30" enterkeyhint="done" placeholder="写一句祝福，显示在标题下面" aria-label="祝福语" autocomplete="off" data-greeting-input data-ui-stage>
+        <button type="button" class="pill" data-action="greeting-done" data-ui-pill>好了</button>
+      </div>
+      <div class="focus-bar" data-ui-stage>
+        <p class="cloud-author" data-cloud-author hidden></p>
+        <input class="note" type="text" maxlength="20" placeholder="在照片下面写点什么" aria-label="照片下面的字" autocomplete="off" data-caption-input data-ui-stage>
+        <button type="button" class="pill" data-action="release" data-ui-pill>放回</button>
+        <button type="button" class="pill remove" data-action="remove" data-ui-pill>取下</button>
+      </div>
+    </div>
+    <div class="drop" aria-hidden="true" data-ui-stage>
+      <p data-ui-stage>松手，交给这棵树</p>
+    </div>
+  </xmas-tree>
+  <!-- build:main -->
+  <!-- build:hand -->
+  <!-- build:runtime -->
+  <!-- 八秒后树的脚本还没跑起来，就提示换浏览器 -->
+  <script>setTimeout(function(){var t=document.querySelector("xmas-tree");if(t&&!(window.customElements&&customElements.get("xmas-tree")))t.setAttribute("data-fallback","")},8000)</script>
+</body>
+</html>

@@ -57,6 +57,7 @@ class MainActivity : FlutterActivity() {
             }
         }
         memoryChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.chimu.crew/memory")
+        WinterShakeSensor.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         // HyperOS / MIUI 的省电策略会限制后台定位、计时与音频；提供入口让用户
         // 直接进入本应用的系统设置页（应用信息 → 省电策略 → 无限制）。
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.chimu.crew/device").setMethodCallHandler { call, result ->
@@ -428,6 +429,7 @@ class MainActivity : FlutterActivity() {
         memoryChannel = null
         ledgerChannel = null
         ledgerAttached = false
+        WinterShakeSensor.stop()
         super.onDestroy()
     }
 

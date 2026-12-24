@@ -118,7 +118,7 @@ class SearchPage extends StatelessWidget {
                             ('小游戏', '15 款原生小游戏'),
                             ('食谱日记', '菜谱 / 冰箱 / 购物清单'),
                             ('Citro 社区', '动态 / 评论 / 消息'),
-                            ('效率工具', '番茄钟 / 天气 / 打卡'),
+                            ('效率工具', '番茄钟 / 打卡'),
                           ])
                             _SearchHint(label: item.$1, desc: item.$2),
                         ],

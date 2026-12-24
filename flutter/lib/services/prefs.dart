@@ -28,7 +28,7 @@ class Prefs {
   static Future<void> setStringList(String key, List<String> value) =>
       _sp.setStringList(key, value);
 
-  /// 注销账号时清理本机上的账号相关数据；主题、通知、天气城市等设备偏好保留。
+  /// 注销账号时清理本机上的账号相关数据；主题、通知等设备偏好保留。
   ///
   /// [shouldStop] 在每次删除前检查，用于 401 清理期间用户已重新登录时
   /// 立刻中断，避免把新会话的 token/数据删掉。
@@ -112,13 +112,9 @@ class PrefKeys {
   static const cardChatDay = 'citro_card_chat_day';
   static const cardOwner = 'citro_card_owner';
   static const cardsIndexCache = 'citro_cards_index';
-  static const weatherLat = 'citro_weather_lat';
-  static const weatherLon = 'citro_weather_lon';
-  static const weatherCity = 'citro_weather_city';
-
-  /// 用户手动选过城市：启动时的自动定位不再覆盖它，
-  /// 只有用户主动点「定位并刷新」才重新定位。
-  static const weatherCityManual = 'citro_weather_city_manual';
+  static const activityManifestCache = 'citro_activity_manifest_cache';
+  static const activityNoticeCache = 'citro_activity_notice_cache';
+  static const activityNoticeSeenVersion = 'citro_activity_notice_seen_version';
   static const notificationsEnabled = 'citro_notifications_enabled';
   static const reduceMotion = 'citro_reduce_motion';
   static const ciciPersona = 'citro_cici_persona';

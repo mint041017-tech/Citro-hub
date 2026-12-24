@@ -20,6 +20,7 @@ import 'home_background.dart';
 import 'press_marker.dart';
 import 'sheen.dart';
 import 'soft_glass.dart';
+import 'winter_atmosphere.dart';
 import 'tilt.dart';
 
 /// 页面背景。纯色或极轻的垂直渐变，没有网格纸。
@@ -178,6 +179,9 @@ class CitroCard extends StatelessWidget {
   final VoidCallback? onLongPress;
   final Clip clip;
 
+  /// 冬日氛围：是否在卡片上沿挂一层薄积雪（默认开启）。
+  final bool snowCap;
+
   /// 是否带按压倾斜。信息流这类「一屏十几张卡」的列表可以关掉。
   final bool tilt;
 
@@ -191,6 +195,7 @@ class CitroCard extends StatelessWidget {
     this.onLongPress,
     this.clip = Clip.none,
     this.tilt = true,
+    this.snowCap = true,
   });
 
   @override
@@ -223,6 +228,9 @@ class CitroCard extends StatelessWidget {
       ),
       child: box,
     );
+    if (snowCap) {
+      box = _withWinterSnow(box, r, padding);
+    }
     if (onTap != null || onLongPress != null) {
       box = Pressable(
         onTap: onTap,
@@ -237,6 +245,25 @@ class CitroCard extends StatelessWidget {
     if (margin != null) return Padding(padding: margin!, child: box);
     return box;
   }
+}
+
+/// 卡片上沿积雪：覆盖在圆角裁剪的顶端内侧，不占布局高度、不遮卡片内文。
+Widget _withWinterSnow(
+  Widget box,
+  double radius,
+  EdgeInsetsGeometry padding, [
+  int salt = 0,
+]) {
+  // 注意不能用 hashCode 当随机种子：Dart hashCode 每次进程带随机盐，会导致测试/重绘间雪纹跳动。
+  final p = padding.resolve(TextDirection.ltr);
+  final numeric =
+      radius * 13 + p.top * 7 + p.left * 3 + p.right * 5 + p.bottom * 11 + salt;
+  return withWinterSnowCap(
+    box,
+    radius: radius,
+    thickness: 10,
+    seed: numeric.round().abs() % 89,
+  );
 }
 
 /// 给一块圆角表面附着玻璃高光（顶部亮边 + 斜向薄亮）。
@@ -263,6 +290,7 @@ class CitroSolidCard extends StatelessWidget {
   final List<BoxShadow>? shadow;
   final Border? border;
   final Clip clip;
+  final bool snowCap;
 
   const CitroSolidCard({
     super.key,
@@ -275,6 +303,7 @@ class CitroSolidCard extends StatelessWidget {
     this.shadow,
     this.border,
     this.clip = Clip.none,
+    this.snowCap = true,
   });
 
   @override
@@ -298,6 +327,9 @@ class CitroSolidCard extends StatelessWidget {
       ),
     );
     box = _withSheen(box, br);
+    if (snowCap) {
+      box = _withWinterSnow(box, r, padding, 7);
+    }
     if (onTap != null || onLongPress != null) {
       box = Pressable(
         onTap: onTap,

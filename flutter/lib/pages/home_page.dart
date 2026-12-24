@@ -17,7 +17,7 @@ import '../overlays/appreciation_sheet.dart';
 import '../overlays/card_collection.dart';
 import '../overlays/card_draw.dart';
 import '../overlays/lantern_sheet.dart';
-import '../overlays/weather_sheet.dart';
+import '../activity/activity_card.dart';
 import '../services/lantern_api.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -517,7 +517,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     HomeCardId.mood => FieldTone.warm,
     HomeCardId.mbti => FieldTone.warm,
     HomeCardId.game => FieldTone.warm,
-    HomeCardId.weather => FieldTone.light,
+    HomeCardId.activity => FieldTone.warm,
     HomeCardId.calendar => FieldTone.light,
     HomeCardId.cook => FieldTone.glass,
     // 玻璃：信息少的入口。
@@ -531,7 +531,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     HomeCardId.mood => const MoodHomeCard(),
     HomeCardId.ledger => const LedgerHomeCard(),
     HomeCardId.tingyu => const TingyuCard(),
-    HomeCardId.weather => const WeatherCard(),
+    HomeCardId.activity => const ActivityCard(),
     HomeCardId.cook => const CookCard(),
     HomeCardId.calendar => const CalendarCard(),
     HomeCardId.quote => const QuoteCard(),
@@ -1003,151 +1003,6 @@ class LanternEntry extends StatelessWidget {
   }
 }
 
-class WeatherCard extends StatelessWidget {
-  const WeatherCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final state = context.app;
-    final c = context.c;
-    final w = state.weather;
-    return CitroCard(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      onTap: () => showWeatherDialog(context),
-      // 小尺寸 bento 格里整体等比缩小，避免固定内容把卡片撑爆。
-      child: LayoutBuilder(
-        builder: (context, cons) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: cons.maxWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    AppIcon(
-                      strokeSvg(AppIcons.sun, width: 2),
-                      size: 15,
-                      color: c.accent,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      '天气',
-                      style: context.body(
-                        size: CitroType.label,
-                        weight: CitroType.medium,
-                        color: c.inkSoft,
-                      ),
-                    ),
-                    const Spacer(),
-                    AppIcon(
-                      strokeSvg(AppIcons.location, width: 2),
-                      size: 13,
-                      color: c.inkSoft,
-                    ),
-                    const SizedBox(width: 4),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        // 窄卡片上按屏宽收紧，避免和左上角标签重叠。
-                        maxWidth: math.min(
-                          96.0,
-                          MediaQuery.sizeOf(context).width * .22,
-                        ),
-                      ),
-                      child: Text(
-                        w.city.isEmpty ? '定位中…' : w.city,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.body(
-                          size: CitroType.label,
-                          color: c.inkSoft,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                // 温度数字在窄格里可能比卡片宽，等比缩小而不是硬撑爆。
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        w.emoji,
-                        style: const TextStyle(fontSize: 36, height: 1),
-                      ),
-                      const SizedBox(width: AppSpacing.x1),
-                      Text(
-                        '${w.temp.round()}°',
-                        style: context.hand(
-                          size: 50,
-                          weight: CitroType.strong,
-                          color: c.ink,
-                          height: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.x1),
-                Text(
-                  w.desc,
-                  textAlign: TextAlign.center,
-                  style: context.heading(
-                    size: CitroType.subtitle,
-                    color: c.ink2,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                const CitroDivider(),
-                const SizedBox(height: AppSpacing.x2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CitroStat(
-                        '体感',
-                        '${w.feels.round()}°',
-                        labelSize: CitroType.caption,
-                        valueSize: CitroType.title,
-                      ),
-                    ),
-                    Container(width: 1, height: 32, color: c.line),
-                    Expanded(
-                      child: CitroStat(
-                        '湿度',
-                        '${w.humidity}%',
-                        labelSize: CitroType.caption,
-                        valueSize: CitroType.title,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.x1),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '${w.updated} 更新',
-                    style: context.body(
-                      size: CitroType.caption,
-                      color: c.inkSoft,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class CookCard extends StatelessWidget {
   const CookCard({super.key});
 
@@ -1155,7 +1010,7 @@ class CookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return CitroCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       onTap: () {
         final rect = CitroCardFlight.rectOf(context);
         if (rect.isEmpty) {
@@ -1187,88 +1042,59 @@ class CookCard extends StatelessWidget {
           snapshot: CitroCardFlight.snapshotOf(context, rect),
         );
       },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 96),
-        // 窄格子（小屏手机 / 双栏内屏）里图标 + 箭头会挤爆一行，
-        // 这时改成竖排：图标在上，两行文字在下。
-        child: LayoutBuilder(
-          builder: (context, cons) {
-            final icon = Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: c.tintYellow,
-                borderRadius: BorderRadius.circular(18),
+      // 与右侧听隅卡片同尺寸、同一排版节奏：标题行 + 弹性留白 + 底部主副文案。
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppIcon(
+                strokeSvg(AppIcons.fork, width: 2),
+                size: 18,
+                color: c.accentInk,
               ),
-              child: Center(
-                child: AppIcon(
-                  strokeSvg(AppIcons.fork, width: 2),
-                  size: 28,
-                  color: c.accentInk,
-                ),
-              ),
-            );
-            final text = Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
                   '食谱日记',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.heading(size: CitroType.titleLg, color: c.ink),
+                  style: context.heading(size: CitroType.label, color: c.ink),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '记录今天吃了什么',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.body(size: CitroType.meta, color: c.inkSoft),
+              ),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: c.tintYellow,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.line),
                 ),
-              ],
-            );
-            if (cons.maxWidth < 190) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: c.tintYellow,
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: Center(
-                        child: AppIcon(
-                          strokeSvg(AppIcons.fork, width: 2),
-                          size: 20,
-                          color: c.accentInk,
-                        ),
-                      ),
-                    ),
+                child: Center(
+                  child: AppIcon(
+                    strokeSvg(AppIcons.arrowUpRight, width: 2.2),
+                    size: 14,
+                    color: c.accentInk,
                   ),
-                  const SizedBox(height: AppSpacing.x1),
-                  text,
-                ],
-              );
-            }
-            return Row(
-              children: [
-                icon,
-                const SizedBox(width: AppSpacing.x2),
-                Expanded(child: text),
-                const SizedBox(width: AppSpacing.x1),
-                AppIcon(
-                  strokeSvg(AppIcons.arrowRight, width: 2),
-                  size: 18,
-                  color: c.inkSoft,
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            '今天吃什么？',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.heading(size: CitroType.title, color: c.ink),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '记录今天吃了什么',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.body(size: CitroType.small, color: c.inkSoft),
+          ),
+        ],
       ),
     );
   }
@@ -1872,63 +1698,147 @@ class _HomeCardFaceState extends State<_HomeCardFace> {
               borderRadius: radius,
               // 卡面是大图：单独成层，按压回弹时只重新合成，不重解码重绘制。
               child: RepaintBoundary(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  boxShadow: CitroColors.shadows.card(c),
-                ),
-                child: ClipRRect(
-                  borderRadius: radius,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (card != null)
-                        CardFaceImage(
-                          card: card,
-                          fit: BoxFit.cover,
-                          cacheWidth: 900,
-                        )
-                      else
-                        ColoredBox(
-                          color: c.sheet,
-                          child: Center(
-                            child: _ready
-                                ? Text(
-                                    '还没有卡面',
-                                    style: context.body(
-                                      size: CitroType.meta,
-                                      color: c.inkSoft,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    boxShadow: CitroColors.shadows.card(c),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: radius,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (card != null)
+                          CardFaceImage(
+                            card: card,
+                            fit: BoxFit.cover,
+                            cacheWidth: 900,
+                          )
+                        else
+                          ColoredBox(
+                            color: c.sheet,
+                            child: Center(
+                              child: _ready
+                                  ? Text(
+                                      '还没有卡面',
+                                      style: context.body(
+                                        size: CitroType.meta,
+                                        color: c.inkSoft,
+                                      ),
+                                    )
+                                  : const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
                                     ),
-                                  )
-                                : const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                            ),
+                          ),
+                        // 顶部问候：桌面首页的打招呼语融进卡面，不再单独占一栏。
+                        if (h > 240)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 0,
+                            child: Container(
+                              padding: EdgeInsets.fromLTRB(
+                                w < 420 ? 16 : 20,
+                                w < 420 ? 14 : 18,
+                                48,
+                                44,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withValues(alpha: .62),
+                                    Colors.black.withValues(alpha: 0),
+                                  ],
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    texts.greeting,
+                                    style: context.heading(
+                                      size: w < 420
+                                          ? CitroType.meta
+                                          : CitroType.titleLg,
+                                      color: Colors.white.withValues(
+                                        alpha: .82,
+                                      ),
+                                      height: 1.2,
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    texts.line,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.display(
+                                      size: w < 380
+                                          ? CitroType.subtitle
+                                          : (w < 500
+                                                ? CitroType.heading
+                                                : CitroType.display),
+                                      color: Colors.white,
+                                      height: 1.12,
+                                      letterSpacing: -0.8,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      // 顶部问候：桌面首页的打招呼语融进卡面，不再单独占一栏。
-                      if (h > 240)
+                        if (widget.onSwitchBackdrop != null)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Tooltip(
+                              message: '换一张背景',
+                              child: Pressable(
+                                onTap: widget.onSwitchBackdrop,
+                                scale: .92,
+                                borderRadius: BorderRadius.circular(18),
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: .34),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: .22,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.refresh_rounded,
+                                    size: 17,
+                                    color: Colors.white.withValues(alpha: .92),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        // 底部信息带：卡面本身明暗不定，压一层黑渐变保证字看得清。
                         Positioned(
                           left: 0,
                           right: 0,
-                          top: 0,
+                          bottom: 0,
                           child: Container(
-                            padding: EdgeInsets.fromLTRB(
-                              w < 420 ? 16 : 20,
-                              w < 420 ? 14 : 18,
-                              48,
-                              44,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(16, 46, 16, 14),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  Colors.black.withValues(alpha: .62),
                                   Colors.black.withValues(alpha: 0),
+                                  Colors.black.withValues(alpha: .62),
                                 ],
                               ),
                             ),
@@ -1937,124 +1847,44 @@ class _HomeCardFaceState extends State<_HomeCardFace> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  texts.greeting,
-                                  style: context.heading(
-                                    size: w < 420
-                                        ? CitroType.meta
-                                        : CitroType.titleLg,
-                                    color: Colors.white.withValues(alpha: .82),
-                                    height: 1.2,
+                                  '今日卡面',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    letterSpacing: .6,
+                                    color: Colors.white.withValues(alpha: .7),
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 3),
                                 Text(
-                                  texts.line,
-                                  maxLines: 2,
+                                  card?.categoryName ?? '待抽卡面',
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: context.display(
-                                    size: w < 380
-                                        ? CitroType.subtitle
-                                        : (w < 500
-                                              ? CitroType.heading
-                                              : CitroType.display),
+                                  style: context.heading(
+                                    size: CitroType.title,
                                     color: Colors.white,
-                                    height: 1.12,
-                                    letterSpacing: -0.8,
+                                    height: 1.15,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _ready && card != null
+                                      ? '已收集 ${context.app.cardOwnedCount} / ${CardCatalog.all.length} · 轻点翻看'
+                                      : '轻点翻看卡面收藏',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.white.withValues(alpha: .7),
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      if (widget.onSwitchBackdrop != null)
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: Tooltip(
-                            message: '换一张背景',
-                            child: Pressable(
-                              onTap: widget.onSwitchBackdrop,
-                              scale: .92,
-                              borderRadius: BorderRadius.circular(18),
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: .34),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: .22),
-                                  ),
-                                ),
-                                child: Icon(
-                                  Icons.refresh_rounded,
-                                  size: 17,
-                                  color: Colors.white.withValues(alpha: .92),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      // 底部信息带：卡面本身明暗不定，压一层黑渐变保证字看得清。
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(16, 46, 16, 14),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0),
-                                Colors.black.withValues(alpha: .62),
-                              ],
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '今日卡面',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  letterSpacing: .6,
-                                  color: Colors.white.withValues(alpha: .7),
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                card?.categoryName ?? '待抽卡面',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.heading(
-                                  size: CitroType.title,
-                                  color: Colors.white,
-                                  height: 1.15,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _ready && card != null
-                                    ? '已收集 ${context.app.cardOwnedCount} / ${CardCatalog.all.length} · 轻点翻看'
-                                    : '轻点翻看卡面收藏',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.white.withValues(alpha: .7),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
               ),
             ),
           ),

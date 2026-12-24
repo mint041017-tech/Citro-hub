@@ -17,7 +17,6 @@ void main() {
       PrefKeys.cardsIndexCache: 'cache',
       PrefKeys.cardOwner: 'alice',
       PrefKeys.theme: 'dark',
-      PrefKeys.weatherCity: '惠州',
       PrefKeys.notificationsEnabled: true,
     });
     await Prefs.init();
@@ -34,7 +33,6 @@ void main() {
     expect(Prefs.getString(PrefKeys.cardOwner), isNull);
 
     expect(Prefs.getString(PrefKeys.theme), 'dark');
-    expect(Prefs.getString(PrefKeys.weatherCity), '惠州');
     expect(Prefs.getBool(PrefKeys.notificationsEnabled), isTrue);
   });
 

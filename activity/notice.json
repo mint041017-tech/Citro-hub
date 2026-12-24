@@ -1,0 +1,29 @@
+{
+  "version": "2026.12-winter-guide-2",
+  "enabled": true,
+  "emoji": "❄️",
+  "title": "冬日活动上新啦",
+  "subtitle": "两个冬日新玩法已装进 Citro，一起来过冬",
+  "accentHex": "#B8432A",
+  "softHex": "#FCEBE6",
+  "imageUrl": "",
+  "points": [
+    {
+      "title": "共享圣诞树",
+      "desc": "首页点「活动卡片」即可进入，所有用户都能上传照片装饰同一棵树，云端实时同步。"
+    },
+    {
+      "title": "圣诞手札 · 五款冬日封面",
+      "desc": "从扇形橱窗挑选喜欢的冬日纸雕封面，写下祝福寄给朋友，已自动同步你的 Citro 登录。"
+    },
+    {
+      "title": "小提示：摇一摇抖落积雪",
+      "desc": "积雪只在四个主 Tab 慢慢累积，摇晃手机可以把雪抖落哦。"
+    }
+  ],
+  "primaryText": "去看圣诞手札",
+  "primaryRoute": "/activity",
+  "primaryActivityKey": "card",
+  "secondaryText": "稍后再看",
+  "footer": "活动指引支持云端热更新，有新活动时会再提醒你"
+}

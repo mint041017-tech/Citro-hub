@@ -13,6 +13,7 @@ import 'widgets/lazy_page.dart';
 // 非首屏页面全部 deferred：不进 main.dart.js，第一次打开时才下载代码分片。
 // 首页 / 计划 / 游戏 / 社区这四个 Tab 是静态导入（RootShell 里直接用），
 // 保证切 Tab 零等待。前缀统一带 Lib 后缀，避免和下面的路由常量同名。
+import 'activity/activity_page.dart' deferred as activityLib;
 import 'calendar/calendar_page.dart' deferred as calendarLib;
 import 'mbti/mbti_page.dart' deferred as mbtiLib;
 import 'assessments/tests_hub_page.dart' deferred as testsHubLib;
@@ -44,6 +45,7 @@ class CitroRoutes {
   static const tests = '/tests';
   static const kei = '/kei';
   static const checkinScroll = '/checkin/scroll';
+  static const activity = '/activity';
 
   // Tab 顺序与 RootShell._pageAt 一致：0 首页 / 1 计划 / 2 游戏 / 3 社区。
   static const tabs = <String>[home, plan, games, community];
@@ -61,6 +63,7 @@ class CitroRoutes {
     '/gidiom',
     '/gfeihua',
     '/gliquid',
+    '/gwinter',
     '/gknockwater',
   };
 
@@ -85,6 +88,7 @@ class CitroRoutes {
         path == tests ||
         path == kei ||
         path == checkinScroll ||
+        path == activity ||
         path == me ||
         path == play ||
         path == search ||
@@ -209,6 +213,19 @@ class CitroRoutes {
         },
       );
     }
+    if (route == activity) {
+      final key = args is String
+          ? args
+          : (args is Map && args['key'] is String
+                ? args['key'] as String
+                : null);
+      return CitroLazyPage(
+        load: () async {
+          await activityLib.loadLibrary();
+          return activityLib.ActivityPage(initialKey: key);
+        },
+      );
+    }
     if (_games.contains(route)) return buildGamePage(route.substring(1));
     return RootShell(initialIndex: tabs.indexOf(route));
   }
@@ -220,7 +237,11 @@ class CitroRoutes {
       arguments: settings.arguments,
     );
     // 工具页退场要干净：完整淡出，而不是全站转场那种 18% 淡出后瞬间移除。
-    if (route == play || route == mbti || route == tests || route == kei) {
+    if (route == play ||
+        route == mbti ||
+        route == tests ||
+        route == kei ||
+        route == activity) {
       return CitroCrispPageRoute<dynamic>(
         settings: routeSettings,
         builder: (_) => pageFor(route, args: settings.arguments),

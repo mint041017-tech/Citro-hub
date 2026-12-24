@@ -45,6 +45,8 @@ import 'widgets/corner_guard.dart';
 import 'widgets/desktop_shell.dart';
 import 'widgets/home_background.dart';
 import 'widgets/paper.dart';
+import 'widgets/winter_atmosphere.dart';
+import 'services/winter_shake_service.dart';
 import 'widgets/tablet_shell.dart';
 
 /// 仅调试版 Web：启动地址带 `?preview=1` 时跳过登录直接进主界面，用来在
@@ -307,7 +309,7 @@ class _CitroAppState extends State<CitroApp> {
   @override
   void initState() {
     super.initState();
-    // AppState 还会为天气 / 未读 / 弹层状态等发通知。只关心主题，
+    // AppState 还会为未读 / 弹层状态等发通知。只关心主题，
     // 避免每次 notifyListeners 都重建整个 MaterialApp（弹层开合时尤其明显）。
     _state.addListener(_syncTheme);
     // 背景换图 / 时段渐变取色 → 全局主题色跟着换。
@@ -316,6 +318,12 @@ class _CitroAppState extends State<CitroApp> {
     CitroDayCycle.start();
     CitroDayCycle.onBackdropDark.addListener(_syncTheme);
     CitroDayCycle.revision.addListener(_syncTheme);
+    WinterAtmosphereGate.setShellActive(false);
+    WinterAtmosphereGate.initFromListenable(_citroRouteObserver.pageName);
+    final initialRoute = currentWebRoute();
+    if (initialRoute != null && initialRoute.trim().isNotEmpty) {
+      WinterAtmosphereGate.updateForRoute(initialRoute);
+    }
   }
 
   void _syncTheme() {
@@ -449,12 +457,22 @@ class _CitroAppState extends State<CitroApp> {
                   child: MediaQuery.withClampedTextScaling(
                     minScaleFactor: 0.9,
                     maxScaleFactor: 1.15,
-                    child: Stack(
-                      children: [
-                        child ?? const SizedBox.shrink(),
-                        const TimerCapsuleOverlay(),
-                        const PomodoroDoneWatcher(),
-                      ],
+                    child: Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerUp: (_) {
+                        unawaited(
+                          WinterShakeService.instance
+                              .maybeRequestWebPermission(),
+                        );
+                      },
+                      child: Stack(
+                        children: [
+                          child ?? const SizedBox.shrink(),
+                          const Positioned.fill(child: WinterSnowfallOverlay()),
+                          const TimerCapsuleOverlay(),
+                          const PomodoroDoneWatcher(),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -887,11 +905,7 @@ class _WindowsOpeningScreenState extends State<_WindowsOpeningScreen>
                     top: size.height * .10,
                     child: Transform.translate(
                       offset: shift,
-                      child: _Blob(
-                        color: c.tintBlue,
-                        size: 520,
-                        alpha: 80,
-                      ),
+                      child: _Blob(color: c.tintBlue, size: 520, alpha: 80),
                     ),
                   ),
                   Positioned(
@@ -899,11 +913,7 @@ class _WindowsOpeningScreenState extends State<_WindowsOpeningScreen>
                     top: size.height * .28,
                     child: Transform.translate(
                       offset: -shift,
-                      child: _Blob(
-                        color: c.tintPink,
-                        size: 480,
-                        alpha: 75,
-                      ),
+                      child: _Blob(color: c.tintPink, size: 480, alpha: 75),
                     ),
                   ),
                   Positioned(
@@ -911,11 +921,7 @@ class _WindowsOpeningScreenState extends State<_WindowsOpeningScreen>
                     bottom: -150,
                     child: Transform.translate(
                       offset: shift,
-                      child: _Blob(
-                        color: c.tintYellow,
-                        size: 520,
-                        alpha: 70,
-                      ),
+                      child: _Blob(color: c.tintYellow, size: 520, alpha: 70),
                     ),
                   ),
                 ],
@@ -1133,65 +1139,65 @@ class _SplashScreenState extends State<SplashScreen>
                       child: AnimatedBuilder(
                         animation: Listenable.merge([_enter, _breath]),
                         builder: (context, _) {
-                        final t = CitroMotion.easeOut.transform(_enter.value);
-                        final breath = Curves.easeInOut.transform(
-                          _breath.value,
-                        );
-                        return Opacity(
-                          opacity: t,
-                          child: Transform.translate(
-                            offset: Offset(0, 16 * (1 - t)),
-                            child: SizedBox(
-                              width: 176,
-                              height: 176,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  // 呼吸的墨色柔光：启动页的「仪式感」来源。
-                                  Container(
-                                    width: 148 + 24 * breath,
-                                    height: 148 + 24 * breath,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: RadialGradient(
-                                        colors: [
-                                          c.accentLt.withAlpha(
-                                            (70 + 55 * breath).round(),
-                                          ),
-                                          c.accentLt.withAlpha(0),
-                                        ],
+                          final t = CitroMotion.easeOut.transform(_enter.value);
+                          final breath = Curves.easeInOut.transform(
+                            _breath.value,
+                          );
+                          return Opacity(
+                            opacity: t,
+                            child: Transform.translate(
+                              offset: Offset(0, 16 * (1 - t)),
+                              child: SizedBox(
+                                width: 176,
+                                height: 176,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    // 呼吸的墨色柔光：启动页的「仪式感」来源。
+                                    Container(
+                                      width: 148 + 24 * breath,
+                                      height: 148 + 24 * breath,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: RadialGradient(
+                                          colors: [
+                                            c.accentLt.withAlpha(
+                                              (70 + 55 * breath).round(),
+                                            ),
+                                            c.accentLt.withAlpha(0),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  Transform.scale(
-                                    scale: .94 + .06 * t,
-                                    // logo 直接上屏：不套圆角框/描边/底卡，
-                                    // 原图是透明底的，直接压在青瓷柔光上。
-                                    child: Image.asset(
-                                      'assets/images/logo.webp',
-                                      width: 148,
-                                      height: 148,
-                                      fit: BoxFit.contain,
-                                      cacheWidth: 360,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 8,
-                                    right: 12,
-                                    child: Opacity(
-                                      opacity: .35 + .45 * breath,
-                                      child: AppIcon(
-                                        strokeSvg(AppIcons.sparkle, width: 2),
-                                        size: 18,
-                                        color: c.accent,
+                                    Transform.scale(
+                                      scale: .94 + .06 * t,
+                                      // logo 直接上屏：不套圆角框/描边/底卡，
+                                      // 原图是透明底的，直接压在青瓷柔光上。
+                                      child: Image.asset(
+                                        'assets/images/logo.webp',
+                                        width: 148,
+                                        height: 148,
+                                        fit: BoxFit.contain,
+                                        cacheWidth: 360,
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    Positioned(
+                                      top: 8,
+                                      right: 12,
+                                      child: Opacity(
+                                        opacity: .35 + .45 * breath,
+                                        child: AppIcon(
+                                          strokeSvg(AppIcons.sparkle, width: 2),
+                                          size: 18,
+                                          color: c.accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
+                          );
                         },
                       ),
                     ),

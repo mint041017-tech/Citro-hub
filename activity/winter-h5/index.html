@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#152a3a" />
+  <title>冬日星灯祭 · Citro</title>
+  <style>
+    :root {
+      --bg-top: #132a3b;
+      --bg-mid: #1f4b5c;
+      --bg-bottom: #2e6f73;
+      --paper: rgba(248, 250, 247, 0.94);
+      --ink: #1c2e35;
+      --ink-soft: #5b7178;
+      --accent: #d45035;
+      --gold: #f6c56b;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg-top); color: var(--ink); }
+    body {
+      min-height: 100svh;
+      background: radial-gradient(circle at 80% 12%, rgba(246, 197, 107, .22), transparent 34%),
+                  linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 56%, var(--bg-bottom) 100%);
+      overflow-x: hidden;
+    }
+    canvas#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .wrap { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 28px 18px calc(36px + env(safe-area-inset-bottom)); }
+    .hero { color: #fff; text-align: center; padding: 10px 4px 22px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.14); font-size: 12px; letter-spacing: .06em; }
+    .badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); display: inline-block; }
+    h1 { margin: 16px 0 8px; font-size: 34px; letter-spacing: .08em; font-weight: 800; }
+    .sub { margin: 0; color: rgba(255,255,255,.82); font-size: 14px; line-height: 1.7; }
+    .countdown { margin-top: 16px; display: inline-flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 14px; background: rgba(8, 22, 34, .35); color: var(--gold); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .card { background: var(--paper); border-radius: 26px; padding: 22px 18px; box-shadow: 0 18px 40px rgba(8, 22, 34, .22); backdrop-filter: blur(10px); }
+    .card-title { font-size: 17px; font-weight: 700; text-align: center; margin: 0 0 6px; }
+    .card-desc { text-align: center; font-size: 13px; color: var(--ink-soft); margin: 0 0 18px; }
+    .lanterns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    .lantern { border: 0; background: #eef3f1; border-radius: 20px; padding: 14px 4px 10px; cursor: pointer; transition: transform .2s ease, background .25s ease; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12px; }
+    .lantern:active { transform: scale(.94); }
+    .lantern svg { width: 48px; height: 62px; overflow: visible; }
+    .lantern .body { fill: #c8d3d2; transition: fill .3s ease; }
+    .lantern .glow { opacity: 0; transition: opacity .35s ease; }
+    .lantern.lit { background: #fff2e6; color: var(--accent); font-weight: 700; }
+    .lantern.lit .body { fill: #e85a3a; }
+    .lantern.lit .glow { opacity: 1; }
+    .cta { width: 100%; height: 50px; border: 0; border-radius: 99px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 24px rgba(212, 80, 53, .32); transition: transform .15s ease, opacity .2s; }
+    .cta:active { transform: scale(.98); }
+    .cta.secondary { background: transparent; color: var(--ink-soft); box-shadow: none; height: 42px; font-size: 13px; font-weight: 500; margin-top: 4px; }
+    .result { margin-top: 16px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #fff5e8, #fde5da); text-align: center; display: none; animation: pop .4s cubic-bezier(.2,.8,.2,1); }
+    .result.show { display: block; }
+    .result .fortune { font-size: 20px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+    .result .poem { font-size: 13px; color: #6d4a3a; line-height: 1.7; }
+    @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+    .note { margin-top: 18px; text-align: center; color: rgba(255,255,255,.72); font-size: 12px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <main class="wrap">
+    <section class="hero">
+      <span class="badge"><i></i> Citro 冬日限定活动</span>
+      <h1>冬日星灯祭</h1>
+      <p class="sub">传说雪原深处有三盏星灯，<br />点亮它们的人，会收到整个冬天的温柔回音。</p>
+      <div class="countdown" id="countdown">活动进行中</div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">点亮三盏星灯</h2>
+      <p class="card-desc" id="hint">轻点灯笼，把今夜的好运点亮</p>
+      <div class="lanterns">
+        <button class="lantern" data-i="0" aria-label="点亮第一盏星灯">
+          <svg viewBox="0 0 48 62"><circle class="glow" cx="24" cy="30" r="22" fill="#f6c56b" opacity=".35"/><line x1="24" y1="0" x2="24" y2="8" stroke="#7a5c43" stroke-width="2"/><rect x="14" y="8" width="20" height="5" rx="2" fill="#5b4636"/><ellipse class="body" cx="24" cy="28" rx="16" ry="15"/><path d="M14 18h20M14 38h20" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/><rect x="15" y="42" width="18" height="4" rx="1.5" fill="#5b4636"/><line x1="24" y1="46" x2="24" y2="59" stroke="#d45035" stroke-width="2"/><circle cx="24" cy="59" r="2" fill="#d45035"/></svg>
+          <span>平安灯</span>
+        </button>
+        <button class="lantern" data-i="1" aria-label="点亮第二盏星灯">
+          <svg viewBox="0 0 48 62"><circle class="glow" cx="24" cy="30" r="22" fill="#f6c56b" opacity=".35"/><line x1="24" y1="0" x2="24" y2="8" stroke="#7a5c43" stroke-width="2"/><rect x="14" y="8" width="20" height="5" rx="2" fill="#5b4636"/><ellipse class="body" cx="24" cy="28" rx="16" ry="15"/><path d="M14 18h20M14 38h20" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/><rect x="15" y="42" width="18" height="4" rx="1.5" fill="#5b4636"/><line x1="24" y1="46" x2="24" y2="59" stroke="#d45035" stroke-width="2"/><circle cx="24" cy="59" r="2" fill="#d45035"/></svg>
+          <span>如愿灯</span>
+        </button>
+        <button class="lantern" data-i="2" aria-label="点亮第三盏星灯">
+          <svg viewBox="0 0 48 62"><circle class="glow" cx="24" cy="30" r="22" fill="#f6c56b" opacity=".35"/><line x1="24" y1="0" x2="24" y2="8" stroke="#7a5c43" stroke-width="2"/><rect x="14" y="8" width="20" height="5" rx="2" fill="#5b4636"/><ellipse class="body" cx="24" cy="28" rx="16" ry="15"/><path d="M14 18h20M14 38h20" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/><rect x="15" y="42" width="18" height="4" rx="1.5" fill="#5b4636"/><line x1="24" y1="46" x2="24" y2="59" stroke="#d45035" stroke-width="2"/><circle cx="24" cy="59" r="2" fill="#d45035"/></svg>
+          <span>欢喜灯</span>
+        </button>
+      </div>
+      <div class="result" id="result">
+        <div class="fortune" id="fortune">冬日上上签</div>
+        <div class="poem" id="poem"></div>
+      </div>
+      <button class="cta" id="actionBtn">一键点亮三盏星灯</button>
+      <button class="cta secondary" id="resetBtn" style="display:none">重新祈福</button>
+    </section>
+
+    <p class="note">本页为纯 H5 热更新活动示例 · 无需 App 发版<br />替换静态文件即可更换玩法、皮肤与活动周期</p>
+  </main>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var endRaw = params.get('end') || '2027-02-28T23:59:59+08:00';
+      var endAt = Date.parse(endRaw);
+      var cd = document.getElementById('countdown');
+      function tick() {
+        var left = endAt - Date.now();
+        if (isNaN(endAt)) { cd.textContent = '活动进行中'; return; }
+        if (left <= 0) { cd.textContent = '本期活动已结束，感谢参与'; return; }
+        var d = Math.floor(left / 86400000);
+        var h = Math.floor(left % 86400000 / 3600000);
+        var m = Math.floor(left % 3600000 / 60000);
+        var s = Math.floor(left % 60000 / 1000);
+        cd.textContent = '距活动结束 ' + d + ' 天 ' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+      tick();
+      setInterval(tick, 1000);
+
+      var lanterns = Array.prototype.slice.call(document.querySelectorAll('.lantern'));
+      var lit = [false, false, false];
+      var btn = document.getElementById('actionBtn');
+      var resetBtn = document.getElementById('resetBtn');
+      var result = document.getElementById('result');
+      var hint = document.getElementById('hint');
+      var fortunes = [
+        ['冬安 · 上上签', '窗外雪落无声，屋内灯火可亲。愿你今冬所念皆有回应，所行皆有暖意。'],
+        ['星河长明签', '你点亮的每一盏灯都不会白点，像星星一样，在很远的地方也有人替你记得。'],
+        ['松间暖阳签', '寒冬有尽，春风会来。接下来的日子，愿热茶常暖、好梦常在。']
+      ];
+      function render() {
+        var count = lit.filter(Boolean).length;
+        lanterns.forEach(function (el, i) { el.classList.toggle('lit', lit[i]); });
+        if (count < 3) {
+          hint.textContent = '已点亮 ' + count + ' / 3 盏星灯';
+          btn.style.display = '';
+          btn.textContent = count === 0 ? '一键点亮三盏星灯' : '点亮剩余星灯';
+          resetBtn.style.display = 'none';
+          result.classList.remove('show');
+        } else {
+          hint.textContent = '三盏星灯已点亮，收好这份冬日祝福';
+          btn.style.display = 'none';
+          resetBtn.style.display = '';
+          result.classList.add('show');
+          var pick = fortunes[(Date.now() >> 4) % fortunes.length];
+          document.getElementById('fortune').textContent = pick[0];
+          document.getElementById('poem').textContent = pick[1];
+        }
+      }
+      lanterns.forEach(function (el, i) {
+        el.addEventListener('click', function () { lit[i] = !lit[i]; render(); });
+      });
+      btn.addEventListener('click', function () { lit = [true, true, true]; render(); });
+      resetBtn.addEventListener('click', function () { lit = [false, false, false]; render(); });
+
+      var canvas = document.getElementById('snow');
+      var ctx = canvas.getContext('2d');
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var flakes = [];
+      function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr;
+        canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      for (var i = 0; i < 48; i++) {
+        flakes.push({ x: Math.random() * 500, y: Math.random() * 900, r: 1 + Math.random() * 2.6, v: .4 + Math.random() * .9, drift: Math.random() * 6.28 });
+      }
+      function loop() {
+        requestAnimationFrame(loop);
+        if (document.hidden || reduced) return;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.fillStyle = 'rgba(255,255,255,.65)';
+        for (var i = 0; i < flakes.length; i++) {
+          var f = flakes[i];
+          f.y += f.v;
+          f.drift += .015;
+          f.x += Math.sin(f.drift) * .4;
+          if (f.y > innerHeight + 6) { f.y = -6; f.x = Math.random() * innerWidth; }
+          ctx.beginPath();
+          ctx.arc(f.x % innerWidth, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      loop();
+    })();
+  </script>
+</body>
+</html>

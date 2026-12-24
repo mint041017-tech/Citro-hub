@@ -11,11 +11,12 @@ import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
+import '../activity/activity_card.dart';
 import '../widgets/home_entries.dart';
+import '../widgets/mood_home_card.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/global_search.dart';
 import '../widgets/paper.dart';
-import 'home_page.dart';
 import 'in_app_web.dart';
 import 'web_scrapbook.dart';
 
@@ -56,10 +57,10 @@ class WebHomePage extends StatelessWidget {
                           child: GlobalSearch(hint: '搜索功能 / 游戏 / 页面，回车必应'),
                         ),
                       ),
-                      // 三栏等宽（各 4 格）：左栏搜索 + 天气 + 打卡 + 抽签；
+                      // 三栏等宽（各 4 格）：左栏搜索 + 心情 + 打卡 + 抽签；
                       // 中栏社区 + 测试 + 卡面收藏 + 食谱日记，四张卡同尺寸；
                       // 右栏小游戏两列七排。底部一行横带收尾。
-                      const WebGridCell(1, 3, 4, 2, WeatherCard()),
+                      const WebGridCell(1, 3, 4, 2, MoodHomeCard()),
                       // 日历 / 待办 / 记账已经收进「计划」页，桌面首页不再重复。
                       const WebGridCell(1, 5, 4, 2, CheckinCard()),
                       const WebGridCell(
@@ -91,15 +92,9 @@ class WebHomePage extends StatelessWidget {
                         ),
                       ),
                       const WebGridCell(9, 2, 4, 7, _WebGames()),
-                      // 底部：每日一言 + 视野 live + 下载站，一条横带收尾。
+                      // 底部：每日一言 + 活动入口 + 下载站，一条横带收尾。
                       const WebGridCell(1, 9, 6, 1, _WebQuoteStrip()),
-                      const WebGridCell(
-                        7,
-                        9,
-                        3,
-                        1,
-                        HomeResCard(item: 'tool:视野live'),
-                      ),
+                      const WebGridCell(7, 9, 3, 1, ActivityCard()),
                       WebGridCell(
                         10,
                         9,

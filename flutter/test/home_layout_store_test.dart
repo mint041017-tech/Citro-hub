@@ -51,15 +51,43 @@ void main() {
     }
   });
 
-  test('玩法抽签与视野 live 作为首页卡片留在栅格内', () {
+  test('天气与视野 live 不在首页栅格内，新卡片位置按约定落位', () {
     for (final form in HomeForm.values) {
       final slots = homeSlots(form);
-      for (final item in const ['tool:玩法抽签', 'tool:视野live']) {
-        final slot = slots.firstWhere(
-          (s) => s.id == HomeCardId.res && s.item == item,
-        );
-        expect(slot.bottom, lessThanOrEqualTo(15), reason: '$form $item');
-      }
+      expect(slots.any((s) => s.item == 'tool:视野live'), isFalse);
+
+      HomeSlot byId(HomeCardId id) => slots.firstWhere((s) => s.id == id);
+      final checkin = byId(HomeCardId.checkin);
+      final mood = byId(HomeCardId.mood);
+      final cook = byId(HomeCardId.cook);
+      final tingyu = byId(HomeCardId.tingyu);
+      final mbti = byId(HomeCardId.mbti);
+      final activity = byId(HomeCardId.activity);
+      final cards = byId(HomeCardId.cardCollection);
+      final play = slots.firstWhere(
+        (s) => s.id == HomeCardId.res && s.item == 'tool:玩法抽签',
+      );
+
+      // 打卡 + 心情（原天气位置）
+      expect(checkin.row, 0);
+      expect(mood.row, checkin.row);
+      expect(mood.col, checkin.right);
+      // 食谱日记（听隅同尺寸，原心情位置）+ 听隅
+      expect(cook.col, 0);
+      expect(cook.row, 3);
+      expect(cook.w, tingyu.w);
+      expect(cook.h, tingyu.h);
+      expect(cook.h, checkin.h);
+      expect(cook.right, tingyu.col);
+      expect(tingyu.row, cook.row);
+      // 测试 + 活动卡片（原卡面收藏的右列位置）
+      expect(activity.col, mbti.right);
+      expect(activity.row, mbti.row);
+      expect(activity.h, mbti.h);
+      // 卡面收藏移到原视野 live 位置（玩法抽签左边）
+      expect(cards.col, 0);
+      expect(cards.col, play.col - cards.w);
+      expect(cards.row, play.row);
     }
   });
 

@@ -56,6 +56,8 @@ const GAME_IDS = [
   'idiom',
   'feihua',
   'liquid',
+  'winter:story',
+  'winter:endless',
   // Legacy jigsaw keys, kept for clients that have not refreshed yet.
   'jigsaw:easy',
   'jigsaw:normal',
@@ -81,6 +83,7 @@ const LIVE_GAMES = [
   'gliquid',
   'gjigsaw',
   'gknockwater',
+  'gwinter',
 ];
 
 const GAME_ID_SET = new Set(GAME_IDS);

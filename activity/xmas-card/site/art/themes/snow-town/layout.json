@@ -1,0 +1,194 @@
+{
+  "base": "./art/themes/snow-town/cover-base.webp",
+  "cover": "./art/themes/snow-town/cover.webp",
+  "size": [
+    940,
+    1316
+  ],
+  "winterEffects": true,
+  "live": {
+    "movers": {},
+    "greet": []
+  },
+  "glow": {
+    "at": [
+      710,
+      700
+    ],
+    "color": "#ffd27a",
+    "size": 0.52,
+    "intensity": 0.78,
+    "flicker": true
+  },
+  "particles": {
+    "kind": "snow",
+    "area": [
+      150,
+      180,
+      640,
+      560
+    ],
+    "count": 44,
+    "size": 0.15
+  },
+  "items": [
+    {
+      "id": "bridge-snow",
+      "src": "./art/themes/snow-town/elements/bridge-snow.webp",
+      "box": [
+        66,
+        690,
+        808
+      ],
+      "lift": 0.014
+    },
+    {
+      "id": "snowman",
+      "src": "./art/themes/snow-town/elements/snowman.webp",
+      "box": [
+        150,
+        760,
+        200
+      ],
+      "lift": 0.018
+    },
+    {
+      "id": "streetlamp",
+      "src": "./art/themes/snow-town/elements/streetlamp.webp",
+      "box": [
+        640,
+        660,
+        150
+      ],
+      "lift": 0.018
+    },
+    {
+      "id": "wreath-left",
+      "src": "./art/themes/snow-town/elements/wreath-left.webp",
+      "box": [
+        108,
+        200,
+        330
+      ],
+      "lift": 0.022
+    },
+    {
+      "id": "wreath-right",
+      "src": "./art/themes/snow-town/elements/wreath-right.webp",
+      "box": [
+        502,
+        200,
+        330
+      ],
+      "lift": 0.022
+    },
+    {
+      "id": "cloud-pair",
+      "src": "./art/themes/snow-town/elements/cloud-pair.webp",
+      "box": [
+        96,
+        120,
+        230
+      ],
+      "lift": 0.024,
+      "bob": 0.0012
+    },
+    {
+      "id": "top-bow",
+      "src": "./art/themes/snow-town/elements/top-bow.webp",
+      "box": [
+        348,
+        84,
+        240
+      ],
+      "lift": 0.026
+    },
+    {
+      "id": "snowflake-small",
+      "src": "./art/themes/snow-town/elements/snowflake-small.webp",
+      "box": [
+        64,
+        330,
+        120
+      ],
+      "lift": 0.024,
+      "bob": 0.0012
+    },
+    {
+      "id": "snowflake-small-b",
+      "src": "./art/themes/snow-town/elements/snowflake-small.webp",
+      "box": [
+        760,
+        380,
+        100
+      ],
+      "lift": 0.024,
+      "bob": 0.0012
+    },
+    {
+      "id": "snowflake-small-c",
+      "src": "./art/themes/snow-town/elements/snowflake-small.webp",
+      "box": [
+        120,
+        500,
+        84
+      ],
+      "lift": 0.024,
+      "bob": 0.0012
+    },
+    {
+      "id": "snowflake-main",
+      "src": "./art/themes/snow-town/elements/snowflake-main.webp",
+      "box": [
+        400,
+        900,
+        140
+      ],
+      "lift": 0.026,
+      "bob": 0.0015
+    },
+    {
+      "id": "star-icicle",
+      "src": "./art/themes/snow-town/elements/star-icicle.webp",
+      "box": [
+        700,
+        130,
+        96
+      ],
+      "lift": 0.028,
+      "bob": 0.0015
+    },
+    {
+      "id": "star-icicle-b",
+      "src": "./art/themes/snow-town/elements/star-icicle.webp",
+      "box": [
+        144,
+        130,
+        96
+      ],
+      "lift": 0.028,
+      "bob": 0.0015
+    }
+  ],
+  "motifs": [
+    {
+      "src": "./art/themes/snow-town/elements/snowflake-main.webp",
+      "at": [
+        0.5,
+        0.44
+      ],
+      "width": 0.48,
+      "turn": 0
+    },
+    {
+      "src": "./art/themes/snow-town/elements/snowflake-main.webp",
+      "at": [
+        0.5,
+        0.72
+      ],
+      "width": 0.14,
+      "turn": 0
+    }
+  ],
+  "backLine": "Warm lights find you"
+}

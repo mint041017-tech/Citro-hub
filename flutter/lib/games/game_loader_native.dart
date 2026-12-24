@@ -7,6 +7,7 @@ import 'gfeihua.dart';
 import 'gidiom.dart';
 import 'gjump.dart';
 import 'gliquid.dart';
+import 'winter_web.dart';
 import 'gmemory.dart';
 import 'gnono.dart';
 import 'gpeng.dart';
@@ -33,6 +34,7 @@ Widget buildGamePage(String key) {
     'gidiom' => const GameIdiomPage(),
     'gfeihua' => const GameFeihuaPage(),
     'gliquid' => const GameLiquidPage(),
+    'gwinter' => const GameWinterPage(),
     'gknockwater' => const KnockwaterPage(),
     _ => const _MissingGame(),
   };

@@ -1,0 +1,188 @@
+{
+  "base": "./art/themes/forest-letter/cover-base.webp",
+  "cover": "./art/themes/forest-letter/cover.webp",
+  "size": [
+    940,
+    1316
+  ],
+  "winterEffects": true,
+  "live": {
+    "movers": {},
+    "greet": []
+  },
+  "glow": {
+    "at": [
+      427,
+      612
+    ],
+    "color": "#ffd27a",
+    "size": 0.5,
+    "intensity": 0.7,
+    "flicker": false
+  },
+  "particles": {
+    "kind": "snow",
+    "area": [
+      215,
+      130,
+      510,
+      720
+    ],
+    "count": 36,
+    "size": 0.14
+  },
+  "items": [
+    {
+      "id": "branch-left",
+      "src": "./art/themes/forest-letter/elements/branch-left.webp",
+      "box": [
+        74,
+        112,
+        240
+      ],
+      "lift": 0.012
+    },
+    {
+      "id": "branch-right",
+      "src": "./art/themes/forest-letter/elements/branch-right.webp",
+      "box": [
+        644,
+        472,
+        216
+      ],
+      "lift": 0.012
+    },
+    {
+      "id": "star-left",
+      "src": "./art/themes/forest-letter/elements/star-gold.webp",
+      "box": [
+        94,
+        492,
+        54
+      ],
+      "lift": 0.012
+    },
+    {
+      "id": "star-right",
+      "src": "./art/themes/forest-letter/elements/star-gold.webp",
+      "box": [
+        792,
+        298,
+        50
+      ],
+      "lift": 0.012
+    },
+    {
+      "id": "crest",
+      "src": "./art/themes/forest-letter/elements/crest.webp",
+      "box": [
+        382,
+        986,
+        176
+      ],
+      "lift": 0.014
+    },
+    {
+      "id": "crest-star-l",
+      "src": "./art/themes/forest-letter/elements/star-gold.webp",
+      "box": [
+        302,
+        1052,
+        44
+      ],
+      "lift": 0.01
+    },
+    {
+      "id": "crest-star-r",
+      "src": "./art/themes/forest-letter/elements/star-gold.webp",
+      "box": [
+        594,
+        1052,
+        44
+      ],
+      "lift": 0.01
+    },
+    {
+      "id": "fawn",
+      "src": "./art/themes/forest-letter/elements/fawn.webp",
+      "box": [
+        138,
+        604,
+        186
+      ],
+      "lift": 0.016
+    },
+    {
+      "id": "robin",
+      "src": "./art/themes/forest-letter/elements/robin.webp",
+      "box": [
+        674,
+        346,
+        162
+      ],
+      "lift": 0.016
+    },
+    {
+      "id": "lantern",
+      "src": "./art/themes/forest-letter/elements/lantern.webp",
+      "box": [
+        650,
+        68,
+        192
+      ],
+      "lift": 0.018,
+      "bob": 0.0015
+    },
+    {
+      "id": "envelope",
+      "src": "./art/themes/forest-letter/elements/envelope.webp",
+      "box": [
+        596,
+        660,
+        212
+      ],
+      "lift": 0.018
+    },
+    {
+      "id": "pinecone-cluster",
+      "src": "./art/themes/forest-letter/elements/pinecone-cluster.webp",
+      "box": [
+        74,
+        760,
+        152
+      ],
+      "lift": 0.022
+    },
+    {
+      "id": "ribbon",
+      "src": "./art/themes/forest-letter/elements/ribbon.webp",
+      "box": [
+        178,
+        832,
+        584
+      ],
+      "lift": 0.028
+    }
+  ],
+  "motifs": [
+    {
+      "src": "./art/themes/forest-letter/elements/crest.webp",
+      "at": [
+        0.5,
+        0.44
+      ],
+      "width": 0.52,
+      "turn": 0
+    },
+    {
+      "src": "./art/themes/forest-letter/elements/crest.webp",
+      "at": [
+        0.5,
+        0.72
+      ],
+      "width": 0.14,
+      "turn": 0
+    }
+  ],
+  "backLine": "A letter from the winter woods"
+}

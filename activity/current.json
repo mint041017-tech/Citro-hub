@@ -1,0 +1,33 @@
+{
+  "version": "2026.12-card-3",
+  "key": "card",
+  "enabled": true,
+  "tag": "圣诞限定",
+  "title": "圣诞手札",
+  "subtitle": "五款冬日纸雕封面 · 定制祝福寄给 TA",
+  "startAt": "2026-12-01T00:00:00+08:00",
+  "endAt": "2027-01-03T23:59:59+08:00",
+  "mode": "web",
+  "url": "https://citro.cn/activity/xmas-card/",
+  "ctaText": "定制圣诞手札",
+  "accentHex": "#B8432A",
+  "softHex": "#FCEBE6",
+  "emoji": "💌",
+  "activities": [
+    {
+      "version": "2026.12-tree-1",
+      "key": "tree",
+      "tag": "共挂装饰",
+      "title": "共享圣诞树",
+      "subtitle": "全站一起挂照片装饰同一棵圣诞树 · 云端实时同步",
+      "startAt": "2026-12-01T00:00:00+08:00",
+      "endAt": "2027-01-03T23:59:59+08:00",
+      "mode": "web",
+      "url": "https://citro.cn/activity/xmas/",
+      "ctaText": "去挂装饰",
+      "accentHex": "#2E6F73",
+      "softHex": "#E4F2F0",
+      "emoji": "🎄"
+    }
+  ]
+}

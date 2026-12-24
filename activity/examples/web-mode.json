@@ -1,0 +1,15 @@
+{
+  "version": "2026.12-h5-1",
+  "enabled": true,
+  "tag": "H5 活动",
+  "title": "冬日星灯祭",
+  "subtitle": "点亮点亮三盏星灯，抽取你的冬日上上签",
+  "endAt": "2027-02-28T23:59:59+08:00",
+  "mode": "web",
+  "url": "https://obs.citro.cn/activity/winter-h5/index.html",
+  "ctaText": "立即参与",
+  "accentHex": "#B8432A",
+  "softHex": "#FCE9E3",
+  "emoji": "🏮",
+  "notice": "H5 模式由网页全权承载活动交互，改网页上传即生效"
+}

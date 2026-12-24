@@ -1,6 +1,7 @@
 // Aggregator for API feature modules. Each module exports a default array of
 // route objects: { method: 'GET'|'POST'|'PUT'|'DELETE'|'ANY', path, handler }.
 
+import activity from './api/activity.js';
 import ai from './api/ai.js';
 import astro from './api/astro.js';
 import auth from './api/auth.js';
@@ -19,6 +20,7 @@ import zodiac from './api/zodiac.js';
 
 export default function routes() {
   return [
+    ...activity,
     ...ai,
     ...astro,
     ...auth,

@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "4.2.1218",
-    "build_number": "5418",
-    "build_id": "61260f0255b66332e4cb8c05b871cdf0",
-    "file": "Citro-web-4.2.1218.zip",
-    "url": "https://obs.citro.cn/web/Citro-web-4.2.1218.zip",
-    "size": 49316075,
-    "sha256": "b25cd79517fbec0470f743b7c417e239d06f2f1c4f01fde254465282eb2175a0",
-    "published_at": "2026-12-18T02:32:58Z",
-    "notes": "4.2.1218：移除资源库；听隅/食谱日记桌面布局与待办统一；每日打卡升级（做一件好事、今日总结、自动签到）；签文质量升级、移除趣签；Android 性能优化。"
+    "version": "4.5.1224",
+    "build_number": "5724",
+    "build_id": "9661e12addfed6d0decec6331960089e",
+    "file": "Citro-web-4.5.1224.zip",
+    "url": "https://obs.citro.cn/web/Citro-web-4.5.1224.zip",
+    "size": 49439598,
+    "sha256": "165fed7ca1cb7331d18a157cd0715b2e44442a2a70475080ac7b876ac9c42322",
+    "published_at": "2026-12-24T13:31:27Z",
+    "notes": "4.5.1224：冬日活动大厅（共享圣诞树、圣诞手札，自动同步登录态与云端热更新）；新游戏「极夜拾光」；主 Tab 飘雪与卡片渐进积雪、摇晃抖落；首页卡片调整（移除天气与视野 Live）。"
 }

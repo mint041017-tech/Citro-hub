@@ -1,3 +1,4 @@
+import 'package:citro/activity/activity_card.dart';
 import 'package:citro/main.dart';
 import 'package:citro/mbti/home_card.dart';
 import 'package:citro/overlays/card_collection.dart';
@@ -136,13 +137,17 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 350));
-    // 人格测试与卡面收藏和打卡卡同宽、两行高，并排在同一排。
+    // 人格测试与活动卡片同宽两行高并排；卡面收藏移到玩法抽签左边。
     final mbti = tester.getRect(find.byType(MbtiHomeCard));
+    final activity = tester.getRect(find.byType(ActivityCard));
     final cards = tester.getRect(find.byType(CardCollectionEntry));
     final checkin = tester.getRect(find.byType(CheckinCard));
     expect(mbti.width, closeTo(checkin.width, .5));
     expect(mbti.height, lessThan(checkin.height));
-    expect(cards.left, greaterThan(mbti.left));
+    expect(activity.left, greaterThan(mbti.left));
+    expect(activity.top, closeTo(mbti.top, .5));
+    expect(cards.left, lessThan(activity.left));
+    expect(cards.top, greaterThan(mbti.bottom - 1));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

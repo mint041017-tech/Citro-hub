@@ -941,6 +941,7 @@ class _GameScaffoldState extends State<GameScaffold> {
           'gfeihua': 'feihua',
           'gbrake': 'brake',
           'gliquid': 'liquid',
+          'gwinter': 'winter',
           'gknockwater': 'knockwater',
         }[widget.gameKey] ??
         widget.gameKey;

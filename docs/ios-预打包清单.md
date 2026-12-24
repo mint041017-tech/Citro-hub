@@ -4,7 +4,7 @@
 > 后续发版只维护这一份：更新第 1 节的版本号，在第 2 / 5 节补充当次改动，
 > 并在第 7 节历史表追加一行即可。
 >
-> 当前版本：`4.2.1218+5418` · 更新日期：2026-12-18
+> 当前版本：`4.5.1224+5724` · 更新日期：2026-12-24
 
 ## 1. 当前版本与工程状态
 
@@ -13,18 +13,18 @@
 
 | 项目 | 值 | 位置 |
 | --- | --- | --- |
-| Flutter 版本号 | `4.2.1218+5418` | `flutter/pubspec.yaml` |
+| Flutter 版本号 | `4.5.1224+5724` | `flutter/pubspec.yaml` |
 | Flutter SDK | 3.50.1 stable / Dart 3.14.0（Impeller 默认） | `C:\webflu\flutter_sdk\flutter`（Mac 需同版本） |
 | Bundle ID | `com.chimu.crew` | `flutter/ios/Runner.xcodeproj/project.pbxproj` |
-| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 4.2.1218 | `flutter/ios/Runner/Info.plist` |
-| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 5418 | `flutter/ios/Runner/Info.plist` |
+| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 4.5.1224 | `flutter/ios/Runner/Info.plist` |
+| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 5724 | `flutter/ios/Runner/Info.plist` |
 | 最低系统 | iOS 15.0 | `flutter/ios/Podfile` |
 | 高刷开关 | `CADisableMinimumFrameDurationOnPhone = true` | `flutter/ios/Runner/Info.plist` |
 | 出口合规 | `ITSAppUsesNonExemptEncryption = false` | `flutter/ios/Runner/Info.plist` |
 | 计时 Live Activity | `CitroTimerWidget` | `flutter/ios/CitroTimerWidget` |
 
 已同步 `ios/Flutter/Generated.xcconfig` 与 `ios/Flutter/flutter_export_environment.sh` 的
-`FLUTTER_BUILD_NAME=4.2.1218`、`FLUTTER_BUILD_NUMBER=5418`。
+`FLUTTER_BUILD_NAME=4.5.1224`、`FLUTTER_BUILD_NUMBER=5724`。
 
 ## 2. 当前功能面与端侧能力
 
@@ -36,7 +36,11 @@
 | 麦克风 | 录制社区语音消息和语音输入 |
 | 语音识别 | 把说的话转成文字填入与 CiCi 的对话 |
 | 相册读取 / 写入 | 选择与保存头像、配图、食谱照片 |
-| 定位（使用期间） | 天气与本地化信息 |
+
+4.5.1224 起移除天气功能与定位权限：`Info.plist` 不再声明 `NSLocation*` 用途文案，
+`pubspec.yaml` / `pubspec.lock` / `Podfile.lock` 均无 `geolocator` / `geocoding` 残留。
+摇晃抖落积雪在 iOS 侧由 `WinterShakeBridge`（`AppDelegate.swift`）调用系统自带 CoreMotion
+加速度计实现，只读设备运动、不访问定位，无需新增 `NSMotionUsageDescription`。
 
 ### 2.2 账号与登录
 
@@ -86,7 +90,15 @@
 - iPad 侧栏与 Windows 完全对齐：首页、计划、游戏、社区、CiCi；
   「我的」只由底部头像卡打开，不再单独占一项。
 
-### 2.7 4.2.1218 预打包检查
+### 2.7 4.5.1224 预打包检查
+
+- 首页卡片调整：移除天气卡片（同步删除天气/定位服务与权限），心情卡移至原天气位，食谱日记卡改为与听隅同尺寸移至原心情位，视野 Live 下线、卡片收藏移至原视野位；原卡面收藏位改为「活动」卡片。
+- 冬日活动大厅：活动卡片进入独立全屏活动页（两张活动卡片分别进入「共享圣诞树」与「圣诞手札」，不再用 Tab 切换）；H5 内嵌 WebView 自动同步 Citro 登录态；活动清单与首次进入指引弹窗支持 `obs.citro.cn/activity/current.json`、`notice.json` 云端热更新。WebView 不新增 iOS 权限。
+- 新游戏「极夜拾光」（`winter`）：内嵌冬日 3D 小游戏，接入游戏中心身份色、封面与 `winter` 云端分模式排行榜。
+- 冬日氛围：仅四个主 Tab 首页展示无拖尾飘雪，卡片积雪随时间逐渐累积、贴合圆角，摇晃手机（Android 传感器 / iOS CoreMotion `WinterShakeBridge` / Web 运动事件）可抖落积雪；Tab 栏与二级页面不积雪不飘雪。
+- 版本号、Info.plist 变量、Generated.xcconfig 与构建脚本已同步到 `4.5.1224 / 5724`。
+
+### 2.7.0（历史）4.2.1218 预打包检查
 
 - 资源库从各端移除：主导航、桌面 / iPad 侧栏、首页入口、全站搜索与相关路由全部下线。
 - 听隅、食谱日记桌面端布局与待办页统一，修复窄窗口下侧栏文字折行和底部被裁切。
@@ -177,7 +189,7 @@ bash ios/build_ipa.sh
 ```bash
 flutter build ipa --release \
   --export-method app-store \
-  --dart-define=APP_VERSION=4.2.1218
+  --dart-define=APP_VERSION=4.5.1224
 ```
 
 产物：`flutter/build/ios/ipa/*.ipa`。
@@ -185,16 +197,16 @@ flutter build ipa --release \
 ## 4. 产物归档与上传
 
 ```bash
-cp build/ios/ipa/*.ipa "../IPA/Citro-v4.2.1218-unsigned.ipa"
-shasum -a 256 "../IPA/Citro-v4.2.1218-unsigned.ipa"
+cp build/ios/ipa/*.ipa "../IPA/Citro-v4.5.1224-unsigned.ipa"
+shasum -a 256 "../IPA/Citro-v4.5.1224-unsigned.ipa"
 
-scp "IPA/Citro-v4.2.1218-unsigned.ipa" \
+scp "IPA/Citro-v4.5.1224-unsigned.ipa" \
   root@191.40.41.126:/www/wwwroot/obs.citro.cn/IPA/
 ```
 
 ## 5. 发版前验证
 
-1. `CFBundleShortVersionString` 为 `4.2.1218`，`CFBundleVersion` 为 `5418`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
+1. `CFBundleShortVersionString` 为 `4.5.1224`，`CFBundleVersion` 为 `5724`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
 2. 真机走查：
    - 冷启动首屏是奶米底 logo 启动页（与 Flutter 启动页同款），不再出现旧猫咪插画；
    - 系统深色模式下冷启动是深底变体，浅色模式下是奶米底，两套都不会裁切 logo；
@@ -254,3 +266,4 @@ scp "IPA/Citro-v4.2.1218-unsigned.ipa" \
 | 3.9.3 | 版本号与 iOS 构建配置同步到 `3.9.3+3903`；升级 Flutter 3.50.1（Impeller、Dart 3.14）并完成 material_ui / cupertino_ui 迁移；横屏全局背景改纯白 / 纯黑；iPad 11″ 竖屏接入电脑端侧栏布局与玻璃分组；插件升级 mobile_scanner 7 / file_picker 13 / share_plus 13 / package_info_plus 10；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
 | 3.9.5 | 版本号与 iOS 构建配置同步到 `3.9.5+3905`；修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失（路由层与卡片转场层不再把玻璃层盖在页面背景之上），修复食谱日记卡片 1px 溢出，优化横屏 / 桌面浅色玻璃层次；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
 | 4.2.1218 | 版本号与 iOS 构建配置同步到 `4.2.1218+5418`；资源库从各端移除；听隅 / 食谱日记桌面布局与待办统一；打卡升级为「做一件好事」「今日总结」并移除趣签、每日首次打开自动签到；IPA 由 TestFlight CI 按 tag 构建上传。 |
+| 4.5.1224 | 版本号与 iOS 构建配置同步到 `4.5.1224+5724`；首页新增活动卡片与冬日活动大厅（共享圣诞树、圣诞手札，登录态同步与云端热更新），新游戏「极夜拾光」；主 Tab 飘雪与卡片渐进积雪、摇晃抖落（iOS 用 CoreMotion 无需新权限）；移除天气卡与定位权限、调整首页卡片布局；IPA 由 tag `v4.5.1224` 触发 TestFlight CI 构建上传。 |

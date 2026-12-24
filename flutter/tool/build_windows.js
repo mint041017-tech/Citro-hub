@@ -9,7 +9,7 @@ const crypto = require('crypto');
 
 const dir = path.resolve(__dirname, '..');
 const rootDir = path.resolve(dir, '..');
-const flutterBin = process.env.FLUTTER_BIN || 'C:\\Android\\flutter\\bin\\flutter.bat';
+const flutterBin = process.env.FLUTTER_BIN || 'C:\\webflu\\flutter_sdk\\flutter\\bin\\flutter.bat';
 const skipInstaller = process.argv.includes('--no-installer');
 
 let version = 'x';

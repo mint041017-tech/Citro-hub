@@ -1,0 +1,160 @@
+{
+  "base": "./art/themes/gift-atelier/cover-base.webp",
+  "cover": "./art/themes/gift-atelier/cover.webp",
+  "size": [
+    940,
+    1316
+  ],
+  "winterEffects": true,
+  "live": {
+    "movers": {},
+    "greet": []
+  },
+  "glow": {
+    "at": [
+      470,
+      252
+    ],
+    "color": "#ffd27a",
+    "size": 0.55,
+    "intensity": 0.8,
+    "flicker": true
+  },
+  "particles": {
+    "kind": "gold",
+    "area": [
+      135,
+      185,
+      670,
+      585
+    ],
+    "count": 40,
+    "size": 0.14
+  },
+  "items": [
+    {
+      "id": "garland",
+      "src": "./art/themes/gift-atelier/elements/garland.webp",
+      "box": [
+        150,
+        116,
+        640
+      ],
+      "lift": 0.014
+    },
+    {
+      "id": "ornament-pair",
+      "src": "./art/themes/gift-atelier/elements/ornament-pair.webp",
+      "box": [
+        48,
+        204,
+        152
+      ],
+      "lift": 0.016,
+      "bob": 0.0012
+    },
+    {
+      "id": "stocking",
+      "src": "./art/themes/gift-atelier/elements/stocking.webp",
+      "box": [
+        766,
+        198,
+        120
+      ],
+      "lift": 0.016,
+      "bob": 0.0012
+    },
+    {
+      "id": "gifts-left",
+      "src": "./art/themes/gift-atelier/elements/gifts-left.webp",
+      "box": [
+        66,
+        700,
+        228
+      ],
+      "lift": 0.018
+    },
+    {
+      "id": "gifts-right",
+      "src": "./art/themes/gift-atelier/elements/gifts-right.webp",
+      "box": [
+        618,
+        798,
+        256
+      ],
+      "lift": 0.018
+    },
+    {
+      "id": "awning",
+      "src": "./art/themes/gift-atelier/elements/awning.webp",
+      "box": [
+        136,
+        54,
+        668
+      ],
+      "lift": 0.022
+    },
+    {
+      "id": "gingerbread",
+      "src": "./art/themes/gift-atelier/elements/gingerbread.webp",
+      "box": [
+        466,
+        850,
+        132
+      ],
+      "lift": 0.022
+    },
+    {
+      "id": "teddy",
+      "src": "./art/themes/gift-atelier/elements/teddy.webp",
+      "box": [
+        274,
+        826,
+        174
+      ],
+      "lift": 0.024
+    },
+    {
+      "id": "candy-canes",
+      "src": "./art/themes/gift-atelier/elements/candy-canes.webp",
+      "box": [
+        578,
+        888,
+        114
+      ],
+      "lift": 0.026
+    },
+    {
+      "id": "clock-crest",
+      "src": "./art/themes/gift-atelier/elements/clock-crest.webp",
+      "box": [
+        411,
+        66,
+        118
+      ],
+      "lift": 0.028,
+      "bob": 0.0015
+    }
+  ],
+  "motifs": [
+    {
+      "src": "./art/themes/gift-atelier/elements/clock-crest.webp",
+      "at": [
+        0.5,
+        0.44
+      ],
+      "width": 0.48,
+      "turn": 0
+    },
+    {
+      "src": "./art/themes/gift-atelier/elements/clock-crest.webp",
+      "at": [
+        0.5,
+        0.72
+      ],
+      "width": 0.14,
+      "turn": 0
+    }
+  ],
+  "backLine": "Wrapped with warmth and cheer"
+}

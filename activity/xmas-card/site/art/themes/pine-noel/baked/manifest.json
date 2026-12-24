@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "card": "pine-noel",
+  "entries": [
+    {
+      "key": "base|pine-noel|3.0|2.2",
+      "name": "base",
+      "normal": "base-normal.webp",
+      "surface": "base-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-1.webp|360",
+      "name": "layer-star-left",
+      "normal": "layer-star-left-normal.webp",
+      "surface": "layer-star-left-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-2.webp|360",
+      "name": "layer-star-right",
+      "normal": "layer-star-right-normal.webp",
+      "surface": "layer-star-right-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/moon.webp|360",
+      "name": "layer-moon",
+      "normal": "layer-moon-normal.webp",
+      "surface": "layer-moon-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/bow-bell.webp|360",
+      "name": "layer-bow-bell",
+      "normal": "layer-bow-bell-normal.webp",
+      "surface": "layer-bow-bell-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/gift.webp|360",
+      "name": "layer-gift",
+      "normal": "layer-gift-normal.webp",
+      "surface": "layer-gift-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/holly.webp|360",
+      "name": "layer-holly",
+      "normal": "layer-holly-normal.webp",
+      "surface": "layer-holly-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/snowflake-3.webp|360",
+      "name": "layer-ornament",
+      "normal": "layer-ornament-normal.webp",
+      "surface": "layer-ornament-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/ribbon.webp|360",
+      "name": "layer-ribbon",
+      "normal": "layer-ribbon-normal.webp",
+      "surface": "layer-ribbon-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-2.webp|360",
+      "name": "layer-corner-74-210",
+      "normal": "layer-corner-74-210-normal.webp",
+      "surface": "layer-corner-74-210-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-2.webp|360",
+      "name": "layer-corner-810-210",
+      "normal": "layer-corner-810-210-normal.webp",
+      "surface": "layer-corner-810-210-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-2.webp|360",
+      "name": "layer-corner-74-1090",
+      "normal": "layer-corner-74-1090-normal.webp",
+      "surface": "layer-corner-74-1090-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-2.webp|360",
+      "name": "layer-corner-810-1090",
+      "normal": "layer-corner-810-1090-normal.webp",
+      "surface": "layer-corner-810-1090-surface.webp"
+    }
+  ]
+}

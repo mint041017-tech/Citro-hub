@@ -5,7 +5,6 @@ import '../games/game_registry.dart';
 import '../overlays/appreciation_sheet.dart';
 import '../overlays/coin_sheet.dart';
 import '../overlays/fortune_sheet.dart';
-import '../overlays/weather_sheet.dart';
 import '../overlays/lantern_sheet.dart';
 import '../overlays/pomodoro_sheet.dart';
 import '../pages/in_app_web.dart';
@@ -20,15 +19,7 @@ import 'paper.dart';
 
 const _searchHistoryKey = 'chimu_search_hist';
 
-enum _SearchAction {
-  route,
-  checkin,
-  weather,
-  pomodoro,
-  coin,
-  lantern,
-  appreciate,
-}
+enum _SearchAction { route, checkin, pomodoro, coin, lantern, appreciate }
 
 class _SearchEntry {
   final String type;
@@ -63,8 +54,8 @@ List<_SearchEntry> _buildSearchIndex() {
     const _SearchEntry(
       type: '页面',
       name: '首页',
-      desc: '天气、月历、打卡与每日一言',
-      keys: 'home shouye 首页 手账 天气 日历 月历',
+      desc: '心情、月历、打卡与每日一言',
+      keys: 'home shouye 首页 手账 日历 月历 心情',
       action: _SearchAction.route,
       target: '/home',
     ),
@@ -116,11 +107,12 @@ List<_SearchEntry> _buildSearchIndex() {
       target: '/cook',
     ),
     const _SearchEntry(
-      type: '功能',
-      name: '天气详情',
-      desc: '当前天气、体感温度与未来预报',
-      keys: 'weather tianqi 天气 气温 湿度 预报',
-      action: _SearchAction.weather,
+      type: '页面',
+      name: '限时活动',
+      desc: '当前进行中的主题活动与福利',
+      keys: 'activity huodong 活动 限时 福利 专题',
+      action: _SearchAction.route,
+      target: '/activity',
     ),
     const _SearchEntry(
       type: '功能',
@@ -183,6 +175,7 @@ String _gameKeywords(String key) => switch (key) {
   'gidiom' => 'idiom 成语接龙 成语 接龙',
   'gfeihua' => 'feihua 飞花令 诗词 诗句',
   'gknockwater' => 'knockwater 铃渡 铃 水面 花瓣 渡 水墨 解谜 走格',
+  'gwinter' => 'winter 极夜 拾光 冬日 灯火 灯塔 极光 滑雪 冰面 动作 冒险',
   _ => '',
 };
 
@@ -354,9 +347,7 @@ class _GlobalSearchState extends State<GlobalSearch>
                 child: Material(
                   color: Colors.transparent,
                   // 搜索气泡是浮层：面板和里面的行都保留玻璃。
-                  child: CitroPopupScope(
-                    child: _buildPanel(overlayContext),
-                  ),
+                  child: CitroPopupScope(child: _buildPanel(overlayContext)),
                 ),
               ),
             ),
@@ -451,8 +442,6 @@ class _GlobalSearchState extends State<GlobalSearch>
         }
       case _SearchAction.checkin:
         showFortuneOverlay(context);
-      case _SearchAction.weather:
-        showWeatherDialog(context);
       case _SearchAction.pomodoro:
         showPomodoroOverlay(context);
       case _SearchAction.coin:

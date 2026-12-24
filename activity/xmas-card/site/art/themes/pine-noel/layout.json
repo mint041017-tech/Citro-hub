@@ -1,0 +1,178 @@
+{
+  "base": "./art/themes/pine-noel/cover-base.webp",
+  "cover": "./art/themes/pine-noel/cover.webp",
+  "size": [
+    940,
+    1316
+  ],
+  "winterEffects": true,
+  "live": {
+    "movers": {},
+    "greet": []
+  },
+  "glow": {
+    "at": [
+      418,
+      640
+    ],
+    "color": "#ffd27a",
+    "size": 0.52,
+    "intensity": 0.7,
+    "flicker": false
+  },
+  "particles": {
+    "kind": "snow",
+    "area": [
+      218,
+      140,
+      504,
+      655
+    ],
+    "count": 40,
+    "size": 0.15
+  },
+  "items": [
+    {
+      "id": "star-left",
+      "src": "./art/themes/pine-noel/elements/star-1.webp",
+      "box": [
+        92,
+        588,
+        66
+      ],
+      "lift": 0.012
+    },
+    {
+      "id": "star-right",
+      "src": "./art/themes/pine-noel/elements/star-2.webp",
+      "box": [
+        775,
+        300,
+        92
+      ],
+      "lift": 0.013
+    },
+    {
+      "id": "moon",
+      "src": "./art/themes/pine-noel/elements/moon.webp",
+      "box": [
+        70,
+        105,
+        210
+      ],
+      "lift": 0.017
+    },
+    {
+      "id": "bow-bell",
+      "src": "./art/themes/pine-noel/elements/bow-bell.webp",
+      "box": [
+        640,
+        75,
+        210
+      ],
+      "lift": 0.02,
+      "bob": 0.0015
+    },
+    {
+      "id": "gift",
+      "src": "./art/themes/pine-noel/elements/gift.webp",
+      "box": [
+        606,
+        668,
+        196
+      ],
+      "lift": 0.022
+    },
+    {
+      "id": "holly",
+      "src": "./art/themes/pine-noel/elements/holly.webp",
+      "box": [
+        88,
+        700,
+        272
+      ],
+      "lift": 0.024
+    },
+    {
+      "id": "ornament",
+      "src": "./art/themes/pine-noel/elements/snowflake-3.webp",
+      "box": [
+        400,
+        1010,
+        140
+      ],
+      "lift": 0.014
+    },
+    {
+      "id": "ribbon",
+      "src": "./art/themes/pine-noel/elements/ribbon.webp",
+      "box": [
+        168,
+        808,
+        604
+      ],
+      "lift": 0.027
+    },
+    {
+      "id": "corner-74-210",
+      "src": "./art/themes/pine-noel/elements/star-2.webp",
+      "box": [
+        74,
+        210,
+        54
+      ],
+      "lift": 0.013
+    },
+    {
+      "id": "corner-810-210",
+      "src": "./art/themes/pine-noel/elements/star-2.webp",
+      "box": [
+        810,
+        210,
+        54
+      ],
+      "lift": 0.013
+    },
+    {
+      "id": "corner-74-1090",
+      "src": "./art/themes/pine-noel/elements/star-2.webp",
+      "box": [
+        74,
+        1090,
+        54
+      ],
+      "lift": 0.013
+    },
+    {
+      "id": "corner-810-1090",
+      "src": "./art/themes/pine-noel/elements/star-2.webp",
+      "box": [
+        810,
+        1090,
+        54
+      ],
+      "lift": 0.013
+    }
+  ],
+  "motifs": [
+    {
+      "src": "./art/themes/pine-noel/elements/snowflake-3.webp",
+      "at": [
+        0.5,
+        0.44
+      ],
+      "width": 0.52,
+      "turn": 0
+    },
+    {
+      "src": "./art/themes/pine-noel/elements/star-2.webp",
+      "at": [
+        0.5,
+        0.72
+      ],
+      "width": 0.14,
+      "turn": 0
+    }
+  ],
+  "backLine": "Warm Wishes · Christmas Card"
+}

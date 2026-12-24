@@ -4,6 +4,7 @@ import 'package:citro/services/prefs.dart';
 import 'package:citro/state/app_state.dart';
 import 'package:citro/theme/app_theme.dart';
 import 'package:citro/theme/tokens.dart';
+import 'package:citro/activity/activity_card.dart';
 import 'package:citro/widgets/home_entries.dart';
 import 'package:citro/widgets/tablet_shell.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,7 @@ void main() {
     await _pumpHome(tester, const Size(1208, 800), contentWidth: 1000);
   });
 
-  testWidgets('抽签与视野 live 作为资源卡渲染在首页', (tester) async {
+  testWidgets('视野 live 与天气已移除，活动卡与玩法抽签渲染在首页', (tester) async {
     tester.view.physicalSize = const Size(1032, 1366);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -88,10 +89,12 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 400));
-    // 快捷工具栏已取消，玩法抽签 / 视野 live 以卡片形式留在首屏。
     expect(find.text('玩法抽签'), findsOneWidget);
-    expect(find.text('视野live'), findsOneWidget);
-    expect(find.byType(HomeResCard), findsNWidgets(2));
+    expect(find.text('视野live'), findsNothing);
+    expect(find.text('天气'), findsNothing);
+    expect(find.byType(ActivityCard), findsOneWidget);
+    expect(find.text('今天吃什么？'), findsOneWidget);
+    expect(find.byType(HomeResCard), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

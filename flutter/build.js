@@ -9,7 +9,9 @@ const cp = require('child_process');
 
 const dir = __dirname;
 const rootDir = path.resolve(dir, '..');
-const flutterBin = process.env.FLUTTER_BIN || 'C:\\Android\\flutter\\bin\\flutter.bat';
+// 默认走主 SDK（C:\webflu\flutter_sdk\flutter，当前 3.50.4 stable），与 android/local.properties 的 flutter.sdk 保持一致；
+// 旧路径 C:\Android\flutter 停留在 3.50.1，勿再使用。可用环境变量 FLUTTER_BIN 覆盖。
+const flutterBin = process.env.FLUTTER_BIN || 'C:\\webflu\\flutter_sdk\\flutter\\bin\\flutter.bat';
 
 const buildType = (process.argv[2] || 'release').toLowerCase();
 if (['debug', 'release'].indexOf(buildType) < 0) {

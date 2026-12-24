@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../overlays/card_draw.dart';
 import '../overlays/update_dialog.dart';
+import '../activity/activity_notice.dart';
 import '../perf_probe.dart';
 import '../services/notifications.dart';
 import '../services/orientation.dart';
@@ -18,6 +19,7 @@ import '../todo/todo_store.dart';
 import '../ledger/ledger_store.dart';
 import '../calendar/calendar_store.dart';
 import '../widgets/tab_bar.dart';
+import '../widgets/winter_atmosphere.dart';
 import '../games/gbrake_web.dart';
 import '../widgets/tablet_shell.dart';
 import '../overlays/ai_chat.dart';
@@ -75,6 +77,7 @@ class RootShellState extends State<RootShell>
   @override
   void initState() {
     super.initState();
+    WinterAtmosphereGate.setShellActive(true);
     instance = this;
     index = widget.initialIndex.clamp(0, _tabCount - 1);
     _visited = List<bool>.generate(_tabCount, (i) => i == index);
@@ -99,6 +102,11 @@ class RootShellState extends State<RootShell>
       value: 1,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _requestPermissions());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(ActivityNoticeService.instance.checkAndShowOnLaunch(context));
+      }
+    });
     // 首页的待办卡、心情卡要在还没进待办页时就能显示数据，所以这里先初始化一次。
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(TodoStore.instance.ensureInit()),
@@ -177,14 +185,9 @@ class RootShellState extends State<RootShell>
   }
 
   Future<void> _requestPermissions() async {
-    // widget 测试里没有定位 / 通知插件，等定位超时只会给测试留下一个
-    // 20 秒的 pending timer。启动预热与滚动这类测试不需要它。
+    // widget 测试里没有通知插件；启动预热与滚动这类测试不需要它。
     if (kIsWeb || platform.isTest) return;
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
-    // 启动时自动定位：用户手动选过城市的话，AppState 内部会直接跳过。
-    await AppState.instance.refreshWeatherWithLocation();
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
     await Notifications.ensureInit();
     final enabled = await Notifications.areEnabled();
@@ -193,6 +196,7 @@ class RootShellState extends State<RootShell>
 
   @override
   void dispose() {
+    scheduleMicrotask(() => WinterAtmosphereGate.setShellActive(false));
     WidgetsBinding.instance.removeObserver(this);
     _updateTimer?.cancel();
     for (final timer in _warmTimers) {

@@ -29,7 +29,7 @@ $root = Split-Path -Parent $PSScriptRoot
 
 $flutter = (Get-Command flutter -ErrorAction SilentlyContinue)?.Source
 if (-not $flutter) {
-  $candidate = 'C:\Android\flutter\bin\flutter.bat'
+  $candidate = 'C:\webflu\flutter_sdk\flutter\bin\flutter.bat'
   if (Test-Path -LiteralPath $candidate) { $flutter = $candidate }
 }
 if (-not $flutter) { throw 'flutter 未找到：请把 flutter 放进 PATH 或用 -Flutter 指定。' }

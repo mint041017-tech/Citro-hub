@@ -1,3 +1,4 @@
+import CoreMotion
 import Flutter
 import UIKit
 import UserNotifications
@@ -47,6 +48,7 @@ import UserNotifications
     CitroTimerChannel.shared.register(messenger: messenger)
     LedgerIntakeBridge.shared.register(messenger: messenger)
     PushTokenBridge.shared.register(messenger: messenger)
+    WinterShakeBridge.shared.register(messenger: messenger)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CitroLedgerIntake") {
       registrar.addSceneDelegate(LedgerIntakeBridge.shared)
     }
@@ -288,5 +290,42 @@ final class LedgerIntakeBridge: NSObject, FlutterSceneLifeCycleDelegate {
       "bytes": FlutterStandardTypedData(bytes: data),
       "origin": "iosShare",
     ]
+  }
+}
+
+
+/// 冬日雪帽「摇一摇抖雪」：使用系统 CoreMotion 加速度（不需要第三方插件，
+/// 纯加速度计无需 NSMotionUsageDescription），仅在 Dart 订阅期间开启采样。
+final class WinterShakeBridge: NSObject, FlutterStreamHandler {
+  static let shared = WinterShakeBridge()
+
+  private let motionManager = CMMotionManager()
+  private var channel: FlutterEventChannel?
+
+  func register(messenger: FlutterBinaryMessenger) {
+    let c = FlutterEventChannel(name: "com.chimu.crew/winter_shake", binaryMessenger: messenger)
+    c.setStreamHandler(self)
+    channel = c
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    guard motionManager.isAccelerometerAvailable else { return nil }
+    motionManager.accelerometerUpdateInterval = 0.02
+    motionManager.startAccelerometerUpdates(to: OperationQueue.main) { data, _ in
+      guard let acc = data?.acceleration else { return }
+      // CoreMotion 单位是 G，统一换算为 m/s²，与 Android / Web 检测阈值一致。
+      events([
+        acc.x * 9.80665,
+        acc.y * 9.80665,
+        acc.z * 9.80665,
+        Date().timeIntervalSince1970 * 1000.0,
+      ])
+    }
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    motionManager.stopAccelerometerUpdates()
+    return nil
   }
 }

@@ -186,6 +186,16 @@ const kGameIdentities = <GameIdentity>[
     ink: Color(0xFF0C2321),
     secondary: Color(0xFFE3B878),
   ),
+  GameIdentity(
+    key: 'gwinter',
+    title: '极夜拾光',
+    tag: '冬夜',
+    primary: Color(0xFF3775A0),
+    deep: Color(0xFF1D4C6E),
+    soft: Color(0xFFD8EDF5),
+    ink: Color(0xFF14354C),
+    secondary: Color(0xFFE8912B),
+  ),
 ];
 
 /// 按 key 取身份；缺省时回退到中性纸色，保证未知游戏不炸。

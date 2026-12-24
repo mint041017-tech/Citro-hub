@@ -15,12 +15,10 @@ import '../todo/todo_store.dart';
 import '../mbti/store.dart';
 import '../kei/store.dart';
 import '../services/api.dart';
-import '../services/location.dart';
 import '../services/models.dart';
 import '../services/prefs.dart';
 import '../services/notifications.dart';
 import '../services/push_notifications.dart';
-import '../services/weather_api.dart';
 import '../theme/glass.dart';
 import '../utils/lunar.dart';
 
@@ -40,19 +38,6 @@ class AppState extends ChangeNotifier {
   User? user;
   bool booting = true;
   bool online = true;
-  WeatherNow weather = WeatherNow.fallback;
-  bool weatherLoading = false;
-  String? weatherError;
-  double _weatherLat = 21.4735;
-  double _weatherLon = 109.1193;
-  String _weatherCity = '北海';
-  Future<void>? _weatherRequest;
-  String _weatherInFlightKey = '';
-  int _weatherEpoch = 0;
-  bool _locationAsked = false;
-
-  /// 用户手动选过城市：启动时的自动定位不再覆盖，只有点「定位并刷新」才重新定位。
-  bool _weatherCityManual = false;
   int unread = 0;
   bool notificationsEnabled = true;
   bool _pushBindingBlocked = false;
@@ -142,14 +127,6 @@ class AppState extends ChangeNotifier {
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toSet();
-    _weatherLat =
-        double.tryParse(Prefs.getString(PrefKeys.weatherLat) ?? '') ?? 21.4735;
-    _weatherLon =
-        double.tryParse(Prefs.getString(PrefKeys.weatherLon) ?? '') ?? 109.1193;
-    _weatherCity = Prefs.getString(PrefKeys.weatherCity) ?? '北海';
-    _weatherCityManual = Prefs.getBool(PrefKeys.weatherCityManual);
-    // 上次选的 / 定位到的城市先显示出来，别让卡片一直停在默认城市上等接口。
-    weather = weather.copyWith(city: _weatherCity);
     final token = Prefs.getString(PrefKeys.token);
     if (token != null && token.isNotEmpty) {
       Api.token = token;
@@ -168,7 +145,6 @@ class AppState extends ChangeNotifier {
     await CheckinStore.instance.ensureInit(account: user?.name);
     booting = false;
     notifyListeners();
-    unawaited(refreshWeather());
   }
 
   Future<void> _restoreUser() async {
@@ -646,112 +622,6 @@ class AppState extends ChangeNotifier {
       CitroGlassVariant.transparent => 'transparent',
     });
     notifyListeners();
-  }
-
-  /// 定位并刷新天气。
-  ///
-  /// [fromUser] 区分两种触发：用户点「定位并刷新」传 true，启动时的自动定位不传。
-  /// 只有自动定位才会被「已经问过定位」「用户手动选过城市」拦住；用户主动点时
-  /// 必须真的去定位，否则那次点击永远只会弹「定位失败」。
-  Future<bool> refreshWeatherWithLocation({
-    bool force = false,
-    bool fromUser = false,
-  }) async {
-    if (!fromUser && (_weatherCityManual || _locationAsked)) return false;
-    _locationAsked = true;
-    final loc = await LocationService.current();
-    if (loc == null) return false;
-    // 定位期间用户手动选了城市：以用户的选择为准，别让自动定位把它盖掉。
-    if (!fromUser && _weatherCityManual) return false;
-    _weatherLat = loc.latitude;
-    _weatherLon = loc.longitude;
-    _weatherCity = loc.city.isNotEmpty ? loc.city : '当前位置';
-    _weatherCityManual = false;
-    // 先让界面换上新的城市名，再去拉天气：数据源慢的时候也不会看起来「没反应」。
-    weather = weather.copyWith(city: _weatherCity);
-    notifyListeners();
-    await Prefs.setString(PrefKeys.weatherLat, '$_weatherLat');
-    await Prefs.setString(PrefKeys.weatherLon, '$_weatherLon');
-    await Prefs.setString(PrefKeys.weatherCity, _weatherCity);
-    await Prefs.setBool(PrefKeys.weatherCityManual, false);
-    unawaited(refreshWeather());
-    return true;
-  }
-
-  /// 手动选择城市：写经纬度与城市名并立即刷新。
-  ///
-  /// 选过一次之后，启动时的自动定位会被 [_weatherCityManual] 拦住，
-  /// 除非用户再点「定位并刷新」重新授权。城市名立刻生效，不再等网络。
-  Future<void> setWeatherCity({
-    required String city,
-    required double lat,
-    required double lon,
-  }) async {
-    _weatherLat = lat;
-    _weatherLon = lon;
-    _weatherCity = city;
-    _weatherCityManual = true;
-    _locationAsked = true;
-    weather = weather.copyWith(city: city);
-    notifyListeners();
-    await Prefs.setString(PrefKeys.weatherLat, '$lat');
-    await Prefs.setString(PrefKeys.weatherLon, '$lon');
-    await Prefs.setString(PrefKeys.weatherCity, city);
-    await Prefs.setBool(PrefKeys.weatherCityManual, true);
-    unawaited(refreshWeather());
-  }
-
-  /// 当前天气对应的城市名（定位 / 选城市后立即更新）。
-  String get weatherCity => _weatherCity;
-
-  String get _weatherKey =>
-      '${_weatherLat.toStringAsFixed(3)},${_weatherLon.toStringAsFixed(3)}';
-
-  Future<void> refreshWeather() {
-    final key = _weatherKey;
-    final ongoing = _weatherRequest;
-    // 同坐标的在途请求直接复用；坐标变了（切城市 / 重新定位）必须重新发，
-    // 否则切完城市拿回来的还是旧城市的天气。
-    if (ongoing != null && _weatherInFlightKey == key) return ongoing;
-    final epoch = ++_weatherEpoch;
-    // 放到下一轮微任务再改状态：调用方有可能在 build 期间触发（例如打开天气
-    // 弹窗时发现还没数据，顺手补一次），同步 notifyListeners 会撞上 build。
-    final future = Future.microtask(() => _doRefreshWeather(epoch));
-    _weatherRequest = future;
-    _weatherInFlightKey = key;
-    future.whenComplete(() {
-      if (identical(_weatherRequest, future)) {
-        _weatherRequest = null;
-        _weatherInFlightKey = '';
-      }
-    });
-    return future;
-  }
-
-  Future<void> _doRefreshWeather(int epoch) async {
-    weatherLoading = true;
-    weatherError = null;
-    notifyListeners();
-    try {
-      final result = await WeatherApi.fetch(
-        lat: _weatherLat,
-        lon: _weatherLon,
-        city: _weatherCity,
-      );
-      // 期间用户又换了城市：这次结果已经过期，丢弃。
-      if (epoch != _weatherEpoch) return;
-      weather = result.copyWith(city: _weatherCity);
-      weatherError = null;
-      online = true;
-    } catch (e) {
-      if (epoch != _weatherEpoch) return;
-      weatherError = '天气加载失败';
-    } finally {
-      if (epoch == _weatherEpoch) {
-        weatherLoading = false;
-        notifyListeners();
-      }
-    }
   }
 
   int localBest(String game) {

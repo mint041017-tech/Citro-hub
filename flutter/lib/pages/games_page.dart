@@ -13,6 +13,7 @@ import '../widgets/paper.dart';
 import '../widgets/shared_element.dart';
 import '../widgets/soft_glass.dart';
 import '../widgets/tablet_shell.dart';
+import '../widgets/winter_atmosphere.dart';
 import 'web_scrapbook.dart';
 
 class GamesPage extends StatelessWidget {
@@ -37,7 +38,7 @@ class GamesPage extends StatelessWidget {
     final gameGroups = <(String, List<GameCardData>)>[
       for (final group in const <(String, List<String>)>[
         ('益智', ['g2048', 'gmem', 'gsudoku', 'gnono', 'gslide']),
-        ('休闲', ['gsnake', 'gsheep', 'gjump', 'gpeng', 'gbrake']),
+        ('休闲', ['gsnake', 'gsheep', 'gjump', 'gpeng', 'gbrake', 'gwinter']),
         ('文字', ['gidiom', 'gfeihua']),
         ('创意', ['gliquid', 'gknockwater']),
       ])
@@ -219,101 +220,107 @@ class _GameCard extends StatelessWidget {
       // 游戏卡是一块会按的玻璃：玻璃本体与全站按钮同一套（iOS 27 轻量着色器 +
       // 软体按压），封面渐变压到 84% —— 卡片整体读起来是实的，只在边缘和
       // 标题条留出玻璃。
-      child: CitroSoftGlass(
-        borderRadius: shape,
-        // 卡片是「看得久」的表面：保留灌色，卡片整体读起来是实的。
-        tint: identity.primary.withValues(alpha: c.dark ? .26 : .20),
-        keepTint: true,
-        child: Column(
-          children: [
-            Expanded(
-              child: Container(
-                margin: const EdgeInsets.all(1),
-                padding: EdgeInsets.all(compact ? 6 : 8),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      for (final g in entry.gradient) g.withValues(alpha: .84),
+      child: withWinterSnowCap(
+        CitroSoftGlass(
+          borderRadius: shape,
+          // 卡片是「看得久」的表面：保留灌色，卡片整体读起来是实的。
+          tint: identity.primary.withValues(alpha: c.dark ? .26 : .20),
+          keepTint: true,
+          child: Column(
+            children: [
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.all(1),
+                  padding: EdgeInsets.all(compact ? 6 : 8),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        for (final g in entry.gradient)
+                          g.withValues(alpha: .84),
+                      ],
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: entry.art(context),
+                          ),
+                        ),
+                      ),
+                      // 分类小标签：贴在封面右上角，颜色跟身份色走。
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: GameIdentity.paper.withValues(alpha: .94),
+                            borderRadius: BorderRadius.circular(
+                              CitroColors.radii.chip,
+                            ),
+                            border: Border.all(
+                              color: identity.primary.withValues(alpha: .5),
+                            ),
+                          ),
+                          child: Text(
+                            identity.tag,
+                            style: TextStyle(
+                              fontFamily: AppFonts.rounded,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: .4,
+                              color: identity.deep,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    topRight: Radius.circular(16),
+                ),
+              ),
+              Container(
+                height: large ? 50 : (compact ? 38 : 42),
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: large ? 12 : 10),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: identity.primary.withAlpha(40)),
                   ),
                 ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: entry.art(context),
-                        ),
-                      ),
+                alignment: Alignment.centerLeft,
+                child: CitroHero(
+                  tag: CitroHero.tagOf('game-title', entry.key),
+                  child: Text(
+                    entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.heading(
+                      size: large ? 19 : 15.5,
+                      color: c.ink,
+                      letterSpacing: .27,
                     ),
-                    // 分类小标签：贴在封面右上角，颜色跟身份色走。
-                    Positioned(
-                      top: 4,
-                      right: 4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: GameIdentity.paper.withValues(alpha: .94),
-                          borderRadius: BorderRadius.circular(
-                            CitroColors.radii.chip,
-                          ),
-                          border: Border.all(
-                            color: identity.primary.withValues(alpha: .5),
-                          ),
-                        ),
-                        child: Text(
-                          identity.tag,
-                          style: TextStyle(
-                            fontFamily: AppFonts.rounded,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: .4,
-                            color: identity.deep,
-                            height: 1.1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              height: large ? 50 : (compact ? 38 : 42),
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: large ? 12 : 10),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: identity.primary.withAlpha(40)),
-                ),
-              ),
-              alignment: Alignment.centerLeft,
-              child: CitroHero(
-                tag: CitroHero.tagOf('game-title', entry.key),
-                child: Text(
-                  entry.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.heading(
-                    size: large ? 19 : 15.5,
-                    color: c.ink,
-                    letterSpacing: .27,
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+        radius: 18,
+        thickness: 9.5,
+        seed: entry.key.codeUnits.fold<int>(0, (a, b) => a + b) % 83,
       ),
     );
   }

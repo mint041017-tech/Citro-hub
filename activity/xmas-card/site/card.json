@@ -1,0 +1,11 @@
+{
+  "title": "圣诞快乐",
+  "greeting": "亲爱的朋友，",
+  "message": "愿这个冬天有热茶、有灯火，\n也有你喜欢的人在身旁。\n圣诞快乐，平安喜乐。",
+  "signature": "你的朋友",
+  "theme": "winter",
+  "font": "hand-zh",
+  "ink": "black",
+  "credit": false,
+  "music": "./music/bgm.wav"
+}

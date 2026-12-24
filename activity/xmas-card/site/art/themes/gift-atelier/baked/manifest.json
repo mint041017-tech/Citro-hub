@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "card": "gift-atelier",
+  "entries": [
+    {
+      "key": "base|gift-atelier|3.0|2.2",
+      "name": "base",
+      "normal": "base-normal.webp",
+      "surface": "base-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/garland.webp|360",
+      "name": "layer-garland",
+      "normal": "layer-garland-normal.webp",
+      "surface": "layer-garland-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/ornament-pair.webp|360",
+      "name": "layer-ornament-pair",
+      "normal": "layer-ornament-pair-normal.webp",
+      "surface": "layer-ornament-pair-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/stocking.webp|360",
+      "name": "layer-stocking",
+      "normal": "layer-stocking-normal.webp",
+      "surface": "layer-stocking-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/gifts-left.webp|360",
+      "name": "layer-gifts-left",
+      "normal": "layer-gifts-left-normal.webp",
+      "surface": "layer-gifts-left-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/gifts-right.webp|360",
+      "name": "layer-gifts-right",
+      "normal": "layer-gifts-right-normal.webp",
+      "surface": "layer-gifts-right-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/awning.webp|360",
+      "name": "layer-awning",
+      "normal": "layer-awning-normal.webp",
+      "surface": "layer-awning-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/gingerbread.webp|360",
+      "name": "layer-gingerbread",
+      "normal": "layer-gingerbread-normal.webp",
+      "surface": "layer-gingerbread-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/teddy.webp|360",
+      "name": "layer-teddy",
+      "normal": "layer-teddy-normal.webp",
+      "surface": "layer-teddy-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/candy-canes.webp|360",
+      "name": "layer-candy-canes",
+      "normal": "layer-candy-canes-normal.webp",
+      "surface": "layer-candy-canes-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/clock-crest.webp|360",
+      "name": "layer-clock-crest",
+      "normal": "layer-clock-crest-normal.webp",
+      "surface": "layer-clock-crest-surface.webp"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ const cp = require('child_process');
 
 const dir = path.resolve(__dirname, '..');
 const out = path.join(dir, 'build', 'web');
-const flutterBin = process.env.FLUTTER_BIN || 'C:\\Android\\flutter\\bin\\flutter.bat';
+const flutterBin = process.env.FLUTTER_BIN || 'C:\\webflu\\flutter_sdk\\flutter\\bin\\flutter.bat';
 
 const argv = process.argv.slice(2);
 const has = (flag) => argv.includes(flag);

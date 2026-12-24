@@ -13,11 +13,11 @@ enum HomeCardId {
   mood,
   ledger,
   tingyu,
-  weather,
   cook,
   calendar,
   quote,
   cardCollection,
+  activity,
   mbti,
   game,
   res,
@@ -71,37 +71,34 @@ int rowHeightOf(List<HomeSlot> slots, HomeSlot slot) => slots.fold(
 );
 
 /// 固定的首页布局（不可编辑），两种形态顺序一致、每排两张：
-/// 打卡 + 天气、心情 + 听隅、食谱日记整宽、测试 + 卡面收藏、
-/// 视野live + 玩法抽签，每日一言长条收底。
+/// 打卡 + 心情、食谱日记 + 听隅（同尺寸）、测试 + 活动卡片、
+/// 卡面收藏 + 玩法抽签，每日一言长条收底。
 /// 宽屏 12 列每张占 6 格，窄屏 6 列每张占 3 格。
 List<HomeSlot> homeSlots(HomeForm form) =>
     form == HomeForm.wide ? _wideSlots : _compactSlots;
 
 const List<HomeSlot> _wideSlots = [
   HomeSlot(HomeCardId.checkin, col: 0, row: 0, w: 6, h: 3),
-  HomeSlot(HomeCardId.weather, col: 6, row: 0, w: 6, h: 3),
-  HomeSlot(HomeCardId.mood, col: 0, row: 3, w: 6, h: 3),
+  HomeSlot(HomeCardId.mood, col: 6, row: 0, w: 6, h: 3),
+  HomeSlot(HomeCardId.cook, col: 0, row: 3, w: 6, h: 3),
   HomeSlot(HomeCardId.tingyu, col: 6, row: 3, w: 6, h: 3),
-  // 整宽的两张只占两行（约 112 高），内容本身只有一行标题 + 一句话。
-  HomeSlot(HomeCardId.cook, col: 0, row: 6, w: 12, h: 2),
-  HomeSlot(HomeCardId.mbti, col: 0, row: 8, w: 6, h: 2),
-  HomeSlot(HomeCardId.cardCollection, col: 6, row: 8, w: 6, h: 2),
-  HomeSlot(HomeCardId.res, item: 'tool:视野live', col: 0, row: 10, w: 6, h: 2),
-  HomeSlot(HomeCardId.res, item: 'tool:玩法抽签', col: 6, row: 10, w: 6, h: 2),
-  HomeSlot(HomeCardId.quote, col: 0, row: 12, w: 12, h: 2),
+  HomeSlot(HomeCardId.mbti, col: 0, row: 6, w: 6, h: 2),
+  HomeSlot(HomeCardId.activity, col: 6, row: 6, w: 6, h: 2),
+  HomeSlot(HomeCardId.cardCollection, col: 0, row: 8, w: 6, h: 2),
+  HomeSlot(HomeCardId.res, item: 'tool:玩法抽签', col: 6, row: 8, w: 6, h: 2),
+  HomeSlot(HomeCardId.quote, col: 0, row: 10, w: 12, h: 2),
 ];
 
 const List<HomeSlot> _compactSlots = [
   HomeSlot(HomeCardId.checkin, col: 0, row: 0, w: 3, h: 3),
-  HomeSlot(HomeCardId.weather, col: 3, row: 0, w: 3, h: 3),
-  HomeSlot(HomeCardId.mood, col: 0, row: 3, w: 3, h: 3),
+  HomeSlot(HomeCardId.mood, col: 3, row: 0, w: 3, h: 3),
+  HomeSlot(HomeCardId.cook, col: 0, row: 3, w: 3, h: 3),
   HomeSlot(HomeCardId.tingyu, col: 3, row: 3, w: 3, h: 3),
-  HomeSlot(HomeCardId.cook, col: 0, row: 6, w: 6, h: 2),
-  HomeSlot(HomeCardId.mbti, col: 0, row: 8, w: 3, h: 2),
-  HomeSlot(HomeCardId.cardCollection, col: 3, row: 8, w: 3, h: 2),
-  HomeSlot(HomeCardId.res, item: 'tool:视野live', col: 0, row: 10, w: 3, h: 2),
-  HomeSlot(HomeCardId.res, item: 'tool:玩法抽签', col: 3, row: 10, w: 3, h: 2),
-  HomeSlot(HomeCardId.quote, col: 0, row: 12, w: 6, h: 2),
+  HomeSlot(HomeCardId.mbti, col: 0, row: 6, w: 3, h: 2),
+  HomeSlot(HomeCardId.activity, col: 3, row: 6, w: 3, h: 2),
+  HomeSlot(HomeCardId.cardCollection, col: 0, row: 8, w: 3, h: 2),
+  HomeSlot(HomeCardId.res, item: 'tool:玩法抽签', col: 3, row: 8, w: 3, h: 2),
+  HomeSlot(HomeCardId.quote, col: 0, row: 10, w: 6, h: 2),
 ];
 
 /// 栅格总高度：最后一行卡片的下缘。

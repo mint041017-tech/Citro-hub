@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "card": "forest-letter",
+  "entries": [
+    {
+      "key": "base|forest-letter|3.0|2.2",
+      "name": "base",
+      "normal": "base-normal.webp",
+      "surface": "base-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/branch-left.webp|360",
+      "name": "layer-branch-left",
+      "normal": "layer-branch-left-normal.webp",
+      "surface": "layer-branch-left-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/branch-right.webp|360",
+      "name": "layer-branch-right",
+      "normal": "layer-branch-right-normal.webp",
+      "surface": "layer-branch-right-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-gold.webp|360",
+      "name": "layer-star-left",
+      "normal": "layer-star-left-normal.webp",
+      "surface": "layer-star-left-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-gold.webp|360",
+      "name": "layer-star-right",
+      "normal": "layer-star-right-normal.webp",
+      "surface": "layer-star-right-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/crest.webp|360",
+      "name": "layer-crest",
+      "normal": "layer-crest-normal.webp",
+      "surface": "layer-crest-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-gold.webp|360",
+      "name": "layer-crest-star-l",
+      "normal": "layer-crest-star-l-normal.webp",
+      "surface": "layer-crest-star-l-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/star-gold.webp|360",
+      "name": "layer-crest-star-r",
+      "normal": "layer-crest-star-r-normal.webp",
+      "surface": "layer-crest-star-r-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/fawn.webp|360",
+      "name": "layer-fawn",
+      "normal": "layer-fawn-normal.webp",
+      "surface": "layer-fawn-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/robin.webp|360",
+      "name": "layer-robin",
+      "normal": "layer-robin-normal.webp",
+      "surface": "layer-robin-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/lantern.webp|360",
+      "name": "layer-lantern",
+      "normal": "layer-lantern-normal.webp",
+      "surface": "layer-lantern-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/envelope.webp|360",
+      "name": "layer-envelope",
+      "normal": "layer-envelope-normal.webp",
+      "surface": "layer-envelope-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/pinecone-cluster.webp|360",
+      "name": "layer-pinecone-cluster",
+      "normal": "layer-pinecone-cluster-normal.webp",
+      "surface": "layer-pinecone-cluster-surface.webp"
+    },
+    {
+      "key": "layer|./art/elements/ribbon.webp|360",
+      "name": "layer-ribbon",
+      "normal": "layer-ribbon-normal.webp",
+      "surface": "layer-ribbon-surface.webp"
+    }
+  ]
+}

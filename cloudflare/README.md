@@ -36,6 +36,7 @@
 ## Worker 行为与移植约定
 
 - API 模块在 `api/src/api/*.js`，逐模块对应 `server-rust/src/api/*.rs`（共 81 条路由，`api/src/routes.js` 统一注册）。
+- 小游戏榜单 key 白名单在 `api/src/api/games.js`（`GAME_IDS` 成绩榜 / `LIVE_GAMES` 正在玩，两个命名空间不要混用）：「极夜拾光」使用成绩榜 `winter:story` / `winter:endless` 和正在玩 `gwinter`。
 - 文档存储：`DocStore.get/put/update/delete`，`docs(name, body, updated_at)`；D1 跨调用非事务，读改写放进一次 `update` 闭包。
 - 限流：`RateLimiter.limited(ip, scope, max, windowMs)` 使用 D1 `rate_hits` 滑动窗口（`INSERT ... SELECT ... WHERE count < max` 原子判断），键为 `cf-connecting-ip:scope`；Cron 每小时清理 1 小时前的记录。
 - 会话：`sessions` 文档，token cookie `trash_token` / `X-Trash-Token`；二维码登录状态存 D1 文档 `qr-logins`（多 isolate 共享）。

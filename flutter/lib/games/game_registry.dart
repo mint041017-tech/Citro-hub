@@ -43,6 +43,7 @@ const kGameCards = <GameCardData>[
   GameCardData(key: 'gfeihua', title: '飞花令'),
   GameCardData(key: 'gliquid', title: '咕噜果冻'),
   GameCardData(key: 'gknockwater', title: '铃渡'),
+  GameCardData(key: 'gwinter', title: '极夜拾光'),
 ];
 
 Widget _artFor(GameIdentity id) {
@@ -81,6 +82,7 @@ Widget _artFor(GameIdentity id) {
     'gfeihua' => _artFeihua(id),
     'gliquid' => _artLiquid(id),
     'gknockwater' => _artKnockwater(id),
+    'gwinter' => _artWinter(id),
     _ => _art2048(id),
   };
 }
@@ -595,6 +597,161 @@ class _LiquidJarPainter extends CustomPainter {
 
 /// 青玉水墨小卡：铃渡的沉浸式深色水面是这款游戏的品牌资产，
 /// 保持自绘深潭 + 金/珊瑚色，不并入全局 token。
+/// 极夜拾光封面小景：冰蓝夜空极光下的一盏暖灯与守夜灯人。
+Widget _artWinter(GameIdentity id) => SizedBox(
+  width: 62,
+  height: 48,
+  child: CustomPaint(painter: _WinterArtPainter(id)),
+);
+
+class _WinterArtPainter extends CustomPainter {
+  const _WinterArtPainter(this.id);
+
+  final GameIdentity id;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sky = Rect.fromCenter(
+      center: Offset(size.width * 0.5, size.height * 0.5),
+      width: size.width - 4,
+      height: size.height - 4,
+    );
+    final skyR = RRect.fromRectAndRadius(sky, const Radius.circular(10));
+    canvas.drawRRect(
+      skyR,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[const Color(0xFF1B4368), id.primary, id.soft],
+          stops: const <double>[0, 0.62, 1],
+        ).createShader(sky),
+    );
+    canvas.drawRRect(
+      skyR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = id.deep.withAlpha(70),
+    );
+
+    // 极光弧带
+    final aurora = Path()
+      ..moveTo(sky.left + 4, sky.top + 14)
+      ..quadraticBezierTo(
+        sky.left + 20,
+        sky.top + 2,
+        sky.right - 4,
+        sky.top + 11,
+      );
+    canvas.drawPath(
+      aurora,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0x667FB58F),
+    );
+
+    // 雪坡
+    final snow = Path()
+      ..moveTo(sky.left, sky.bottom - 11)
+      ..quadraticBezierTo(
+        sky.left + 18,
+        sky.bottom - 17,
+        sky.right,
+        sky.bottom - 12,
+      )
+      ..lineTo(sky.right, sky.bottom)
+      ..lineTo(sky.left, sky.bottom)
+      ..close();
+    canvas.drawPath(snow, Paint()..color = const Color(0xFFF5FBFF));
+
+    // 灯塔暖光晕
+    final warm = id.secondary ?? const Color(0xFFE8912B);
+    final lampCenter = Offset(size.width * 0.68, size.height * 0.44);
+    canvas.drawCircle(
+      lampCenter,
+      11,
+      Paint()..color = warm.withAlpha(38),
+    );
+
+    // 石塔身与铜顶
+    final tower = Paint()..color = id.deep;
+    canvas.drawPath(
+      Path()
+        ..moveTo(lampCenter.dx - 5, size.height - 10)
+        ..lineTo(lampCenter.dx - 3.5, size.height - 25)
+        ..lineTo(lampCenter.dx + 3.5, size.height - 25)
+        ..lineTo(lampCenter.dx + 5, size.height - 10)
+        ..close(),
+      tower,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(lampCenter.dx, size.height - 27),
+          width: 9,
+          height: 8,
+        ),
+        const Radius.circular(2),
+      ),
+      Paint()..color = warm,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(lampCenter.dx - 7, size.height - 30)
+        ..lineTo(lampCenter.dx, size.height - 37)
+        ..lineTo(lampCenter.dx + 7, size.height - 30)
+        ..close(),
+      Paint()..color = const Color(0xFFFFF7E6),
+    );
+
+    // 守夜人小灯人（橙外套 + 红围巾）
+    final px = size.width * 0.32;
+    final py = size.height - 15;
+    canvas.drawCircle(
+      Offset(px, py - 7),
+      4.2,
+      Paint()..color = const Color(0xFFFFF0D8),
+    );
+    canvas.drawCircle(
+      Offset(px, py - 9.5),
+      4.6,
+      Paint()..color = const Color(0xFFC94832),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(px, py + 1), width: 11, height: 11),
+        const Radius.circular(4),
+      ),
+      Paint()..color = const Color(0xFFE8912B),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(px + 1, py - 4.5), width: 11, height: 3),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = const Color(0xFFD94F36),
+    );
+
+    // 雪花
+    final flake = Paint()..color = const Color(0xE6FFFFFF);
+    for (final pt in const <Offset>[
+      Offset(12, 12),
+      Offset(25, 8),
+      Offset(48, 10),
+      Offset(53, 22),
+    ]) {
+      canvas.drawCircle(pt, 1.2, flake);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WinterArtPainter oldDelegate) =>
+      oldDelegate.id != id;
+}
+
 Widget _artKnockwater(GameIdentity id) => SizedBox(
   width: 62,
   height: 48,

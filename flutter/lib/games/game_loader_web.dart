@@ -9,6 +9,7 @@ import 'gfeihua.dart' deferred as gfeihua;
 import 'gidiom.dart' deferred as gidiom;
 import 'gjump.dart' deferred as gjump;
 import 'gliquid.dart' deferred as gliquid;
+import 'winter_web.dart' deferred as gwinter;
 import 'gmemory.dart' deferred as gmemory;
 import 'gnono.dart' deferred as gnono;
 import 'gpeng.dart' deferred as gpeng;
@@ -60,6 +61,9 @@ Future<Widget> _loadPage(String key) async {
     case 'gliquid':
       await gliquid.loadLibrary();
       return gliquid.GameLiquidPage();
+    case 'gwinter':
+      await gwinter.loadLibrary();
+      return gwinter.GameWinterPage();
     case 'gknockwater':
       await knockwater.loadLibrary();
       return knockwater.KnockwaterPage();

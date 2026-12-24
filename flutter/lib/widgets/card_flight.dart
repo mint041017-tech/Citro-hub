@@ -30,7 +30,7 @@ class CitroCardFlight {
   }
 
   /// 截取卡片自身的那一块：外层 RepaintBoundary 可能包着一整行卡片
-  /// （例如首页天气 + 食谱），必须按卡片矩形裁切，否则抬起的是整行。
+  /// （例如首页心情 + 食谱），必须按卡片矩形裁切，否则抬起的是整行。
   static Future<ui.Image?> snapshotOf(
     BuildContext context,
     Rect cardRect,

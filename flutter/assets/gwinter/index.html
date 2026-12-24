@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#10263e">
+  <meta name="description" content="极夜拾光 —— 在结冰的湖面上滑行、收集星屑、点亮灯塔。一款冬日治愈系动作 Roguelite 网页小游戏。">
+  <title>极夜拾光 · 冬日灯火小游戏</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <script>
+    if (new URLSearchParams(location.search).get('shell') === 'standard') {
+      document.documentElement.classList.add('citro-embedded');
+    }
+  </script>
+</head>
+<body>
+  <main id="app">
+    <canvas id="stage" aria-label="极夜拾光游戏画面：在冰湖上滑行收集星屑并点亮灯塔"></canvas>
+    <div class="paper-grain" aria-hidden="true"></div>
+
+    <!-- 游戏内 HUD -->
+    <section id="hud" class="hud is-hidden" aria-label="游戏状态">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="enamel-card night-card">
+            <div class="night-row">
+              <span id="nightBadge" class="night-badge">第一夜</span>
+              <strong id="nightName">初雪</strong>
+            </div>
+            <div id="beaconPips" class="beacon-pips" aria-label="灯塔点亮进度"></div>
+            <div id="objectiveText" class="objective-text">收集星屑，点亮灯塔</div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="score-plaque">
+            <div class="score-label">灯火积分</div>
+            <div id="scoreVal" class="score-value">0</div>
+            <div class="score-sub">
+              <span id="multBadge" class="mult-badge">×1</span>
+              <span class="best-inline">最佳 <b id="bestVal">0</b></span>
+            </div>
+          </div>
+          <div id="bossBarWrap" class="boss-bar-wrap is-hidden">
+            <div class="boss-bar-label"><span>霜冠 · 极夜之心</span><span id="bossHpText">100%</span></div>
+            <div class="boss-bar-track"><div id="bossHpFill" class="boss-bar-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="enamel-card vitals-card">
+            <div class="vital-head">
+              <span class="vital-label">
+                <svg viewBox="0 0 24 24" class="mini-icon" aria-hidden="true"><path d="M12 3c2.5 3.5 6 6.3 6 10.2A6 6 0 0 1 6 13.2C6 10 8.6 7.3 10 5c.3 2 1.2 3 2 3.4-.2-2 .2-3.8 0-5.4Z"/></svg>
+                体温
+              </span>
+              <span id="hpText" class="mono">100</span>
+            </div>
+            <div class="hp-track"><div id="hpFill" class="hp-fill"></div></div>
+            <div class="ember-row">
+              <span class="ember-chip" title="身上携带、可献给灯塔的星屑">
+                <svg viewBox="0 0 24 24" class="mini-icon gold" aria-hidden="true"><path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z"/></svg>
+                <b id="emberCarried">0</b>
+              </span>
+              <span class="carry-hint">携带星屑</span>
+            </div>
+          </div>
+          <div class="hud-icon-btns">
+            <button id="soundBtn" class="round-icon-btn" type="button" aria-label="关闭声音" title="声音 (M)">
+              <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+              <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m16.5 9.5 5 5m0-5-5 5" fill="none"/></svg>
+            </button>
+            <button id="pauseBtn" class="round-icon-btn" type="button" aria-label="暂停游戏" title="暂停 (Esc / P)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" fill="none" stroke-width="3" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bossWarning" class="boss-warning is-hidden" aria-hidden="true">极夜之心正在凝聚风暴</div>
+
+      <div class="hud-bottom">
+        <div class="ability-bar">
+          <button id="dashHudBtn" class="ability-chip" type="button" title="冲刺破冰（空格 / Shift / 鼠标左键点击地面冲刺或移动）">
+            <span class="keycap desktop-only">SPACE</span>
+            <span class="ability-copy">
+              <strong>踏雪冲刺</strong>
+              <span id="dashPips" class="dash-pips"></span>
+            </span>
+          </button>
+          <button id="pulseHudBtn" class="ability-chip" type="button" title="摇铃：释放暖光冲击波（E / 鼠标右键）">
+            <span class="keycap desktop-only">E</span>
+            <span class="ability-copy">
+              <strong id="pulseLabel">暖光摇铃</strong>
+              <span class="cd-track"><i id="pulseCdFill"></i></span>
+            </span>
+          </button>
+        </div>
+        <div class="controls-reminder desktop-only">
+          <span><kbd>WASD</kbd> / <kbd>方向键</kbd> 滑行</span>
+          <span><kbd>按住鼠标</kbd> 牵引方向</span>
+          <span><kbd>M</kbd> 静音</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 触屏摇杆与按钮 -->
+    <div id="touchControls" class="touch-controls is-hidden" aria-hidden="true">
+      <div id="joyZone" class="joy-zone">
+        <div id="joyBase" class="joy-base is-hidden"><div id="joyKnob" class="joy-knob"></div></div>
+        <span class="joy-hint">按住左侧滑动</span>
+      </div>
+      <div class="touch-actions">
+        <button id="touchPulseBtn" class="touch-skill pulse" type="button" aria-label="暖光摇铃">
+          <span>铃</span><small id="touchPulseState">就绪</small>
+        </button>
+        <button id="touchDashBtn" class="touch-skill dash" type="button" aria-label="踏雪冲刺">
+          <span>冲</span><small id="touchDashState">2</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- 通知与非阻塞过场 -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="intertitle" class="intertitle is-hidden" aria-hidden="true">
+      <div id="interKicker" class="inter-kicker">第一夜</div>
+      <div id="interTitle" class="inter-title">初雪</div>
+      <div id="interPoem" class="inter-poem">雪落无声，先把第一盏灯叫醒。</div>
+      <div class="inter-rule"></div>
+    </div>
+
+    <!-- 标题页 -->
+    <section id="titleScreen" class="screen title-screen">
+      <div class="title-scrim" aria-hidden="true"></div>
+      <div class="title-layout">
+        <div class="title-copy">
+          <div class="brand-eyebrow">
+            <span class="brand-seal">冬</span>
+            <span class="brand-line">CITRO WINTER TALE · 冬日特别篇</span>
+          </div>
+          <h1 class="game-title">极夜拾光</h1>
+          <p class="game-subtitle">在最长的一夜，把散落的星光送回灯塔。</p>
+          <p class="game-intro">踩上冰刀，在极光下甩开惯性；拾起星屑献给古灯塔，在寒霜精怪的围攻里把整片冻湖重新点亮。</p>
+
+          <div class="launch-card">
+            <div class="ticket-head">
+              <span>选择旅途路线</span>
+              <span class="ticket-no">TICKET · 0124</span>
+            </div>
+            <div class="mode-switch" role="tablist" aria-label="选择游戏模式">
+              <button class="mode-tab is-active" data-mode="story" role="tab" aria-selected="true" type="button">
+                <span class="mode-indicator" aria-hidden="true"></span>
+                <span class="mode-text"><strong>三夜旅途</strong><span>三夜点灯 · 迎战霜冠</span></span>
+              </button>
+              <button class="mode-tab" data-mode="endless" role="tab" aria-selected="false" type="button">
+                <span class="mode-indicator" aria-hidden="true"></span>
+                <span class="mode-text"><strong>无尽雪原</strong><span>无尽寒潮 · 冲击高分</span></span>
+              </button>
+            </div>
+            <button id="startBtn" class="primary-btn launch-btn" type="button">
+              <svg class="lantern-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2v2M6 6l6-2 6 2M7 19h10M8 21h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="7" y="6" width="10" height="13" rx="2.5" fill="rgba(255,248,224,0.55)" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M12 10c1.6 2 2 3.3 0 4.6-2-1.3-1.6-2.6 0-4.6Z" fill="currentColor"/>
+              </svg>
+              <span class="launch-label">启程入雪</span>
+              <svg class="launch-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="launch-secondary">
+              <button id="helpBtn" class="paper-btn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H11v16H7.5A2.5 2.5 0 0 0 5 21V5.5ZM19 5.5A2.5 2.5 0 0 0 16.5 3H13v16h3.5A2.5 2.5 0 0 1 19 21V5.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                <span>玩法手账</span>
+              </button>
+              <button id="titleSoundBtn" class="paper-btn icon-text-btn" type="button" aria-label="切换声音">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path id="titleSoundWaves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <span id="titleSoundLabel">声音开</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="key-strip desktop-only" aria-label="快捷键一览">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 滑行</span>
+            <span><kbd>SPACE</kbd> 冲刺破冰</span>
+            <span><kbd>E</kbd> 摇铃震波</span>
+          </div>
+        </div>
+
+        <aside class="postcard" aria-label="旅途记录">
+          <div class="postcard-head">
+            <span class="postcard-kicker">WINTER POSTCARD</span>
+            <span class="postage-stamp">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.2 8.5L28 14l-8.8 2.5L16 25l-3.2-8.5L4 14l8.8-2.5Z" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="postcard-art" aria-hidden="true">
+            <svg viewBox="0 0 260 96">
+              <path d="M0 74 Q50 50 98 66 T196 60 T260 66 V96 H0Z" fill="#d8ecef"/>
+              <path d="M0 82 Q60 64 124 78 T260 74 V96 H0Z" fill="#f7f3e8"/>
+              <path d="M176 58V34h8v24M170 34h20l-3-10h-14z" fill="#29435a"/>
+              <circle cx="180" cy="22" r="15" fill="#E8912B" opacity=".22"/>
+              <path d="M180 26c-5-4-4-10 0-14 4 4 5 10 0 14Z" fill="#E8912B"/>
+              <path d="M42 70 56 34l14 36zm-5-16 19-30 19 30z" fill="#2f5d5a"/>
+              <path d="M50 42l6-8 6 8zm-6 16 12-9 12 9z" fill="#fffdf7"/>
+              <path d="M112 78l10-22 10 22zm4-10 6-14 6 14z" fill="#3e716b"/>
+            </svg>
+          </div>
+          <div class="postcard-stats">
+            <div><span>最高灯火</span><strong id="recordScore">0</strong></div>
+            <div><span>最远抵达</span><strong id="recordStage">尚未启程</strong></div>
+          </div>
+          <p class="postcard-note" id="modeHintText">故事模式共三夜。每夜点亮全部灯塔即可暂歇并挑选一枚火芯祝福。</p>
+        </aside>
+      </div>
+      <footer class="title-footer">
+        <span>离线可玩 · 进度仅保存在本机</span>
+        <span id="motionToggleWrap">动态效果：<button id="motionToggleBtn" class="link-btn" type="button">标准</button></span>
+      </footer>
+    </section>
+
+    <!-- 玩法说明 -->
+    <div id="helpModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="paper-dialog help-dialog">
+        <button class="dialog-close" data-close="helpModal" type="button" aria-label="关闭玩法说明">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="dialog-kicker">守夜人手账</div>
+        <h2 id="helpTitle">四步，熬过极夜</h2>
+        <div class="help-grid">
+          <article class="help-item">
+            <div class="help-num">壹</div>
+            <div><h3>滑冰，而不是走路</h3><p>用 <b>WASD / 方向键</b> 或<b>按住鼠标左键</b>牵引方向。冰面有惯性，提前转向能划出漂亮弧线。触屏直接在左半屏拖动。</p></div>
+          </article>
+          <article class="help-item">
+            <div class="help-num">贰</div>
+            <div><h3>冲刺破冰，收集星屑</h3><p><b>空格 / Shift</b>（或点右下「冲」）消耗一格冲刺：无敌穿过敌人、撞碎冰晶簇并震出星屑。捡星屑能微量回血，还会推高连击倍率。</p></div>
+          </article>
+          <article class="help-item">
+            <div class="help-num">叁</div>
+            <div><h3>摇铃震波，献给灯塔</h3><p><b>E / 鼠标右键</b>释放暖光震波，击退寒霜精怪并把飞来的冰弹融成星屑。靠近<b>未点亮的灯塔</b>会自动献上携带的星屑。</p></div>
+          </article>
+          <article class="help-item">
+            <div class="help-num">肆</div>
+            <div><h3>点亮整夜，迎战霜冠</h3><p>点满本夜全部灯塔即可进入下一夜，并三选一强化能力。第三夜点齐灯塔后，击败 Boss「霜冠」赢得极光；屏幕边缘箭头会指引灯塔方向。</p></div>
+          </article>
+        </div>
+        <div class="bestiary">
+          <div><i class="beast-dot wisp"></i><span><b>雪团精</b> 蹦蹦跳跳追着你跑，怕你的冲刺。</span></div>
+          <div><i class="beast-dot shooter"></i><span><b>寒风灵</b> 保持距离吐冰弹，冰弹可以用冲刺或摇铃击碎。</span></div>
+          <div><i class="beast-dot charger"></i><span><b>霜甲兽</b> 冲锋前地面会出现预警线，横向滑开或迎着它冲刺。</span></div>
+        </div>
+        <button id="helpStartBtn" class="primary-btn full-btn" type="button">明白了，点灯去</button>
+      </div>
+    </div>
+
+    <!-- 火芯升级三选一 -->
+    <div id="upgradeModal" class="modal-backdrop upgrade-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
+      <div class="upgrade-panel">
+        <div class="dialog-kicker light">夜风暂歇 · 篝火旁取暖</div>
+        <h2 id="upgradeTitle">挑选一枚火芯祝福</h2>
+        <p class="upgrade-sub">下一夜，风会更冷。点击卡牌或按数字键 1 / 2 / 3。</p>
+        <div id="upgradeCards" class="upgrade-cards"></div>
+        <div id="upgradeHealNote" class="upgrade-heal-note">篝火已为你恢复 25 点体温</div>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="pauseModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="paper-dialog compact-dialog">
+        <div class="dialog-kicker">炉火边歇一会儿</div>
+        <h2 id="pauseTitle">旅途暂停</h2>
+        <p class="pause-stats" id="pauseSummary">第一夜 · 得分 0</p>
+        <div class="stack-actions">
+          <button id="resumeBtn" class="primary-btn full-btn" type="button">继续滑行</button>
+          <button id="pauseSoundBtn" class="paper-btn full-btn" type="button">切换声音</button>
+          <button id="pauseMotionBtn" class="paper-btn full-btn" type="button">动态效果：标准</button>
+          <button id="pauseRestartBtn" class="paper-btn full-btn" type="button">重新开始本模式</button>
+          <button id="pauseHomeBtn" class="text-btn full-btn" type="button">回到封面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结算（胜利 / 失败共用结构，视觉主题切换） -->
+    <section id="endScreen" class="screen end-screen is-hidden">
+      <div class="end-card-wrap">
+        <div id="endCard" class="end-card">
+          <div id="endStamp" class="end-stamp">极光见证</div>
+          <div id="endKicker" class="dialog-kicker">旅途终章</div>
+          <h2 id="endTitle">极光为你亮起</h2>
+          <p id="endDesc" class="end-desc">你走过了三夜风雪，把整座冻湖的灯都点亮了。</p>
+          <div class="end-score-box">
+            <span>本局灯火积分</span>
+            <strong id="endScore">0</strong>
+            <em id="newRecordBadge" class="record-badge is-hidden">新纪录</em>
+          </div>
+          <div class="end-stats-grid">
+            <div><span>抵达</span><b id="endStage">第三夜</b></div>
+            <div><span>点亮灯塔</span><b id="endBeacons">12</b></div>
+            <div><span>最高连击</span><b id="endCombo">0</b></div>
+            <div><span>击破寒霜</span><b id="endKills">0</b></div>
+          </div>
+          <div class="end-actions">
+            <button id="retryBtn" class="primary-btn" type="button">再走一趟</button>
+            <button id="endHomeBtn" class="paper-btn" type="button">回到封面</button>
+          </div>
+          <p id="endCloudNote" class="end-cloud-note" aria-live="polite"></p>
+            <p class="end-tip">小贴士：冲刺是无敌的。迎着冰弹或 Boss 的冰环冲过去，比转身逃跑更安全。</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="liveRegion" class="sr-only" aria-live="assertive"></div>
+  </main>
+
+  <script src="js/config.js?v=7" defer></script>
+  <script src="js/bridge.js?v=7" defer></script>
+  <script src="js/audio.js?v=7" defer></script>
+  <script src="js/world.js?v=7" defer></script>
+  <script src="js/entities.js?v=7" defer></script>
+  <script src="js/renderer.js?v=7" defer></script>
+  <script src="js/models.js?v=7" defer></script>
+  <script src="js/enemy-models.js?v=7" defer></script>
+  <script src="js/game.js?v=7" defer></script>
+</body>
+</html>
