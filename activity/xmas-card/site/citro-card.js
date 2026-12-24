@@ -46,6 +46,7 @@ function readToken() {
 }
 
 let authToastShown = false;
+let toastTimer = 0;
 let mineModalEl = null;
 function applySyncedAuth(token, userName = '') {
   if (typeof token !== 'string' || !token || token.length > 256) return;
@@ -116,7 +117,6 @@ const shareUrlFor = (id) => {
   return `${location.origin}${dir}?id=${encodeURIComponent(id)}`;
 };
 
-let toastTimer = 0;
 function toast(text) {
   let el = document.querySelector('.cb-toast');
   if (!el) {
