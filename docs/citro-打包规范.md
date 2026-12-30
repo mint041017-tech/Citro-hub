@@ -37,28 +37,42 @@ aapt dump badging APK\Citro-v<version>-release.apk | findstr "native-code"
 
 禁止为了"兼容老设备"私自加回 `armeabi-v7a` / `x86_64`。确需多 ABI 时，必须作为单独变体发布，并在本规范与发版记录中写明原因。
 
-### 1.2 启用 Impeller
+### 1.2 启用 Impeller，并指定 Vulkan 后端
 
-Android 正式包必须保持 Impeller：
+Android 正式包必须保持 Impeller，并显式指定后端为 Vulkan：
 
 ```xml
 <meta-data
     android:name="io.flutter.embedding.android.EnableImpeller"
     android:value="true" />
+<meta-data
+    android:name="io.flutter.embedding.android.ImpellerBackend"
+    android:value="vulkan" />
 ```
 
 - Manifest 中**只能有一条** `EnableImpeller` 声明，禁止再出现 `false` 的重复项（重复声明会导致合并结果不可预期）。
 - 禁止用 `--no-enable-impeller`、Skia 作为默认渲染后端。
 - 仅当确认某机型在 Impeller 下黑屏/崩溃时，才允许出临时 Skia 兜底包；必须在发版记录中注明机型与原因，并尽快回归 Impeller。
+- `ImpellerBackend=vulkan` 对应引擎参数 `--impeller-backend=vulkan`。**引擎在 release 包中会跳过这个开关**（`flutter_main.cc` 的 `SelectedRenderingAPI`：只有 `#ifndef FLUTTER_RELEASE` 才读它）：
+  - debug / profile 包：固定 `kImpellerVulkan`，Vulkan 不可用时启动直接失败，不会回退 OpenGLES；
+  - release 包：固定 `kImpellerAutoselect`（`AndroidContextDynamicImpeller`），优先探测 Vulkan，只有模拟器、华为、联发科 vendor API < 32、已知坏 SoC（Exynos/RK30）、驱动被引擎列入黑名单或 Vulkan 设备无效时才回退 Impeller OpenGLES。
+  - 想在 release 包里真正做到"要么 Vulkan 要么起不来"，只能改引擎源码（去掉上述 `#ifndef FLUTTER_RELEASE`）并用 `--local-engine` 出包，当前未采用。
 
 **发布前必须校验：**
 
 ```powershell
-aapt dump xmltree APK\Citro-v<version>-release.apk AndroidManifest.xml | findstr "EnableImpeller"
-# 期望：android:value = true（0xffffffff）
+aapt dump xmltree APK\Citro-v<version>-release.apk AndroidManifest.xml | findstr /i "EnableImpeller ImpellerBackend"
+# 期望：EnableImpeller = true（0xffffffff），ImpellerBackend = "vulkan"
 ```
 
-> 背景：本 ROM（HyperOS 4 移植包）存在 `persist.sys.force_sw_gles=1`，只影响 GLES；Impeller 走 Vulkan，可绕开软件 GLES。
+真机实际后端用 logcat 确认（引擎启动时打印一次）：
+
+```powershell
+adb logcat -d | findstr /i "Impeller rendering backend"
+# Vulkan：(Vulkan) / (Vulkan with Validation Layers)；回退时是 (OpenGLES)
+```
+
+> 背景：本 ROM（HyperOS 4 移植包）存在 `persist.sys.force_sw_gles=1`，只影响 GLES；Impeller 主路径走 Vulkan，可绕开软件 GLES。但如果发生 Impeller OpenGLES 回退，那一路仍是 GLES，会被该 ROM 强制成软件渲染，所以真机上要用上面的 logcat 确认走的是 Vulkan。
 
 ---
 

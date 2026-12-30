@@ -90,6 +90,14 @@
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
             android:value="true" />
+        <!-- 指定 Impeller 后端为 Vulkan（FlutterEngineFlags.IMPELLER_BACKEND，对应引擎参数 impeller-backend=vulkan）。
+             引擎实际行为（3.50 engine 9cd60c2，flutter_main.cc SelectedRenderingAPI）：
+             - debug/profile：固定 kImpellerVulkan，Vulkan 不可用时直接启动失败，不回退 OpenGLES；
+             - release：该开关被 #ifndef FLUTTER_RELEASE 跳过，仍是 kImpellerAutoselect（优先 Vulkan，
+               探测失败才回退 Impeller OpenGLES）。 -->
+        <meta-data
+            android:name="io.flutter.embedding.android.ImpellerBackend"
+            android:value="vulkan" />
         <!-- 原生真折射液态玻璃需要 Flutter GPU（预览特性）；
              不开就退回 liquid_glass_widgets 的 2D 玻璃着色器。 -->
         <meta-data
