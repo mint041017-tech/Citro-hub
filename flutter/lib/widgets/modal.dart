@@ -76,8 +76,10 @@ Widget citroModalScrim(
             builder: (context, _) {
               final t = animation.value.clamp(0.0, 1.0);
               if (t <= 0) return const SizedBox.shrink();
+              // 全屏遮罩只要「底页被压虚」的观感：12 与 16 几乎无差，
+              // 但卷积核更小，弹窗进出场动画期间每帧少一截模糊开销。
               return BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 16 * t, sigmaY: 16 * t),
+                filter: ui.ImageFilter.blur(sigmaX: 12 * t, sigmaY: 12 * t),
                 child: ColoredBox(color: Colors.black.withValues(alpha: .24 * t)),
               );
             },

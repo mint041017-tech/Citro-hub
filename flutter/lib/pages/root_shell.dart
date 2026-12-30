@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassBackdropGroup;
 import 'package:material_ui/material_ui.dart';
 
 import '../overlays/card_draw.dart';
@@ -434,15 +436,26 @@ class RootShellState extends State<RootShell>
   }
 
   Widget _pageAt(int i) {
+    // 同屏玻璃合并：页面里的 CitroSoftGlass 按钮走 widgets 包的
+    // LightweightLiquidGlass，包一层 GlassBackdropGroup 后同一页的玻璃共享
+    // 一次背景读取与同参数模糊，观感不变、每帧少若干次整屏 backdrop 拷贝。
+    // 只包单个页面（不包整棵页面栈）：后台页会被 Offstage 保留，包在栈上会
+    // 把不可见的页也算进组里。与页面内嵌玻璃重叠的子玻璃由上游自动排除。
     switch (i) {
       case 1:
-        return CitroGlassGroup(child: const PlanPage());
+        return GlassBackdropGroup(
+          child: CitroGlassGroup(child: const PlanPage()),
+        );
       case 2:
-        return CitroGlassGroup(child: const GamesPage());
+        return GlassBackdropGroup(
+          child: CitroGlassGroup(child: const GamesPage()),
+        );
       case 3:
-        return const CommunityPage();
+        return GlassBackdropGroup(child: const CommunityPage());
       default:
-        return HomePage(onSwitchTab: switchTo);
+        return GlassBackdropGroup(
+          child: HomePage(onSwitchTab: switchTo),
+        );
     }
   }
 

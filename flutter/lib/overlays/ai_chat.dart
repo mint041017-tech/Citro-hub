@@ -1685,8 +1685,10 @@ class _CiciGlassPanel extends StatelessWidget {
       borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
       child: frost
           // 透明度用纯色盖层而不是 Opacity：面板里的气泡、玻璃按钮不继承透明度。
+          // 面板本身就是整块磨砂，12 的 sigma 和 26 观感几乎一致，卷积核
+          // 小一半多，每帧模糊开销明显下降。
           ? BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+              filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
               child: panel,
             )
           : panel,
