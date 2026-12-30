@@ -319,7 +319,8 @@ class _GameCard extends StatelessWidget {
           ),
         ),
         radius: 18,
-        thickness: 9.5,
+        // 游戏卡圆角 18、封面更紧凑，雪冠比普通卡片再薄半像素。
+        thickness: 5.5,
         seed: entry.key.codeUnits.fold<int>(0, (a, b) => a + b) % 83,
       ),
     );

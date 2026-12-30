@@ -106,7 +106,7 @@ flutter/lib/games/
 ### App 冬日氛围与摇晃抖雪
 
 - **全局飘雪**：`main.dart` 根 `Stack` 挂载 `WinterSnowfallOverlay`（`flutter/lib/widgets/winter_atmosphere.dart`），全程 `IgnorePointer` + `ExcludeSemantics` 不挡手势与语义；开启「减少动态」时静止。
-- **卡片雪冠（贴合圆角、逐渐累积）**：`CitroCard` / `CitroSolidCard` 默认 `snowCap: true`，游戏中心 `_GameCard` 也挂载 `withWinterSnowCap`。内外曲线沿圆角圆弧与顶边包络收薄，Stack `Clip.none` 不占布局高度；正常环境从 12% 厚度用 22 秒线性累积到满雪后停住。雪冠为确定性几何与固定 seed（不依赖进程随机 `hashCode`）。
+- **卡片雪冠（贴合圆角、逐渐累积）**：`CitroCard` / `CitroSolidCard` 默认 `snowCap: true`，游戏中心 `_GameCard` 也挂载 `withWinterSnowCap`。内外曲线沿圆角圆弧与顶边包络收薄，Stack `Clip.none` 不占布局高度；正常环境从 12% 厚度用 22 秒线性累积到满雪后停住；满雪厚度保持薄雪观感：普通卡片 6px（`kWinterSnowCapThickness`，`withWinterSnowCap` 默认值）、游戏卡 5.5px，冷蓝底影随厚度等比缩放。雪冠为确定性几何与固定 seed（不依赖进程随机 `hashCode`）。
 - **底部 Tab 栏不积雪**：`CitroLiftedNav` 胶囊与 CICI 圆钮不挂雪冠（按需求移除）。
 - **摇晃抖落与重积**：基于加速度计线性加速度识别摇晃（比陀螺仪角速度更直接），相邻向量差 ≥ 8.5 m/s²、460ms 窗口内 ≥ 2 个有效峰触发，1.4s 冷却防连发，前后台自动注销/恢复传感器并清理断流窗口（引用计数 `retain/release`）。触发后所有雪冠在 880ms 内抖动掉落小雪块并掉到残雪，同时全屏播放一阵飞雪团并震动反馈，随后自动重新花 22 秒慢慢积满。
 - **各端传感器桥接（无新增第三方依赖）**：

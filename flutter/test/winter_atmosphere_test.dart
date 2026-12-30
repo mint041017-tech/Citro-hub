@@ -90,6 +90,13 @@ void main() {
       ),
     );
     expect(find.byType(WinterSnowCap), findsNWidgets(2));
+    // 积雪只留薄薄一层：卡片雪冠厚度锁在默认薄雪规格，避免以后又被调厚。
+    for (final cap in tester.widgetList<WinterSnowCap>(
+      find.byType(WinterSnowCap),
+    )) {
+      expect(cap.thickness, kWinterSnowCapThickness);
+    }
+    expect(kWinterSnowCapThickness, lessThanOrEqualTo(6));
 
     await tester.pumpWidget(
       _wrap(

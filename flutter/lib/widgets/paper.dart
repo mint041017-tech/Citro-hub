@@ -261,7 +261,7 @@ Widget _withWinterSnow(
   return withWinterSnowCap(
     box,
     radius: radius,
-    thickness: 10,
+    thickness: kWinterSnowCapThickness,
     seed: numeric.round().abs() % 89,
   );
 }

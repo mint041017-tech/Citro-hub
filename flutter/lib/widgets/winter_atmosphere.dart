@@ -55,11 +55,15 @@ class WinterAtmosphereGate {
   }
 }
 
+/// 雪冠默认厚度上限（像素，未乘随机起伏与生长系数）。
+/// 薄薄一层即可读作积雪，积满也不会盖住卡片上沿的文字与图标。
+const double kWinterSnowCapThickness = 6;
+
 /// 把一块圆角表面包上贴合圆角、可累积也可抖落的雪冠。
 Widget withWinterSnowCap(
   Widget child, {
   required double radius,
-  double thickness = 10,
+  double thickness = kWinterSnowCapThickness,
   int seed = 0,
 }) {
   final p = thickness + 8;
@@ -354,7 +358,8 @@ class _WinterSnowCapPainter extends CustomPainter {
 
     final band = _bandPath(outer, inner);
     canvas.save();
-    canvas.translate(0, 1.8);
+    // 冷蓝底影随雪冠厚度等比收窄（10px 雪时为 1.8px）。
+    canvas.translate(0, thickness * 0.18);
     canvas.drawPath(band, Paint()..color = const Color(0x425A8CA8));
     canvas.restore();
 
