@@ -16,6 +16,7 @@ import '../theme/glass.dart';
 import '../theme/motion.dart';
 import '../theme/native.dart';
 import '../theme/tokens.dart';
+import '../theme/glass_optics.dart';
 import 'home_background.dart';
 import 'press_marker.dart';
 import 'sheen.dart';
@@ -56,7 +57,9 @@ class CitroBackground extends StatelessWidget {
       return Stack(
         fit: StackFit.expand,
         children: [
-          const RepaintBoundary(child: CitroAmbientBackground()),
+          // RepaintBoundary + 登记到 CitroGlassOptics：桌面端玻璃捕获这一层
+          // 当折射底图（见 theme/glass_optics.dart）。
+          const CitroBackdropRegion(child: CitroAmbientBackground()),
           child,
         ],
       );

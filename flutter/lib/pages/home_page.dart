@@ -472,7 +472,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     child: _HomeCardFace(onSwitchBackdrop: _switchBackdrop),
                   ),
                   const SizedBox(width: _panelGap),
-                  // 右栏：卡片从顶部起，与左栏打招呼齐平；不再套面板框。
+                  // 右栏：卡片顶部保留与左右相同的留白（_panelGap）。卡片上的雪冠会向上
+                  // 探出约 12pt，贴死滚动视口顶边会被 ScrollView 的硬裁剪切掉一截，
+                  // 看起来像卡片顶边被削平/遮挡；留白也兜住了高光与阴影。
                   Expanded(
                     child: SingleChildScrollView(
                       key: const ValueKey('home-scroll'),
@@ -484,7 +486,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         side: _panelGap,
                         sideNav: sideNav,
                         form: colForm,
-                        topPad: 0,
+                        topPad: _panelGap,
                         panel: false,
                       ),
                     ),

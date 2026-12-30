@@ -448,33 +448,45 @@ class _CitroAppState extends State<CitroApp> {
                   systemNavigationBarDividerColor: Colors.transparent,
                   systemNavigationBarContrastEnforced: false,
                 ),
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    disableAnimations:
-                        MediaQuery.of(context).disableAnimations ||
-                        _reduceMotion,
-                  ),
-                  child: MediaQuery.withClampedTextScaling(
-                    minScaleFactor: 0.9,
-                    maxScaleFactor: 1.15,
-                    child: Listener(
-                      behavior: HitTestBehavior.translucent,
-                      onPointerUp: (_) {
-                        unawaited(
-                          WinterShakeService.instance
-                              .maybeRequestWebPermission(),
-                        );
-                      },
-                      child: Stack(
-                        children: [
-                          child ?? const SizedBox.shrink(),
-                          const Positioned.fill(child: WinterSnowfallOverlay()),
-                          const TimerCapsuleOverlay(),
-                          const PomodoroDoneWatcher(),
-                        ],
+                // 注意：必须用壳层内部的 context 重新读 MediaQuery。
+                // 这里原先直接 `MediaQuery.of(context)`（builder 的 context 在
+                // CitroDesktopShell.wrap 的 MediaQuery 之外），会把 Windows 壳
+                // 注入的顶部标题栏留白（padding.top = 36）又覆盖回平台的 0，
+                // 页面 SafeArea 形同虚设：顶栏/返回/关闭按钮落进 36pt 的拖拽带
+                // 与悬浮窗控区里，和标题栏重叠、点不到。
+                child: Builder(
+                  builder: (context) {
+                    final mq = MediaQuery.of(context);
+                    return MediaQuery(
+                      data: mq.copyWith(
+                        disableAnimations:
+                            mq.disableAnimations || _reduceMotion,
                       ),
-                    ),
-                  ),
+                      child: MediaQuery.withClampedTextScaling(
+                        minScaleFactor: 0.9,
+                        maxScaleFactor: 1.15,
+                        child: Listener(
+                          behavior: HitTestBehavior.translucent,
+                          onPointerUp: (_) {
+                            unawaited(
+                              WinterShakeService.instance
+                                  .maybeRequestWebPermission(),
+                            );
+                          },
+                          child: Stack(
+                            children: [
+                              child ?? const SizedBox.shrink(),
+                              const Positioned.fill(
+                                child: WinterSnowfallOverlay(),
+                              ),
+                              const TimerCapsuleOverlay(),
+                              const PomodoroDoneWatcher(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             );

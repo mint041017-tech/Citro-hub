@@ -15,6 +15,7 @@ import '../theme/ambient_palette.dart';
 import '../theme/app_theme.dart';
 import '../theme/day_cycle.dart';
 import '../theme/glass.dart';
+import '../theme/glass_optics.dart';
 
 /// 背景图的信息：资源、原始尺寸、底部提取色、主色、平均亮度。
 ///
@@ -963,6 +964,16 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
     super.dispose();
   }
 
+  /// 上一次通知桌面端玻璃重新抓底图时的「背景画面」标识。
+  String? _opticKey;
+
+  /// 背景图 / 明暗真的变了才让玻璃重新抓底图（普通重建不触发）。
+  void _syncOptics(String key) {
+    if (_opticKey == key) return;
+    _opticKey = key;
+    CitroGlassOptics.instance.invalidate();
+  }
+
   @override
   Widget build(BuildContext context) {
     // 分钟级刷新：跨档时换图；自定义图换图时也走同一个 builder。
@@ -970,9 +981,13 @@ class _CitroAmbientBackgroundState extends State<CitroAmbientBackground> {
       valueListenable: CitroDayCycle.revision,
       builder: (context, _, _) {
         final custom = _customBytes;
-        if (custom != null) return _customBackdrop(custom);
+        if (custom != null) {
+          _syncOptics('custom:${_revision.value}:${context.c.dark}');
+          return _customBackdrop(custom);
+        }
         final info = CitroDayCycle.backdrop;
         final name = context.c.dark ? info.dark : info.light;
+        _syncOptics('$name:${context.c.dark}');
         // 图还没解码完时先垫一层主题底色，避免首帧闪黑 / 闪透明。
         // 整屏背景单独成层：页面内容（卡片倾斜、切 Tab、滚动）重绘时不用跟着
         // 重新光栅化这张全屏图，Android 上省下的最多。

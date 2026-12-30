@@ -83,6 +83,10 @@ flutter:
     - assets/mbti/
     # 十二系亲密关系测试：题库、维度与 12 型内容
     - assets/kei/
+  # 桌面端（Windows/Linux）GPU 折射玻璃着色器：背景捕获图 → SDF 折射 + 色散 +
+  # 磨砂 + 边缘高光。编译进 assets/shaders/，Android / iOS 不加载（走 Flutter GPU）。
+  shaders:
+    - shaders/citro_glass.frag
   fonts:
     # nosh 风格重设计：圆体无衬线（Resource Han Rounded CN，OFL）+ 等宽数字（Xiaolai Mono，OFL）。
     # 两者都按 Citro 的字符集做了子集化，覆盖与旧 Noto Sans SC 子集一致。

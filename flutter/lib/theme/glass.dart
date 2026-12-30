@@ -17,6 +17,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'app_theme.dart';
 import 'day_cycle.dart';
+import 'glass_optics.dart';
 import 'tokens.dart';
 import '../widgets/sheen.dart';
 
@@ -182,6 +183,11 @@ class CitroGlassEngine {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.macOS);
+
+  /// 桌面/Web 上是否走「背景捕获 + FragmentProgram」的 GPU 折射管线
+  /// （见 theme/glass_optics.dart）。实际是否生效还要看 [CitroGlassOptics.isReady]
+  /// （着色器已加载且页面上有背景捕获区域），否则退回平板玻璃。
+  static bool get supportsShaderOptics => !kIsWeb && !supportsNativeOptics;
 }
 
 /// 当前是否有背景图：用户长按设了自定义图，或双击主动切换过背景。
@@ -447,21 +453,23 @@ class CitroGlassSurface extends StatelessWidget {
       valueListenable: glassVariantNotifier,
       builder: (context, variant, _) => ValueListenableBuilder<bool>(
         valueListenable: citroBackdropActive,
-        builder: (context, backdrop, _) {
-          // 玻璃控件（按钮、搜索框、tab 栏）本身半透明：文字跟着背景明暗走，
-          // 玻璃光学也按背景明暗取深 / 浅（见 _buildSurface）。
-          final surface = _buildSurface(context, variant);
-          if (backdrop) return surface;
-          // 纯白 / 纯黑底上没有可折射的内容：补一条发丝描边，
-          // 否则 tab 栏和控件会整块融进底色里。
-          return Container(
-            foregroundDecoration: BoxDecoration(
-              borderRadius: borderRadius,
-              border: Border.all(color: context.c.line),
-            ),
-            child: surface,
-          );
-        },
+        builder: (context, backdrop, _) => ValueListenableBuilder<int>(
+          // 桌面端着色器 / 背景捕获就绪后，玻璃要从平板玻璃换成 GPU 折射表面。
+          valueListenable: CitroGlassOptics.instance.revision,
+          builder: (context, _, _) {
+            final surface = _buildSurface(context, variant);
+            if (backdrop) return surface;
+            // 纯白 / 纯黑底上没有可折射的内容：补一条发丝描边，
+            // 否则 tab 栏和控件会整块融进底色里。
+            return Container(
+              foregroundDecoration: BoxDecoration(
+                borderRadius: borderRadius,
+                border: Border.all(color: context.c.line),
+              ),
+              child: surface,
+            );
+          },
+        ),
       ),
     );
   }
@@ -514,8 +522,32 @@ class CitroGlassSurface extends StatelessWidget {
     // 桌面/Web：没有 Flutter GPU，上游包的 standard/minimal 路径内部仍然是
     // BackdropFilter（每帧回读整块背景），在 Windows 的 Impeller(OpenGL ES)
     // 上既慢，又会在 `SetInheritedOpacity` 上触发引擎断言后原生崩溃。
-    // 这里直接改走纯矢量「平板玻璃」，不再采样背景。
+    // 桌面端优先走自绘的 GPU 折射管线（背景捕获图 → FragmentProgram），
+    // 着色器未加载 / 页面上没有背景捕获层时退回纯矢量「平板玻璃」。
     if (!CitroGlassEngine.supportsNativeOptics) {
+      if (CitroGlassEngine.supportsShaderOptics &&
+          CitroGlassOptics.instance.isReady) {
+        final radius = math.max(
+          math.max(borderRadius.topLeft.x, borderRadius.topRight.x),
+          math.max(borderRadius.bottomLeft.x, borderRadius.bottomRight.x),
+        );
+        return CitroGlassShaderSurface(
+          dpr: MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0,
+          borderRadius: borderRadius,
+          spec: citroGlassShaderSpec(
+            material: material,
+            variant: variant,
+            dark: glassDark,
+            radius: radius,
+            tint: tint,
+            fillOpacity: fillOpacity,
+          ),
+          width: width,
+          height: height,
+          padding: padding,
+          child: child,
+        );
+      }
       return _CitroFlatGlass(
         borderRadius: borderRadius,
         material: material,
@@ -622,55 +654,13 @@ class _CitroFlatGlass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final transparent = variant == CitroGlassVariant.transparent;
-    final clear = material == CitroGlassMaterial.clear;
-    final Color topBase;
-    final Color bottomBase;
-    if (dark) {
-      topBase = clear
-          ? const Color(0x802A3038)
-          : transparent
-          ? const Color(0xB3363D46)
-          : const Color(0xF23A424C);
-      bottomBase = clear
-          ? const Color(0x661B2027)
-          : transparent
-          ? const Color(0x8C20262E)
-          : const Color(0xE0222830);
-    } else {
-      // 浅色平板玻璃带一点冷灰本体。纯白填充+纯白描边在白色页面上会整块
-      // 消失（横屏纯白底时就是这个现象），所以本体压一点点灰度、描边改用
-      // 深色发丝线，玻璃在近白底色上也能读出边缘与体积。
-      topBase = clear
-          ? const Color(0x9AEDF1F7)
-          : transparent
-          ? const Color(0xC4EDF0F6)
-          : const Color(0xF4F0F3F8);
-      bottomBase = clear
-          ? const Color(0x6AE3E8F0)
-          : transparent
-          ? const Color(0x8CE4E9F1)
-          : const Color(0xE2E9EDF3);
-    }
-    // 上游 `tint` 只在「色调」模式下用来给玻璃着色。
-    // 透明度按调用方给的值原样使用（原生 / widgets 两条路径也是直接用 tint 的
-    // alpha）：早先这里写死 .34 / .22，调用方传的 .16~.24 全部被放大成 34%，
-    // 浅色玻璃被压成一块深灰、深色玻璃被抬成一块浅灰 —— 看起来正好反了。
-    final double ta = tint == null ? 0 : tint!.a.clamp(0.0, 1.0);
-    final Color top = tint == null
-        ? topBase
-        : Color.alphaBlend(tint!.withValues(alpha: ta), topBase);
-    final Color bottom = tint == null
-        ? bottomBase
-        : Color.alphaBlend(tint!.withValues(alpha: ta * .65), bottomBase);
-    final double fade = fillOpacity.clamp(0.0, 1.0);
-    final Color topFill = fade >= 1 ? top : top.withValues(alpha: top.a * fade);
-    final Color bottomFill = fade >= 1
-        ? bottom
-        : bottom.withValues(alpha: bottom.a * fade);
-    final Color border = dark
-        ? const Color(0x2EFFFFFF)
-        : const Color(0x1A1B2430);
+    final fill = citroGlassFill(
+      dark: dark,
+      material: material,
+      variant: variant,
+      tint: tint,
+      fillOpacity: fillOpacity,
+    );
     return Container(
       width: width,
       height: height,
@@ -680,22 +670,133 @@ class _CitroFlatGlass extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [topFill, bottomFill],
+          colors: [fill.top, fill.bottom],
         ),
-        border: Border.all(color: border, width: 1),
-        boxShadow: [
-          // 页面默认是纯白/纯黑底，阴影是唯一的体积线索：压低一档、收紧偏移，
-          // 免得小控件（日期胶囊、图标按钮）下面拖一圈脏灰。
-          BoxShadow(
-            color: dark ? const Color(0x33000000) : const Color(0x140F172A),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border.all(color: fill.border, width: 1),
+        boxShadow: [citroFlatGlassShadow(fill.shadow)],
       ),
       child: padding == null ? child : Padding(padding: padding!, child: child),
     );
   }
+}
+
+/// 玻璃（平板 / 桌面端着色器）的配色令牌。
+@immutable
+class CitroGlassFill {
+  const CitroGlassFill({
+    required this.top,
+    required this.bottom,
+    required this.border,
+    required this.shadow,
+  });
+
+  final Color top;
+  final Color bottom;
+  final Color border;
+  final Color shadow;
+}
+
+/// 平板玻璃 / 着色器玻璃共用的本体配色（上→下渐变、发丝边、外投影）。
+CitroGlassFill citroGlassFill({
+  required bool dark,
+  required CitroGlassMaterial material,
+  required CitroGlassVariant variant,
+  Color? tint,
+  double fillOpacity = 1,
+}) {
+  final transparent = variant == CitroGlassVariant.transparent;
+  final clear = material == CitroGlassMaterial.clear;
+  final Color topBase;
+  final Color bottomBase;
+  if (dark) {
+    topBase = clear
+        ? const Color(0x802A3038)
+        : transparent
+        ? const Color(0xB3363D46)
+        : const Color(0xF23A424C);
+    bottomBase = clear
+        ? const Color(0x661B2027)
+        : transparent
+        ? const Color(0x8C20262E)
+        : const Color(0xE0222830);
+  } else {
+    // 浅色平板玻璃带一点冷灰本体。纯白填充+纯白描边在白色页面上会整块
+    // 消失（横屏纯白底时就是这个现象），所以本体压一点点灰度、描边改用
+    // 深色发丝线，玻璃在近白底色上也能读出边缘与体积。
+    topBase = clear
+        ? const Color(0x9AEDF1F7)
+        : transparent
+        ? const Color(0xC4EDF0F6)
+        : const Color(0xF4F0F3F8);
+    bottomBase = clear
+        ? const Color(0x6AE3E8F0)
+        : transparent
+        ? const Color(0x8CE4E9F1)
+        : const Color(0xE2E9EDF3);
+  }
+  // 上游 `tint` 只在「色调」模式下用来给玻璃着色。
+  // 透明度按调用方给的值原样使用（原生 / widgets 两条路径也是直接用 tint 的
+  // alpha）：早先这里写死 .34 / .22，调用方传的 .16~.24 全部被放大成 34%，
+  // 浅色玻璃被压成一块深灰、深色玻璃被抬成一块浅灰 —— 看起来正好反了。
+  final double ta = tint == null ? 0 : tint.a.clamp(0.0, 1.0);
+  final Color top = tint == null
+      ? topBase
+      : Color.alphaBlend(tint.withValues(alpha: ta), topBase);
+  final Color bottom = tint == null
+      ? bottomBase
+      : Color.alphaBlend(tint.withValues(alpha: ta * .65), bottomBase);
+  final double fade = fillOpacity.clamp(0.0, 1.0);
+  return CitroGlassFill(
+    top: fade >= 1 ? top : top.withValues(alpha: top.a * fade),
+    bottom: fade >= 1 ? bottom : bottom.withValues(alpha: bottom.a * fade),
+    border: dark ? const Color(0x2EFFFFFF) : const Color(0x1A1B2430),
+    shadow: dark ? const Color(0x33000000) : const Color(0x140F172A),
+  );
+}
+
+/// 玻璃的外投影：页面默认纯色底，阴影是唯一的体积线索；压低一档、收紧偏移，
+/// 免得小控件（日期胶囊、图标按钮）下面拖一圈脏灰。
+BoxShadow citroFlatGlassShadow(Color color) =>
+    BoxShadow(color: color, blurRadius: 18, offset: const Offset(0, 6));
+
+/// 桌面端 GPU 折射玻璃的光学参数（长度单位：逻辑像素，渲染对象里乘 dpr）。
+///
+/// 与平板玻璃共用 [CitroGlassFill] 的配色与描边，折射 / 色散 / 磨砂按材质
+/// 与模式取档：透明模式最清、最厚；clear 材质次之；常规模式磨砂更重。
+CitroGlassShaderSpec citroGlassShaderSpec({
+  required CitroGlassMaterial material,
+  required CitroGlassVariant variant,
+  required bool dark,
+  required double radius,
+  Color? tint,
+  double fillOpacity = 1,
+}) {
+  final fill = citroGlassFill(
+    dark: dark,
+    material: material,
+    variant: variant,
+    tint: tint,
+    fillOpacity: fillOpacity,
+  );
+  final clear = material == CitroGlassMaterial.clear;
+  final transparent = variant == CitroGlassVariant.transparent;
+  // 着色透明度：折射要透出来，所以比平板玻璃的本体轻得多（×0.42）。
+  Color tinted(Color c) => c.withValues(alpha: (c.a * .42).clamp(0.0, 1.0));
+  return CitroGlassShaderSpec(
+    radius: radius,
+    top: tinted(fill.top),
+    bottom: tinted(fill.bottom),
+    border: fill.border,
+    shadow: fill.shadow,
+    refraction: transparent ? 13 : (clear ? 11 : 9),
+    bevel: transparent ? 20 : (clear ? 16 : 14),
+    dispersion: transparent ? .60 : (clear ? .45 : .28),
+    frost: transparent ? .35 : (clear ? .22 : .68),
+    blurRadius: transparent ? 6 : (clear ? 5 : 9),
+    saturation: transparent ? 1.08 : 1.04,
+    rimLight: dark ? .9 : 1.0,
+    rimShade: .55,
+  );
 }
 
 /// 分段控件的一段。[label] 与 [icon] 至少给一个；[selectedIcon] 用于切换

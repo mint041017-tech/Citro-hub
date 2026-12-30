@@ -136,19 +136,17 @@ class CitroDesktopShell {
 
 /// 顶部透明拖拽带：拖动移动窗口，双击在最大化/还原之间切换。
 ///
-/// 外层 opaque 命中测试只是为了挡住下方页面点击，双击/拖动由 DragToMoveArea 处理。
+/// 命中测试必须**穿透**：页面的返回/关闭按钮、头像等如果落进这条 36pt 横带，
+/// 点击要照常落到按钮上，只有「按住拖动」才由这里接管移动窗口。
+/// 所以这里不能再套 opaque 的 GestureDetector / MouseRegion 把事件吃掉——
+/// [DragToMoveArea] 自己就是 translucent 的拖动手势，和按钮的点击在手势竞技场里
+/// 分开：原地按下松开是点按钮，拖起来才是拖窗口。
 class _WindowDragArea extends StatelessWidget {
   const _WindowDragArea();
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      child: const MouseRegion(
-        cursor: SystemMouseCursors.grab,
-        child: DragToMoveArea(child: SizedBox.expand()),
-      ),
-    );
+    return const DragToMoveArea(child: SizedBox.expand());
   }
 }
 
