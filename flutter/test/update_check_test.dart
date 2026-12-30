@@ -6,6 +6,7 @@ import 'package:citro/services/updater.dart';
 import 'package:citro/theme/app_theme.dart';
 import 'package:citro/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -310,6 +311,65 @@ void main() {
     expect(result, UpdateDialogResult.dismissed);
   });
 
+  testWidgets('update dialog shows full version numbers without truncation', (
+    tester,
+  ) async {
+    for (final width in [390.0, 320.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildCitroTheme(CitroColors.light),
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () {
+                    showUpdateDialog(
+                      ctx,
+                      info: UpdateInfo(
+                        version: '4.5.1224',
+                        versionCode: 5724,
+                        url: Uri.parse(_apkUri),
+                        size: 77265134,
+                        notes: const ['修复已知问题'],
+                      ),
+                      installed: const InstalledVersion(
+                        version: '4.2.1218',
+                        versionCode: 5618,
+                      ),
+                    );
+                  },
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      for (final label in ['当前 v4.2.1218', '最新 v4.5.1224']) {
+        final text = tester.renderObject<RenderParagraph>(
+          find.text(label, findRichText: true),
+        );
+        expect(
+          text.didExceedMaxLines,
+          isFalse,
+          reason: '宽度 $width 下「$label」被截断',
+        );
+      }
+      // 关闭弹窗，避免上一轮路由影响下一轮宽度。
+      await tester.tap(find.text('稍后'));
+      await tester.pumpAndSettle();
+    }
+  });
+
   group('Windows updates', () {
     const windowsListingXml =
         '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -350,9 +410,7 @@ void main() {
     test('picks the newest exe from the Windows listing', () {
       final info = UpdateInfo.latestFromListing(
         windowsListingXml,
-        baseUri: Uri.parse(
-          'https://obs.citro.cn/?prefix=exe/&max-keys=1000',
-        ),
+        baseUri: Uri.parse('https://obs.citro.cn/?prefix=exe/&max-keys=1000'),
       );
       expect(info, isNotNull);
       expect(info!.version, '1.8.1');

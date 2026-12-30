@@ -193,3 +193,15 @@ Node 后端自 2026-11-30 起不再部署，源码只存在于删除前的快照
 - 路由分发集中在 `trash.js` 末尾的 `if (path === '...')` / `if (m = path.match(/^.../))` 链。
 - 用 `Select-String -Path /tmp/trash.js -Pattern "'/api/checkin'"` 找入口，再往上读对应 `async function`。
 - 公共工具函数在文件上半部分（`send`、`readBody`、`limited`、`needAuth`、`cleanText`、`newId`、`serveImg`、`parseDataUrl` 等），行为已在 Rust 侧实现，不要重写。
+## 12. 后续新增的 Rust 活动接口（无对应 Node 历史路由）
+
+以下接口由 Rust 线上新增（Worker 备用实现未同步），统一挂在 `/api/...`（公网经 Nginx `/trashapi/api/...` 访问）：
+
+- **2027 许愿空间**（`src/api/newyear.rs`）：
+  - `GET /api/activity/newyear/photos` → `{ ok, photos: [{ id, imageUrl, caption, author, createdAt, color }], total, serverTime }`，按 `createdAt` 倒序最多 240 张；`imageUrl` 为 `/api/activity/newyear/img/<file>`（前端拼 `apiBase` 访问，公网即 `https://citro.cn/trashapi/api/activity/newyear/img/...`）。
+  - `GET /api/activity/newyear/my-photos` → `{ ok, photos: [...], total }`（未登录返回空列表；登录后优先按服务端存储的 `ownerName` 匹配本人照片，`ownerName` 为空的历史记录回退按非匿名的 `author == 昵称` 匹配，按 `createdAt` 倒序，供「穿越」个人 12 张解锁与素材使用）。
+  - `POST /api/activity/newyear/photos` → body `{ image: dataURL, caption (必填, ≤120字), author? (≤20字), color?: gold|red|jade }`；`Auth` 会话有效时强制用账号昵称署名。前端允许选 ≤ 30MB 原图并在上传前自动压缩为 JPEG（最长边 ≤ 1920、压到解码 ≤ 4MB）；服务端接收压缩后图片解码 ≤ 5MB、JSON body ≤ 12MB 且校验 magic bytes，按 IP 限流 20 次 / 10 分钟；滚动保留 240 张并清理淘汰图片文件。返回 `{ ok, photo, editKey, total }`。
+  - `GET /api/activity/newyear/img/{file}` → `upload::serve_image`（immutable 缓存、ETag/304、Content-Type 按 magic bytes 识别）。
+  - `GET /api/activity/newyear/wishes` → `{ ok, wishes: [{ id, text, color, createdAt }], serverTime }`（按 `createdAt` 升序最多 400 条，公开字段不含 `ownerName`）。
+  - `POST /api/activity/newyear/wishes` → body `{ text (必填, 折叠空白后 ≤60字), color?: gold|red|jade }` → `{ ok, wish }`，按 IP 限流 60 次 / 10 分钟（兼容前端最多 20 条本地心愿迁移）。
+  - 存储：文档 `activity-newyear-photos`、`activity-newyear-wishes`（`DataStore` / MySQL `docs`）+ 图片目录 `<data_dir>/newyearimgs`。

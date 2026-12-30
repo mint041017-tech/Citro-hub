@@ -4,7 +4,7 @@
 > 后续发版只维护这一份：更新第 1 节的版本号，在第 2 / 5 节补充当次改动，
 > 并在第 7 节历史表追加一行即可。
 >
-> 当前版本：`4.5.1224+5724` · 更新日期：2026-12-24
+> 当前版本：`4.5.1230+5730` · 更新日期：2026-12-30
 
 ## 1. 当前版本与工程状态
 
@@ -13,18 +13,18 @@
 
 | 项目 | 值 | 位置 |
 | --- | --- | --- |
-| Flutter 版本号 | `4.5.1224+5724` | `flutter/pubspec.yaml` |
+| Flutter 版本号 | `4.5.1230+5730` | `flutter/pubspec.yaml` |
 | Flutter SDK | 3.50.1 stable / Dart 3.14.0（Impeller 默认） | `C:\webflu\flutter_sdk\flutter`（Mac 需同版本） |
 | Bundle ID | `com.chimu.crew` | `flutter/ios/Runner.xcodeproj/project.pbxproj` |
-| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 4.5.1224 | `flutter/ios/Runner/Info.plist` |
-| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 5724 | `flutter/ios/Runner/Info.plist` |
+| 短版本号 | `$(FLUTTER_BUILD_NAME)` → 4.5.1230 | `flutter/ios/Runner/Info.plist` |
+| Build 号 | `$(FLUTTER_BUILD_NUMBER)` → 5730 | `flutter/ios/Runner/Info.plist` |
 | 最低系统 | iOS 15.0 | `flutter/ios/Podfile` |
 | 高刷开关 | `CADisableMinimumFrameDurationOnPhone = true` | `flutter/ios/Runner/Info.plist` |
 | 出口合规 | `ITSAppUsesNonExemptEncryption = false` | `flutter/ios/Runner/Info.plist` |
 | 计时 Live Activity | `CitroTimerWidget` | `flutter/ios/CitroTimerWidget` |
 
 已同步 `ios/Flutter/Generated.xcconfig` 与 `ios/Flutter/flutter_export_environment.sh` 的
-`FLUTTER_BUILD_NAME=4.5.1224`、`FLUTTER_BUILD_NUMBER=5724`。
+`FLUTTER_BUILD_NAME=4.5.1230`、`FLUTTER_BUILD_NUMBER=5730`（由 Flutter 构建 / CI 生成）。
 
 ## 2. 当前功能面与端侧能力
 
@@ -90,7 +90,14 @@
 - iPad 侧栏与 Windows 完全对齐：首页、计划、游戏、社区、CiCi；
   「我的」只由底部头像卡打开，不再单独占一项。
 
-### 2.7 4.5.1224 预打包检查
+### 2.7 4.5.1230 预打包检查
+
+- 「2027 许愿空间」跨年活动：活动大厅主推入口（H5 热更），App 内嵌页接入原生视频保存/分享桥 `citroSaveVideo`（Dart 写临时文件后调系统分享面板）；iPad / iPhone 无需新增权限。
+- 活动大厅支持多活动展示，并修复原生活动卡片深色模式配色；更新弹窗版本号完整显示（左右各半 + 等比缩小，不再被省略号截断）。
+- 同屏玻璃合并与实时模糊开销优化；卡片积雪厚度调薄；圣诞手札双指缩放为 H5 热更。
+- 版本号、Info.plist 变量与 CI 构建配置同步到 `4.5.1230 / 5730`。
+
+### 2.7.0（历史）4.5.1224 预打包检查
 
 - 首页卡片调整：移除天气卡片（同步删除天气/定位服务与权限），心情卡移至原天气位，食谱日记卡改为与听隅同尺寸移至原心情位，视野 Live 下线、卡片收藏移至原视野位；原卡面收藏位改为「活动」卡片。
 - 冬日活动大厅：活动卡片进入独立全屏活动页（两张活动卡片分别进入「共享圣诞树」与「圣诞手札」，不再用 Tab 切换）；H5 内嵌 WebView 自动同步 Citro 登录态；活动清单与首次进入指引弹窗支持 `obs.citro.cn/activity/current.json`、`notice.json` 云端热更新。WebView 不新增 iOS 权限。
@@ -189,7 +196,7 @@ bash ios/build_ipa.sh
 ```bash
 flutter build ipa --release \
   --export-method app-store \
-  --dart-define=APP_VERSION=4.5.1224
+  --dart-define=APP_VERSION=4.5.1230
 ```
 
 产物：`flutter/build/ios/ipa/*.ipa`。
@@ -197,16 +204,16 @@ flutter build ipa --release \
 ## 4. 产物归档与上传
 
 ```bash
-cp build/ios/ipa/*.ipa "../IPA/Citro-v4.5.1224-unsigned.ipa"
-shasum -a 256 "../IPA/Citro-v4.5.1224-unsigned.ipa"
+cp build/ios/ipa/*.ipa "../IPA/Citro-v4.5.1230-unsigned.ipa"
+shasum -a 256 "../IPA/Citro-v4.5.1230-unsigned.ipa"
 
-scp "IPA/Citro-v4.5.1224-unsigned.ipa" \
+scp "IPA/Citro-v4.5.1230-unsigned.ipa" \
   root@191.40.41.126:/www/wwwroot/obs.citro.cn/IPA/
 ```
 
 ## 5. 发版前验证
 
-1. `CFBundleShortVersionString` 为 `4.5.1224`，`CFBundleVersion` 为 `5724`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
+1. `CFBundleShortVersionString` 为 `4.5.1230`，`CFBundleVersion` 为 `5730`（CI 上传时会按 TestFlight 已有构建号自增，以收据为准）。
 2. 真机走查：
    - 冷启动首屏是奶米底 logo 启动页（与 Flutter 启动页同款），不再出现旧猫咪插画；
    - 系统深色模式下冷启动是深底变体，浅色模式下是奶米底，两套都不会裁切 logo；
@@ -267,3 +274,4 @@ scp "IPA/Citro-v4.5.1224-unsigned.ipa" \
 | 3.9.5 | 版本号与 iOS 构建配置同步到 `3.9.5+3905`；修复听隅 / 食谱日记 / 测试 / 日历 / 待办 / 记账等模块页玻璃效果消失（路由层与卡片转场层不再把玻璃层盖在页面背景之上），修复食谱日记卡片 1px 溢出，优化横屏 / 桌面浅色玻璃层次；IPA 待 macOS 生成，推送 main 后由 TestFlight CI 构建上传。 |
 | 4.2.1218 | 版本号与 iOS 构建配置同步到 `4.2.1218+5418`；资源库从各端移除；听隅 / 食谱日记桌面布局与待办统一；打卡升级为「做一件好事」「今日总结」并移除趣签、每日首次打开自动签到；IPA 由 TestFlight CI 按 tag 构建上传。 |
 | 4.5.1224 | 版本号与 iOS 构建配置同步到 `4.5.1224+5724`；首页新增活动卡片与冬日活动大厅（共享圣诞树、圣诞手札，登录态同步与云端热更新），新游戏「极夜拾光」；主 Tab 飘雪与卡片渐进积雪、摇晃抖落（iOS 用 CoreMotion 无需新权限）；移除天气卡与定位权限、调整首页卡片布局；IPA 由 tag `v4.5.1224` 触发 TestFlight CI 构建上传。 |
+| 4.5.1230 | 版本号与 iOS 构建配置同步到 `4.5.1230+5730`；「2027 许愿空间」跨年活动与视频保存/分享原生桥；活动大厅多活动与深色模式适配；更新弹窗版本号显示修复；同屏玻璃合并与模糊优化；IPA 由 tag `v4.5.1230` 触发 TestFlight CI 构建上传。 |

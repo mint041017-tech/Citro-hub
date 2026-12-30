@@ -279,15 +279,21 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       ),
       child: Row(
         children: [
-          Flexible(
-            child: Text(
-              current.isEmpty ? '当前版本' : '当前 v$current',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.body(size: CitroType.caption, color: c.inkSoft),
+          // 版本号完整展示：左右各占一半，空间不够时整体等比缩小，
+          // 不再用省略号截断（此前两侧各带 Spacer，版本号只剩约四分之一宽）。
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                current.isEmpty ? '当前版本' : '当前 v$current',
+                maxLines: 1,
+                softWrap: false,
+                style: context.body(size: CitroType.caption, color: c.inkSoft),
+              ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           Container(
             width: 22,
             height: 22,
@@ -303,16 +309,20 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               ),
             ),
           ),
-          const Spacer(),
-          Flexible(
-            child: Text(
-              '最新 v${widget.info.version}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.body(
-                size: CitroType.meta,
-                weight: CitroType.medium,
-                color: c.accentInk,
+          const SizedBox(width: 8),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '最新 v${widget.info.version}',
+                maxLines: 1,
+                softWrap: false,
+                style: context.body(
+                  size: CitroType.meta,
+                  weight: CitroType.medium,
+                  color: c.accentInk,
+                ),
               ),
             ),
           ),

@@ -12,6 +12,7 @@ pub mod draw;
 pub mod games;
 pub mod lantern;
 pub mod misc;
+pub mod newyear;
 pub mod posts;
 pub mod push;
 pub mod users;
@@ -41,6 +42,7 @@ pub fn router() -> Router<AppState> {
         .merge(games::routes())
         .merge(lantern::routes())
         .merge(misc::routes())
+        .merge(newyear::routes())
         .merge(posts::routes())
         .merge(push::routes())
         .merge(zodiac::routes())

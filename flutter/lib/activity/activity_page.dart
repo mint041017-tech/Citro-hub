@@ -12,11 +12,11 @@ import 'activity_model.dart';
 import 'activity_service.dart';
 import 'activity_web_embed.dart';
 
-/// 全屏活动页：首页「活动卡片」点击进入活动大厅（两张活动卡片任选其一进入）。
+/// 全屏活动页：首页「活动卡片」点击进入活动大厅（多张活动卡片任选其一进入）。
 ///
 /// - 无 [initialKey] 且清单内有多项活动时展示活动大厅；有大厅时进入单个活动后返回键先回大厅；
 /// - 带 [initialKey]（如指引弹窗直达）直接展示对应活动，返回直接退出活动页；
-/// - 活动页内不使用 tab 切换胶囊；内嵌 H5 在加载完成前展示冬日过渡动画。
+/// - 活动页内不使用 tab 切换胶囊；内嵌 H5 在加载完成前展示过渡动画。
 class ActivityPage extends StatefulWidget {
   final String? initialKey;
   final ActivityService? service;
@@ -147,7 +147,7 @@ class _ActivityPageState extends State<ActivityPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  showHub ? '冬日活动' : m.title,
+                                  showHub ? '活动大厅' : m.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.heading(
@@ -157,7 +157,7 @@ class _ActivityPageState extends State<ActivityPage> {
                                 ),
                                 Text(
                                   showHub
-                                      ? '活动大厅 · 云端热更新'
+                                      ? '云端实时更新'
                                       : webMode
                                       ? '全屏活动页'
                                       : '${m.statusLabelAt(DateTime.now())} · v${m.version}',
@@ -242,7 +242,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '两个冬日限定活动，点卡片进入；文案与玩法由云端实时更新',
+                  '共 ${items.length} 个活动，点卡片进入；文案与玩法由云端实时更新',
                   style: context.body(size: 12.5, color: c.inkSoft),
                 ),
               ],
@@ -635,6 +635,14 @@ class _HubActivityCard extends StatelessWidget {
     final m = manifest;
     final accent = m.accentColor;
     final soft = m.softColor;
+    final cardBase = c.sheet;
+    final gradientColors = c.dark
+        ? [
+            Color.lerp(cardBase, accent, .12)!,
+            Color.lerp(cardBase, accent, .20)!,
+          ]
+        : [Color.lerp(soft, c.sheet, .38)!, soft];
+    final tagColor = c.dark ? Color.lerp(accent, Colors.white, .40)! : accent;
     final now = DateTime.now();
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -648,10 +656,12 @@ class _HubActivityCard extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color.lerp(soft, c.sheet, .38)!, soft],
+              colors: gradientColors,
             ),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: accent.withValues(alpha: .18)),
+            border: Border.all(
+              color: accent.withValues(alpha: c.dark ? .32 : .18),
+            ),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(24),
@@ -690,7 +700,7 @@ class _HubActivityCard extends StatelessWidget {
                               style: context.body(
                                 size: 11.5,
                                 weight: CitroType.strong,
-                                color: accent,
+                                color: tagColor,
                                 height: 1.1,
                               ),
                             ),
@@ -973,7 +983,7 @@ class _ActivityLoadingViewState extends State<_ActivityLoadingView>
             ),
             const SizedBox(height: 6),
             Text(
-              '冬日活动加载中，马上就好…',
+              '活动加载中，马上就好…',
               style: context.body(size: 12, color: c.inkSoft),
             ),
           ],

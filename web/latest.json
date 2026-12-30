@@ -1,13 +1,13 @@
 {
     "schema": 1,
     "app_name": "citro",
-    "version": "4.5.1224",
-    "build_number": "5724",
-    "build_id": "9661e12addfed6d0decec6331960089e",
-    "file": "Citro-web-4.5.1224.zip",
-    "url": "https://obs.citro.cn/web/Citro-web-4.5.1224.zip",
-    "size": 49439598,
-    "sha256": "165fed7ca1cb7331d18a157cd0715b2e44442a2a70475080ac7b876ac9c42322",
-    "published_at": "2026-12-24T13:31:27Z",
-    "notes": "4.5.1224：冬日活动大厅（共享圣诞树、圣诞手札，自动同步登录态与云端热更新）；新游戏「极夜拾光」；主 Tab 飘雪与卡片渐进积雪、摇晃抖落；首页卡片调整（移除天气与视野 Live）。"
+    "version": "4.5.1230",
+    "build_number": "5730",
+    "build_id": "f6d1b5c759a4fb3659752572e110d7ec",
+    "file": "Citro-web-4.5.1230.zip",
+    "url": "https://obs.citro.cn/web/Citro-web-4.5.1230.zip",
+    "size": 49443186,
+    "sha256": "d20f4118ad46dcb598416f294b8f841f2d5da1f13116659f877bc5d38d9a1e20",
+    "published_at": "2026-12-30T05:24:58Z",
+    "notes": "4.5.1230：新增「2027 许愿空间」跨年活动（折星许愿、全站照片墙、跨年烟火短片导出）；活动大厅多活动与深色模式适配；Windows GPU 折射玻璃；更新弹窗版本号完整显示；同屏玻璃合并与模糊性能优化。"
 }

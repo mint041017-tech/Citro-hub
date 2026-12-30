@@ -190,6 +190,92 @@ void main() {
       service.dispose();
     });
 
+    testWidgets('活动大厅深色模式卡片使用深色底且文字对比达标', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await Prefs.init();
+      final base = ActivityManifest.fromJson(_sampleJson());
+      final withItems = ActivityManifest(
+        version: base.version,
+        key: 'card',
+        title: '2027 许愿空间',
+        tag: '跨年许愿',
+        subtitle: '折一颗星许下新年愿望',
+        mode: 'web',
+        url: 'https://citro.cn/activity/newyear/',
+        accentHex: '#C8432A',
+        softHex: '#FCEBE6',
+        ctaText: '去许个愿',
+        otherActivities: [
+          const ActivityManifest(
+            version: 'tab2',
+            key: 'tree',
+            tag: '共挂装饰',
+            title: '共享圣诞树',
+            subtitle: '一起挂照片装饰圣诞树',
+            mode: 'native',
+            accentHex: '#2E6F73',
+            softHex: '#E4F2F0',
+          ),
+        ],
+      );
+      final service = ActivityService(
+        loadCache: false,
+        client: MockClient((_) async => http.Response('{}', 500)),
+      )..applyForTest(withItems);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildCitroTheme(CitroColors.darkColors),
+          home: ActivityPage(service: service),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('活动大厅'), findsOneWidget);
+      expect(find.text('冬日活动'), findsNothing);
+      expect(find.textContaining('共 2 个活动'), findsOneWidget);
+      expect(find.text('2027 许愿空间'), findsOneWidget);
+      expect(find.text('共享圣诞树'), findsOneWidget);
+
+      double contrast(Color fg, Color bg) {
+        final l1 = fg.computeLuminance();
+        final l2 = bg.computeLuminance();
+        final hi = l1 > l2 ? l1 : l2;
+        final lo = l1 > l2 ? l2 : l1;
+        return (hi + .05) / (lo + .05);
+      }
+
+      final c = tester.element(find.text('2027 许愿空间')).c;
+      expect(c.dark, isTrue);
+      final inks = find.byWidgetPredicate((w) {
+        return w is Ink &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient != null;
+      });
+      expect(inks, findsNWidgets(2));
+      for (final e in inks.evaluate()) {
+        final ink = e.widget as Ink;
+        final gradient =
+            (ink.decoration as BoxDecoration).gradient as LinearGradient;
+        for (final bg in gradient.colors) {
+          expect(bg.computeLuminance(), lessThan(.12));
+          expect(contrast(c.ink, bg), greaterThanOrEqualTo(4.5));
+          expect(contrast(c.inkSoft, bg), greaterThanOrEqualTo(4.5));
+        }
+      }
+      for (final tag in ['跨年许愿', '共挂装饰']) {
+        final tagColor =
+            tester.widget<Text>(find.text(tag)).style?.color ?? c.ink;
+        expect(tagColor.computeLuminance(), greaterThan(.25));
+      }
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      service.dispose();
+    });
+
     testWidgets('带 initialKey 直达指定活动而不显示大厅', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;

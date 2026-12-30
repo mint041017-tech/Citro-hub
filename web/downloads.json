@@ -2,12 +2,12 @@
     "schema": 1,
     "app_name": "citro-downloads",
     "site": "dl.citro.cn",
-    "version": "4.5.1224",
-    "build_number": "5724",
-    "file": "Citro-downloads-4.5.1224.zip",
-    "url": "https://obs.citro.cn/web/Citro-downloads-4.5.1224.zip",
-    "size": 1086504,
-    "sha256": "91bc8cebfd49aa29ebcb0e70a1135d20b2f85771f924a319431f6bf7135c97a9",
-    "published_at": "2026-12-24T13:31:28Z",
-    "notes": "Citro downloads 静态站 4.5.1224：冬日活动大厅与「极夜拾光」、主 Tab 飘雪积雪；Windows 与 Android 入口更新到 4.5.1224。"
+    "version": "4.5.1230",
+    "build_number": "5730",
+    "file": "Citro-downloads-4.5.1230.zip",
+    "url": "https://obs.citro.cn/web/Citro-downloads-4.5.1230.zip",
+    "size": 1086945,
+    "sha256": "3b101ff52886764d009be44ea5b8f57f4cf7e0b943131739db4d044a16bcc9ef",
+    "published_at": "2026-12-30T05:24:58Z",
+    "notes": "Citro downloads 静态站 4.5.1230：新增 2027 许愿空间活动入口、活动大厅多活动与深色模式、Windows GPU 折射玻璃与更新弹窗版本号修复；Windows 与 Android 入口更新到 4.5.1230。"
 }
